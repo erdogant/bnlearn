@@ -5,19 +5,23 @@ bn.set_logger('info')
 import bnlearn as bn
 model = bn.fetch(name='garden')
 df = bn.sampling(model, n=1000)
+
+G = bn.plot(model, output='static')
+bn.plot(model, output='graphviz')
 print(df.corr())
 
-bn.plot(model, output='graphviz')
-model = bn.parameter_learning.fit(model, df)
-out = bn.print_CPD(model)
+df1 = bn.fetch('garden', as_dataframe=True, n=1000, seed=0, noise='uniform')
+print(df1.corr())
+
+# model = bn.parameter_learning.fit(model, df)
+# out = bn.print_CPD(model)
 
 # %%
 import bnlearn as bn
-df = bn.fetch(name='garden', as_dataframe=True, n=1000)
+df = bn.fetch(name='garden', as_dataframe=True, n=10000)
 
 ex = bn.structure_learning.fit(df, methodtype='ex', scoretype='bic-g')
 hc = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
-
 # ex = bn.independence_test(ex, df)
 # def edges_of(model):
 #     A = model['adjmat']
@@ -26,10 +30,12 @@ hc = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
 # print(edges_of(ex))
 # print(edges_of(hc))
 
-G = bn.plot(model_gold)
-bn.plot(ex, title='Ex')
-bn.compare(model_gold, ex, pos=G['pos'])
-bn.compare(model_gold, hc, pos=G['pos'])
+bn.plot(ex, title='Ex', output='graphviz')
+bn.compare(model, ex, pos=G['pos'], title1='ground truth', title2='Exhaustive')
+bn.compare(model, hc, pos=G['pos'], title1='ground truth', title2='HC')
+
+bn.compare(model, ex, pos=G['pos'], title1='ground truth', title2='Exhaustive', side_by_side=True, figsize=(15, 8))
+bn.compare(model, hc, pos=G['pos'], title1='ground truth', title2='HC', side_by_side=True, figsize=(15, 8))
 
 # %% hnet + bnlearn
 import bnlearn as bn

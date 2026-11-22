@@ -838,7 +838,7 @@ def example(data='sprinkler', url=None, sep=',', n=10000):
     )
     return fetch(name=data, as_dataframe=True, n=n, url=url, sep=sep)
 
-def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmodel=True, url=None, sep=','):
+def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmodel=True, url=None, sep=',', noise='gaussian', seed=None):
     """Load example models or datasets.
 
     Parameters
@@ -847,7 +847,7 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
         Name of the example or path to a .bif file.
         Pre-defined examples:
             - Discrete: 'sprinkler', 'alarm', 'andes', 'asia', 'sachs', 'water'
-            - Continuous: 'auto_mpg'
+            - Continuous: 'auto_mpg', 'garden'
         You can also provide a path to a .bif file.
 
     as_dataframe : bool, default False
@@ -869,6 +869,15 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
     sep : str, default ','
         Separator for custom files.
 
+    noise : str, default 'gaussian'
+        Noise distribution of the sampled data: 'gaussian' or 'uniform'.
+        Only for ``name='garden'`` with ``as_dataframe=True``. Uniform noise has
+        the same standard deviation as the Gaussian noise, so only its shape changes.
+
+    seed : int, optional
+        Random seed of the sampled data. Only for ``name='garden'`` with
+        ``as_dataframe=True``.
+
     Returns
     -------
     dict or pd.DataFrame
@@ -887,9 +896,18 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
     >>> df = bn.fetch('asia', as_dataframe=True, n=5000)
     >>> df = bn.fetch('titanic', as_dataframe=True)
 
+    >>> # Load the garden model (linear-Gaussian, with the ground truth)
+    >>> model = bn.fetch('garden')
+    >>> # Sample from the garden model with Gaussian or uniform noise
+    >>> df = bn.fetch('garden', as_dataframe=True, n=1000, seed=0)
+    >>> df = bn.fetch('garden', as_dataframe=True, n=1000, seed=0, noise='uniform')
+
     >>> # Load from bif file
     >>> model = bn.fetch('path/to/model.bif')
     """
+    # noise and seed only exist for the sampled garden data. Raise instead of ignoring them.
+    if (noise != 'gaussian' or seed is not None) and not (as_dataframe and name == 'garden'):
+        raise ValueError("[bnlearn] >The parameters noise and seed are only supported with name='garden' and as_dataframe=True.")
 
     # -------------------------------------------------
     # 1. Return DataFrame (old example() behavior)
@@ -903,6 +921,10 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
             except Exception as e:
                 logger.error(f'Error loading data: {e}')
                 df = None
+        elif name == 'garden':
+            # Sample from the ground-truth model, so the data and the true DAG always belong together.
+            model_dict = fetch(name, as_dataframe=False, with_cpt=True, checkmodel=False)
+            df = bn.sampling(model_dict, n=n, seed=seed, noise=noise)
         else:
             # Continuous / other examples
             params = {'n_samples': n}

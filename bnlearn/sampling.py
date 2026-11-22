@@ -12,11 +12,15 @@ from pgmpy.factors.discrete import State
 from pgmpy.inference import VariableElimination
 from pgmpy.models import LinearGaussianBayesianNetwork
 import numpy as np
+import networkx as nx
 import pandas as pd
 # import logging
 # logging.getLogger("pgmpy").setLevel(logging.ERROR)
 
 _original_from_records = pd.DataFrame.from_records.__func__
+
+# Noise distributions that are available for linear-Gaussian models.
+_NOISE_TYPES = ('gaussian', 'uniform')
 
 
 # %% Patch
@@ -34,7 +38,7 @@ def _patched_from_records(cls, data, *args, **kwargs):
 pd.DataFrame.from_records = _patched_from_records
 
 # %% Sampling from model
-def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None):
+def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None, noise='gaussian'):
     """Generate synthetic data using the joint distribution of the network.
 
     Parameters
@@ -63,6 +67,16 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None)
         underlying model supports it). The default is None.
     seed : int, optional
         Random seed for continuous / CG sampling.
+    noise : str (default: 'gaussian')
+        Distribution of the noise terms of a linear-Gaussian model. It applies
+        to linear-Gaussian models only, and any other model raises an error
+        when ``noise`` is not 'gaussian'.
+        * 'gaussian': Gaussian noise (sampled with pgmpy).
+        * 'uniform': Uniform noise with mean zero and the same standard
+          deviation as the Gaussian noise of each node. Variances and
+          correlations stay the same and only the shape of the noise changes.
+          Use this for LiNGAM-type methods, which need non-Gaussian noise.
+          Conditioning on ``evidence`` is not supported with this noise.
 
     Returns
     -------
@@ -100,9 +114,16 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None)
     >>>
     >>> # Draw samples in which it is raining and not cloudy
     >>> df = bn.sampling(model, n=100, evidence={'Rain': 1, 'Cloudy': 0})
+    >>>
+    >>> # Example 4: Continuous data with uniform noise
+    >>>
+    >>> DAG = bn.fetch('garden')
+    >>> df = bn.sampling(DAG, n=1000, seed=0, noise='uniform')
 
     """
     if n<=0: raise ValueError('Number of samples (n) must be 1 or larger!')
+    if noise not in _NOISE_TYPES:
+        raise ValueError('[bnlearn] >noise [%s] is unknown. Use one of %s.' %(noise, list(_NOISE_TYPES)))
     if DAG is None or not isinstance(DAG, dict) or DAG.get('model') is None:
         raise ValueError('The input model (DAG) must be a bnlearn model dict with a fitted model.')
 
@@ -129,9 +150,14 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None)
         logger.info('Detected linear-Gaussian model; switching sampling method to "linear-gaussian".')
         methodtype = 'linear-gaussian'
 
+    # The noise type only exists for linear-Gaussian models. Raise instead of
+    # ignoring it, so that a data set is never sampled with another noise than requested.
+    if noise != 'gaussian' and methodtype not in ('linear-gaussian', 'lg'):
+        raise ValueError("[bnlearn] >noise='%s' is only supported for linear-Gaussian models, and the model is sampled with methodtype [%s]." %(noise, methodtype))
+
     # --- Continuous: Linear Gaussian ---
     if methodtype in ('linear-gaussian', 'lg'):
-        return _sample_linear_gaussian(DAG, n=n, evidence=evidence, do=do, seed=seed)
+        return _sample_linear_gaussian(DAG, n=n, evidence=evidence, do=do, seed=seed, noise=noise)
 
     # --- Mixed: Conditional Gaussian ---
     if methodtype in ('cg', 'conditional-gaussian'):
@@ -167,13 +193,56 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None)
     return df
 
 
-def _sample_linear_gaussian(DAG, n=1000, evidence=None, do=None, seed=None):
+def _sample_linear_gaussian(DAG, n=1000, evidence=None, do=None, seed=None, noise='gaussian'):
     """Sample from a fitted LinearGaussianBayesianNetwork."""
     lg = DAG['model']
     if not isinstance(lg, LinearGaussianBayesianNetwork) and 'LinearGaussian' not in type(lg).__name__:
         raise ValueError('[bnlearn] >linear-gaussian sampling requires a LinearGaussianBayesianNetwork.')
-    logger.info('Linear-Gaussian sampling for %.0d samples..' % n)
-    return lg.simulate(n_samples=n, do=do or None, evidence=evidence or None, seed=seed)
+    logger.info('Linear-Gaussian sampling for %.0d samples with %s noise..' % (n, noise))
+    if noise == 'gaussian':
+        return lg.simulate(n_samples=n, do=do or None, evidence=evidence or None, seed=seed)
+    if evidence:
+        raise ValueError("[bnlearn] >Conditioning on evidence is only supported with noise='gaussian'. With %s noise the conditional distribution is not Gaussian, and it cannot be sampled exactly." % noise)
+    return _simulate_linear_non_gaussian(lg, n=n, do=do, seed=seed, noise=noise)
+
+
+def _simulate_linear_non_gaussian(lg, n=1000, do=None, seed=None, noise='uniform'):
+    """Forward sampling of a linear model with non-Gaussian noise.
+
+    Every node is its intercept plus the weighted parents plus noise. The noise
+    has mean zero and the standard deviation (``std``) stored in the CPD of the
+    node, so that the model has the same variances as with Gaussian noise.
+    Nodes in ``do`` are set to a constant and ignore their parents (intervention).
+    """
+    rng = np.random.default_rng(seed)
+    do = dict(do or {})
+    unknown = [v for v in do if v not in lg.nodes()]
+    if len(unknown) > 0:
+        raise ValueError('[bnlearn] >do variable(s) %s are not in the model (case sensitive!). Available nodes: %s' % (unknown, sorted(lg.nodes())))
+
+    data = {}
+    for node in nx.topological_sort(lg):
+        if node in do:
+            data[node] = np.full(n, float(do[node]))
+            continue
+        cpd = lg.get_cpds(node)
+        parents = list(cpd.evidence or [])
+        beta = np.asarray(cpd.beta, dtype=float)
+        if len(beta) != len(parents) + 1:
+            raise ValueError('[bnlearn] >CPD of [%s] has %d coefficients, expected an intercept plus %d parents.' % (node, len(beta), len(parents)))
+        mean = np.full(n, beta[0])
+        for b, p in zip(beta[1:], parents):
+            mean = mean + b * data[p]
+        data[node] = mean + _draw_noise(rng, noise, float(cpd.std), n)
+    return pd.DataFrame(data)
+
+
+def _draw_noise(rng, noise, std, n):
+    """Draw n noise values with mean zero and standard deviation std."""
+    if noise == 'uniform':
+        half_width = std * np.sqrt(3)  # a uniform(-a, a) has standard deviation a / sqrt(3)
+        return rng.uniform(-half_width, half_width, n)
+    raise ValueError('[bnlearn] >noise [%s] is unknown. Use one of %s.' % (noise, list(_NOISE_TYPES)))
 
 
 def _sample_cg(DAG, n=1000, evidence=None, do=None, seed=None):
