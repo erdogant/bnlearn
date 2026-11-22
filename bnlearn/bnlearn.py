@@ -543,6 +543,83 @@ def query2df(query, variables=None, groupby=None):
     logger.info(tabulate(df, tablefmt="grid", headers="keys"))
     return df
 
+# %%
+def _example_garden_model(with_cpt=True):
+    """Create a Linear Gaussian Bayesian Network for the garden example.
+
+    Parameters
+    ----------
+    with_cpt : bool, optional
+        Whether to associate the conditional probability distributions
+        with the model. The default is True.
+
+    Returns
+    -------
+    model : LinearGaussianBayesianNetwork
+        The garden Bayesian network.
+    """
+    from pgmpy.models import LinearGaussianBayesianNetwork
+    from pgmpy.factors.continuous import LinearGaussianCPD
+
+    # Define the network structure
+    model = LinearGaussianBayesianNetwork([
+        ('Cloud', 'Sun'),
+        ('Cloud', 'Rain'),
+        ('Sun', 'Temp'),
+        ('Temp', 'Soil'),
+        ('Rain', 'Soil'),
+    ])
+
+    if with_cpt:
+        # Cloud (root node)
+        cpd_cloud = LinearGaussianCPD(
+            variable='Cloud',
+            beta=[0],
+            std=1
+        )
+
+        # Sun
+        cpd_sun = LinearGaussianCPD(
+            variable='Sun',
+            beta=[0, -0.8],
+            std=1,
+            evidence=['Cloud']
+        )
+
+        # Rain
+        cpd_rain = LinearGaussianCPD(
+            variable='Rain',
+            beta=[0, 0.7],
+            std=1,
+            evidence=['Cloud']
+        )
+
+        # Temperature
+        cpd_temp = LinearGaussianCPD(
+            variable='Temp',
+            beta=[0, 0.9],
+            std=1,
+            evidence=['Sun']
+        )
+
+        # Soil
+        cpd_soil = LinearGaussianCPD(
+            variable='Soil',
+            beta=[0, 0.6, 0.8],
+            std=1,
+            evidence=['Temp', 'Rain']
+        )
+
+        # Connect DAG with CPDs
+        model.add_cpds(
+            cpd_cloud,
+            cpd_sun,
+            cpd_rain,
+            cpd_temp,
+            cpd_soil
+        )
+
+    return model
 
 # %% Model Sprinkler
 def _example_sprinkler_model(with_cpt=True):
@@ -585,7 +662,7 @@ def _example_sprinkler_model(with_cpt=True):
         # Associating the parameters with the model structure.
         model.add_cpds(cpt_cloudy, cpt_sprinkler, cpt_rain, cpt_wet_grass)
 
-    return(model)
+    return model
 
 
 # %% Make directed graph from adjmatrix
@@ -815,7 +892,6 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
 
     if name == 'sprinkler':
         model = _example_sprinkler_model(with_cpt=with_cpt)
-
     elif name in ['asia', 'alarm', 'andes', 'sachs', 'water']:
         dataproperties = dz.get_dataproperties(name)
         PATH_TO_DATA = dataproperties['curpath']
@@ -827,7 +903,8 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
             bif_file = os.path.join(PATH_TO_DATA, name + '.bif')
 
         model = _bif2bayesian(bif_file)
-
+    elif name == 'garden':
+        model = _example_garden_model(with_cpt=with_cpt)
     else:
         # Assume it's a file path
         if os.path.isfile(name):
