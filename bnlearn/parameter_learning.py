@@ -182,7 +182,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
         model_obj.fit(df, estimator=None)
         for cpd in model_obj.get_cpds():
             logger.info("CPD of {variable}:".format(variable=cpd.variable))
-            print(cpd)
+            logger.info(cpd)
         out_model = model_obj
 
     # --- Discrete Bayesian ---
@@ -199,7 +199,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
         model_obj.fit(df, estimator=estimator)
         for cpd in model_obj.get_cpds():
             logger.info("CPD of {variable}:".format(variable=cpd.variable))
-            print(cpd)
+            logger.info(cpd)
         out_model = model_obj
 
     # --- Dynamic BN ---
@@ -207,7 +207,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
         model_obj.fit(df, estimator='MLE')
         for cpd in model_obj.get_cpds():
             logger.info("CPD of {variable}:".format(variable=cpd.variable))
-            print(cpd)
+            logger.info(cpd)
         out_model = model_obj
 
     # --- Pure continuous: Linear Gaussian ---
@@ -216,8 +216,9 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
             logger.warning('linear-gaussian expects all-continuous data; detected %s.' % config['data_type'])
         out_model = _fit_linear_gaussian(adjmat, df)
         for cpd in out_model.get_cpds():
-            logger.info("CPD of {variable}:".format(variable=cpd.variable))
-            print(cpd)
+            # logger.info("CPD of {variable}:".format(variable=cpd.variable))
+            # logger.info(cpd)
+            logger.info(f"CPD [{cpd.variable}]: {cpd}")
 
     # --- Mixed: Conditional Gaussian ---
     elif config['method'] in ('cg', 'conditional-gaussian'):

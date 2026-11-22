@@ -368,7 +368,7 @@ def print_CPD(DAG, checkmodel=False):
             logger.warning('No CPDs to print. Hint: Add CPDs as following: <bn.make_DAG(DAG, CPD=[cpd_A, cpd_B, etc])> and use bn.plot(DAG) to make a plot.')
             return CPDs
         for cpd in DAG.get_cpds():
-            logger.info("[CPD] >[Node {variable}]:".format(variable=cpd.variable))
+            logger.info("[CPD]> [{variable}]:".format(variable=cpd.variable))
             CPDs[cpd.variable] = query2df(cpd)
             print(str(cpd))
         if ('bayesiannetwork' in str(type(DAG)).lower()):
