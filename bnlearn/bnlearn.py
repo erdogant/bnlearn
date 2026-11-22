@@ -369,7 +369,7 @@ def print_CPD(DAG, checkmodel=False):
             return CPDs
         for cpd in DAG.get_cpds():
             CPDs[cpd.variable] = query2df(cpd)
-            logger.info("[CPD] >[Node {variable}]:".format(variable=cpd.variable))
+            logger.info("[CPD] >[{variable}]:".format(variable=cpd.variable))
             print(cpd)
         if ('bayesiannetwork' in str(type(DAG)).lower()):
             logger.info('Independencies:\n%s' %(DAG.get_independencies()))
@@ -506,6 +506,32 @@ def query2df(query, variables=None, groupby=None):
         Dataframe with inferences.
 
     """
+    # Continuous CPD path (e.g. pgmpy LinearGaussianCPD)
+    if hasattr(query, 'beta') and hasattr(query, 'std') and not hasattr(query, 'cardinality'):
+        evidence = list(getattr(query, 'evidence', []) or [])
+        beta = list(np.array(getattr(query, 'beta', [])).ravel())
+
+        out = {
+            'variable': [getattr(query, 'variable', None)],
+            'std': [getattr(query, 'std', np.nan)],
+            'intercept': [beta[0] if len(beta) >= 1 else np.nan],
+        }
+        for i, parent in enumerate(evidence, start=1):
+            out['beta_' + str(parent)] = [beta[i] if len(beta) > i else np.nan]
+
+        df = pd.DataFrame(out)
+
+        # Keep simple, predictable behavior for continuous CPDs.
+        if variables is not None:
+            keep = [c for c in variables if c in df.columns]
+            if keep:
+                df = df[keep]
+        if groupby is not None:
+            logger.warning('Warning: groupby is ignored for continuous CPDs.')
+
+        logger.info(tabulate(df, tablefmt="grid", headers="keys"))
+        return df
+
     if groupby is None:
         pass
     elif ((groupby is not None) and np.any(np.isin(groupby, variables))):
