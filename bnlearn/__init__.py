@@ -46,6 +46,22 @@ if _PYTHON_BROKEN:
 # Suppress pgmpy SyntaxWarnings
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pgmpy")
 
+# Some broken pyarrow builds (seen on Windows/Python 3.14 envs) miss
+# ``pyarrow.__version__``. Pandas accesses this attribute during import and
+# raises AttributeError if absent, which then blocks ``import bnlearn``.
+try:
+    import pyarrow as _pa
+    if not hasattr(_pa, "__version__"):
+        _pa.__version__ = "0.0.0"
+        warnings.warn(
+            "[bnlearn] Detected pyarrow without __version__; set fallback "
+            "version to keep pandas import working. Consider reinstalling pyarrow.",
+            RuntimeWarning,
+        )
+except Exception:
+    # No pyarrow installed (or import failed) is acceptable here; pandas handles it.
+    pass
+
 # --------------------------------------------------------------------------
 # Imports
 # --------------------------------------------------------------------------
