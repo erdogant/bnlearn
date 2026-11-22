@@ -76,11 +76,9 @@ from bnlearn.bnlearn import (
     to_undirected,
     compare,
     dag2adjmat,
-    df2onehot,
     topological_sort,
     predict,
     query2df,
-    _filter_df,
     independence_test,
     save,
     load,
@@ -90,20 +88,22 @@ from bnlearn.bnlearn import (
     generate_cpt,
     build_cpts_from_structure,
     convert_edges_with_time_slice,
-    system_info,
     sampling,
     # cpd_to_dataframe,
     # dataframe_to_cpd,
 )
 
 from bnlearn.utils import (
+    system_info,
+    df2onehot,
     vec2adjmat,
     adjmat2vec,
     vec2df,
     adjmat2dict,
-    _normalize_weights,
+    filter_df,
     set_logger,
     get_logger,
+    _normalize_weights,
 )
 
 from bnlearn.plot import (

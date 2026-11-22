@@ -1,6 +1,36 @@
 import bnlearn as bn
 bn.set_logger('info')
 
+# %%
+import bnlearn as bn
+model = bn.fetch(name='garden')
+df = bn.sampling(model, n=1000)
+print(df.corr())
+
+bn.plot(model, output='graphviz')
+model = bn.parameter_learning.fit(model, df)
+out = bn.print_CPD(model)
+
+# %%
+import bnlearn as bn
+df = bn.fetch(name='garden', as_dataframe=True, n=1000)
+
+ex = bn.structure_learning.fit(df, methodtype='ex', scoretype='bic-g')
+hc = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
+
+# ex = bn.independence_test(ex, df)
+# def edges_of(model):
+#     A = model['adjmat']
+#     return sorted((s, t) for s in A.index for t in A.columns if A.loc[s, t])
+
+# print(edges_of(ex))
+# print(edges_of(hc))
+
+G = bn.plot(model_gold)
+bn.plot(ex, title='Ex')
+bn.compare(model_gold, ex, pos=G['pos'])
+bn.compare(model_gold, hc, pos=G['pos'])
+
 # %% hnet + bnlearn
 import bnlearn as bn
 from hnet import hnet
@@ -738,7 +768,7 @@ df = bn.sampling(model, n=100)
 import bnlearn as bn
 # Load example DataFrame
 df_as = bn.fetch('titanic', as_dataframe=True)
-dfhot, dfnum = bn.df2onehot(df_as)
+# dfhot, dfnum = bn.df2onehot(df_as)
 
 # Train model
 model_as = bn.structure_learning.fit(df_as, methodtype='hc', scoretype='bic')

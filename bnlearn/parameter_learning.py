@@ -150,7 +150,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
     if config['method'] == 'DBN':
         df = adjmat
     else:
-        df = bnlearn._filter_df(adjmat, copy.deepcopy(df))
+        df = bnlearn.filter_df(adjmat, copy.deepcopy(df))
 
     # Detect data types for auto / routing
     var_types = infer_data_type(df) if config['method'] != 'DBN' else {'dtype': 'discrete', 'discrete': [], 'continuous': []}

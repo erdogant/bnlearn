@@ -954,53 +954,6 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
 
     return out
 
-# %% Pre-processing of input raw dataset
-def df2onehot(df, y_min=10, perc_min_num=0.8, dtypes='pandas', excl_background=None):
-    """Convert dataframe to one-hot matrix.
-
-    Parameters
-    ----------
-    df : pd.DataFrame()
-        Input dataframe for which the rows are the features, and colums are the samples.
-    dtypes : list of str or 'pandas', optional
-        Representation of the columns in the form of ['cat','num']. By default the dtype is determiend based on the pandas dataframe.
-    y_min : int [0..len(y)], optional
-        Minimal number of sampels that must be present in a group. All groups with less then y_min samples are labeled as _other_ and are not used in the enriching model. The default is None.
-    perc_min_num : float [None, 0..1], optional
-        Force column (int or float) to be numerical if unique non-zero values are above percentage. The default is None. Alternative can be 0.8
-
-    Returns
-    -------
-    pd.DataFrame()
-        One-hot dataframe.
-
-    """
-    from df2onehot import df2onehot as df2hot
-
-    # Convert dataframe to onehot by keeping only categorical variables.
-    out = df2hot(df, y_min=y_min, perc_min_num=perc_min_num, dtypes=dtypes, excl_background=excl_background, hot_only=True)
-    # Numerical
-    df_num = out['numeric'].iloc[:, out['dtypes']=='cat']
-    df_num = df_num.astype(int)
-    # One-hot
-    df_hot = out['onehot']
-    df_hot.columns = df_hot.columns.str.replace('_4.0', '_4', regex=True)
-    df_hot.columns = df_hot.columns.str.replace('_3.0', '_3', regex=True)
-    df_hot.columns = df_hot.columns.str.replace('_2.0', '_2', regex=True)
-    df_hot.columns = df_hot.columns.str.replace('_1.0', '_1', regex=True)
-    df_hot.columns = df_hot.columns.str.replace('_0.0', '_0', regex=True)
-
-    return df_hot, df_num
-
-
-def _filter_df(adjmat, df):
-    """Adjacency matrix and dataframe columns are checked for consistency."""
-    remcols = df.columns[~np.isin(df.columns.values, adjmat.columns.values)].values
-    if len(remcols)>0:
-        logger.info('Removing columns from dataframe to make consistent with DAG [%s]' %(remcols))
-        df.drop(labels=remcols, axis=1, inplace=True)
-    return df
-
 
 # %% Make prediction in inference model
 def predict(model, df, variables, to_df=True, method='max'):
@@ -1179,6 +1132,7 @@ def load(filepath='bnlearn_model.pkl'):
         return model
     else:
         logger.warning('WARNING: Could not load data from [%s]' %(filepath))
+
 # %% Compute Pvalues using independence test.
 def independence_test(model, df, test="chi_square", alpha=0.05, prune=False):
     """Compute edge strength using test statistic.
@@ -1675,48 +1629,3 @@ def build_cpts_from_structure(edges, variable_card=2, rulebook=None, methodtype=
         cpts.append(cpt)
 
     return cpts
-
-
-# %% System information helper
-
-def system_info():
-    """Print system information useful for debugging bnlearn issues."""
-    import sys
-    import platform
-    import joblib
-    import numpy as np
-    import networkx as nx
-    import matplotlib
-    import pgmpy
-    import bnlearn as bn
-
-    # Detect forced backend due to Windows + Python >= 3.12 fix
-    _is_windows = platform.system() == "Windows"
-    _forced_threading = False
-    if _is_windows and sys.version_info.minor >= 12:
-        _forced_threading = True
-
-    print("\n[bnlearn]  System Information")
-    print("--------------------------------------------------")
-    print(f"OS                : {platform.system()} {platform.release()}")
-    print(f"Python version    : {sys.version.split()[0]}")
-    print(f"bnlearn version   : {bn.__version__}")
-    print(f"pgmpy version     : {pgmpy.__version__}")
-    print(f"numpy version     : {np.__version__}")
-    print(f"networkx version  : {nx.__version__}")
-    print(f"matplotlib version: {matplotlib.__version__}")
-    print(f"joblib version    : {joblib.__version__}")
-    print("--------------------------------------------------")
-
-    # Joblib backend detection
-    try:
-        backend = joblib.parallel.get_active_backend()[0]
-    except Exception:
-        backend = "unknown"
-
-    print(f"Joblib backend: {backend}")
-
-    if _forced_threading:
-        print("Forced threading backend (Windows + Python ≥ 3.12 hotfix active)")
-
-    print("--------------------------------------------------\n")

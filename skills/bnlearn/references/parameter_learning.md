@@ -158,10 +158,8 @@ the adjacency matrix.
 For standard Bayesian Networks, the implementation calls:
 
 ```python
-df = bnlearn._filter_df(
-    adjmat,
-    copy.deepcopy(df)
-)
+import bnlearn as bn
+df = bn.filter_df(adjmat, copy.deepcopy(df))
 ```
 
 This means the parameter-learning routine does not simply use every column
@@ -191,7 +189,7 @@ the implementation sets:
 df = adjmat
 ```
 
-rather than filtering the DataFrame using `_filter_df()`.
+rather than filtering the DataFrame using `filter_df()`.
 
 Therefore, the DBN pathway should not be treated as identical to ordinary
 Bayesian Network parameter learning.

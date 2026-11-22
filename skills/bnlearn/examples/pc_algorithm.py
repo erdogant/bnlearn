@@ -51,11 +51,7 @@ print('[bnlearn] > PC edges:      ', model_pc.get('model_edges'))
 
 
 # %% Optional: prune edges that fail an independence test
-model_pruned = bn.independence_test(
-    model_hc, df,
-    test='chi_square',
-    alpha=0.05,
-    prune=True)
+model_pruned = bn.independence_test(model_hc, df, test='chi_square', alpha=0.05, prune=True)
 print('\n[bnlearn] > HC edges after independence_test(prune=True):')
 print(model_pruned.get('model_edges'))
 
