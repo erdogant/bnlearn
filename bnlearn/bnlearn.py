@@ -905,7 +905,8 @@ def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmod
                 df = None
         else:
             # Continuous / other examples
-            df = dz.get(name, url=url, sep=sep, n=n)
+            params = {'n_samples': n}
+            df = dz.get(name, url=url, sep=sep, params=params)
 
         return df
 
