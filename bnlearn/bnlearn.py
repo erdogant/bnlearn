@@ -385,33 +385,25 @@ def print_CPD(DAG, checkmodel=False):
 
 # %% Check model CPDs
 def check_model(DAG):
-    """Check if the CPDs associated with the nodes are consistent.
+    """Check whether the Bayesian network is valid."""
 
-    Parameters
-    ----------
-    DAG : Object.
-        Object containing CPDs.
+    if DAG is not None:
+        from pgmpy.models import LinearGaussianBayesianNetwork
 
-    Returns
-    -------
-    None.
+        # Continuous Bayesian Network
+        if isinstance(DAG, LinearGaussianBayesianNetwork):
+            return DAG.check_model()
 
-    """
-    # Get the model
-    if isinstance(DAG, dict):
-        DAG = DAG.get('model', None)
+        # Discrete Bayesian Network
+        if hasattr(DAG, 'get_cpds'):
+            for cpd in DAG.get_cpds():
+                if not np.all(cpd.values.astype(Decimal).sum(axis=0) == 1):
+                    logger.info(f'[CPD > Validate] >[Node {cpd.variable}] >Table Error: Does not sum to 1 but is [{cpd.values.sum(axis=0)}]')
+                else:
+                    logger.debug(f'[CPD > Validate] >[Node {cpd.variable}] >OK')
 
-    # Not all models do have get_cpds function
-    if DAG is not None and hasattr(DAG, 'get_cpds'):
-        for cpd in DAG.get_cpds():
-            if not np.all(cpd.values.astype(Decimal).sum(axis=0)==1):
-                logger.info(f'[CPD > Validate] >[Node {cpd.variable}] >Table Error: Does not sum to 1 but is [{cpd.values.sum(axis=0)}]')
-            else:
-                logger.info(f'[CPD > Validate] >[Node {cpd.variable}] >OK')
-    elif 'markovnetwork' in str(type(DAG)).lower():
-        pass
-    else:
-        logger.warning('No model found containing CPDs.')
+    return True
+
 # %% Convert DAG into adjacency matrix
 def dag2adjmat(model):
     """Convert model into adjacency matrix.
