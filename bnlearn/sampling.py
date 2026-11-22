@@ -106,14 +106,28 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None)
     if DAG is None or not isinstance(DAG, dict) or DAG.get('model') is None:
         raise ValueError('The input model (DAG) must be a bnlearn model dict with a fitted model.')
 
+    model = DAG.get('model')
+    is_lg = isinstance(model, LinearGaussianBayesianNetwork) or 'LinearGaussian' in type(model).__name__
+    is_cg = bool(DAG.get('continuous_cpds'))
+
     # Resolve methodtype='auto' from model contents
     if methodtype == 'auto':
-        if DAG.get('continuous_cpds'):
+        if is_cg:
             methodtype = 'cg'
-        elif isinstance(DAG.get('model'), LinearGaussianBayesianNetwork) or 'LinearGaussian' in type(DAG['model']).__name__:
+        elif is_lg:
             methodtype = 'linear-gaussian'
         else:
             methodtype = 'bayes'
+
+    # Backward-compatible default: if users keep methodtype='bayes' but provide
+    # a continuous model, route to the matching sampler instead of failing in
+    # the discrete pgmpy sampler.
+    if methodtype == 'bayes' and is_cg:
+        logger.info('Detected conditional-Gaussian model; switching sampling method to "cg".')
+        methodtype = 'cg'
+    elif methodtype == 'bayes' and is_lg:
+        logger.info('Detected linear-Gaussian model; switching sampling method to "linear-gaussian".')
+        methodtype = 'linear-gaussian'
 
     # --- Continuous: Linear Gaussian ---
     if methodtype in ('linear-gaussian', 'lg'):
