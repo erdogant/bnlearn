@@ -368,9 +368,9 @@ def print_CPD(DAG, checkmodel=False):
             logger.warning('No CPDs to print. Hint: Add CPDs as following: <bn.make_DAG(DAG, CPD=[cpd_A, cpd_B, etc])> and use bn.plot(DAG) to make a plot.')
             return CPDs
         for cpd in DAG.get_cpds():
+            logger.info("[CPD] >[Node {variable}]:".format(variable=cpd.variable))
             CPDs[cpd.variable] = query2df(cpd)
-            logger.info("[CPD] >[{variable}]:".format(variable=cpd.variable))
-            print(cpd)
+            print(str(cpd))
         if ('bayesiannetwork' in str(type(DAG)).lower()):
             logger.info('Independencies:\n%s' %(DAG.get_independencies()))
         logger.info('Nodes: %s' %(DAG.nodes()))
@@ -529,7 +529,7 @@ def query2df(query, variables=None, groupby=None):
         if groupby is not None:
             logger.warning('Warning: groupby is ignored for continuous CPDs.')
 
-        logger.info(tabulate(df, tablefmt="grid", headers="keys"))
+        logger.info('\n' + tabulate(df, tablefmt="grid", headers="keys"))
         return df
 
     if groupby is None:
@@ -566,7 +566,7 @@ def query2df(query, variables=None, groupby=None):
         df.reset_index(drop=True, inplace=True)
 
     # Print table to screen
-    logger.info(tabulate(df, tablefmt="grid", headers="keys"))
+    logger.info('\n' + tabulate(df, tablefmt="grid", headers="keys"))
     return df
 
 # %%
