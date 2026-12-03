@@ -37,7 +37,7 @@ warnings.filterwarnings("ignore")
 
 
 # %% Parameter learning
-def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
+def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_agg='mean', min_abs_weight=None, n_jobs=-1):
     """Learn the parameters given the DAG and data.
 
     Fit overview
@@ -104,6 +104,14 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
             * 'k2'
     smooth : float (default: None)
         The smoothing value (α) for Bayesian parameter estimation. Should be Nonnegative.
+    cg_weight_agg : str or None, (default: None)
+        Controls how learned continuous coefficients should be written back into ``out['adjmat']``.
+            * None: do not update adjacency weights (structure-only adjacency).
+            * 'mean': update adjacency with learned coefficients.
+              - Linear-Gaussian: parent->child slope directly from each CPD.
+              - Conditional-Gaussian: per-edge signed mean across discrete parent configurations.
+    min_abs_weight : str or None, (default: 1e-6)
+        Very small absolute coefficients (<1e-6) are set to 0.0.
     n_jobs : int, (default: -1)
         Parallel jobs where supported.
 
@@ -128,13 +136,23 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
     >>> # Continuous data
     >>> # model_lg = bn.parameter_learning.fit(model, df_cont, methodtype='linear-gaussian')
     >>>
+    >>> # Write learned continuous coefficients back into adjmat
+    >>> # model_lg_w = bn.parameter_learning.fit(model, df_cont, methodtype='linear-gaussian', cg_weight_agg='mean')
+    >>>
     >>> # Mixed data
     >>> # model_cg = bn.parameter_learning.fit(model, df_mixed, methodtype='cg')
+    >>> # model_cg_w = bn.parameter_learning.fit(model, df_mixed, methodtype='cg', cg_weight_agg='mean')
 
     """
     config = {}
     config['method'] = methodtype
     config['n_jobs'] = n_jobs
+    config['min_abs_weight'] = min_abs_weight
+    config['cg_weight_agg'] = cg_weight_agg
+    config['update_adjmat_with_params'] = cg_weight_agg is not None
+
+    if cg_weight_agg not in (None, 'mean'):
+        raise ValueError("[bnlearn] >cg_weight_agg must be None or 'mean'.")
     adjmat = model['adjmat']
     independence_test = model.get('independence_test', None)
     structure_config = model.get('config', {}) if isinstance(model, dict) else {}
@@ -255,9 +273,17 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
         logger.warning("Warning: methodtype [%s] is unknown. Returning None." % (config['method']))
         return None
 
+    # Optionally update adjacency with learned continuous coefficients
+    adjmat_out = adjmat
+    if config.get('update_adjmat_with_params', False):
+        if out_model is not None and config['method'] in ('linear-gaussian', 'lg'):
+            adjmat_out = _adjmat_from_linear_gaussian_cpds(adjmat, out_model, min_abs_weight=min_abs_weight)
+        elif continuous_cpds is not None and config['method'] in ('cg', 'conditional-gaussian'):
+            adjmat_out = _adjmat_from_cg_cpds(adjmat, continuous_cpds, agg=config.get('cg_weight_agg', 'mean'))
+
     out = {}
     out['model'] = out_model
-    out['adjmat'] = adjmat
+    out['adjmat'] = adjmat_out
     out['config'] = config
     out['independence_test'] = independence_test
     out['continuous_cpds'] = continuous_cpds  # CG local params when method is cg
@@ -267,13 +293,17 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, n_jobs=-1):
     # always take the edges from there for CG. Otherwise downstream functions
     # (independence_test, plot, structure_scores) lose all edges between/to the
     # continuous nodes.
-    if continuous_cpds is not None or config['method'] in ('cg', 'conditional-gaussian'):
-        edges, _ = edges_and_nodes_from_adjmat(adjmat)
+    if config.get('update_adjmat_with_params', False):
+        # Keep edge list aligned with weighted adjacency (zeroed coefficients are dropped).
+        edges, _ = edges_and_nodes_from_adjmat(adjmat_out)
+        out['model_edges'] = edges
+    elif continuous_cpds is not None or config['method'] in ('cg', 'conditional-gaussian'):
+        edges, _ = edges_and_nodes_from_adjmat(adjmat_out)
         out['model_edges'] = edges
     elif out_model is not None and hasattr(out_model, 'edges'):
         out['model_edges'] = list(out_model.edges())
     else:
-        edges, _ = edges_and_nodes_from_adjmat(adjmat)
+        edges, _ = edges_and_nodes_from_adjmat(adjmat_out)
         out['model_edges'] = edges
 
     # structure_scores expects a discrete-style model for some scorers; skip on pure LG/CG failures
@@ -323,6 +353,68 @@ def _validate_linear_gaussian(model):
                 % (cpd.variable, len(evidence) + 1, len(beta))
             )
     return True
+
+
+def _adjmat_from_linear_gaussian_cpds(base_adjmat, lg_model, min_abs_weight=1e-6):
+    """Create weighted adjacency from Linear-Gaussian CPDs.
+
+    Weights are the learned regression coefficients from parent -> child.
+    Intercepts are not represented in adjacency.
+    """
+    adjmat_w = pd.DataFrame(0.0, index=base_adjmat.index, columns=base_adjmat.columns)
+
+    for cpd in lg_model.get_cpds():
+        child = cpd.variable
+        parents = list(getattr(cpd, 'evidence', []) or [])
+        beta_raw = getattr(cpd, 'beta', None)
+        beta = [] if beta_raw is None else list(np.asarray(beta_raw, dtype=float).ravel())
+
+        # beta[0] is intercept; parent coefficients start at beta[1]
+        for i, parent in enumerate(parents):
+            if i + 1 < len(beta) and parent in adjmat_w.index and child in adjmat_w.columns:
+                w = float(beta[i + 1])
+                if min_abs_weight is None:
+                    adjmat_w.loc[parent, child] = w
+                else:
+                    adjmat_w.loc[parent, child] = 0.0 if abs(w) < min_abs_weight else w
+
+    return adjmat_w
+
+
+def _adjmat_from_cg_cpds(base_adjmat, continuous_cpds, agg='mean', min_abs_weight=1e-6):
+    """Create weighted adjacency from Conditional-Gaussian local CPDs.
+
+    Only continuous-parent -> continuous-child edges are weighted.
+    For each edge, configuration-specific coefficients are aggregated.
+    """
+    if agg != 'mean':
+        raise ValueError("[bnlearn] >Unsupported cg aggregation: %s" % agg)
+
+    # Keep the original structure for non-CG edges.
+    adjmat_w = base_adjmat.astype(float).copy()
+
+    for local in continuous_cpds or []:
+        child = local.get('variable')
+        cont_parents = list(local.get('cont_parents', []) or [])
+        configs = local.get('configs', {}) or {}
+
+        for i, parent in enumerate(cont_parents):
+            coeffs = []
+            beta_idx = i + 1  # beta[0] is intercept
+            for cfg in configs.values():
+                beta_raw = cfg.get('beta', None)
+                beta = [] if beta_raw is None else list(np.asarray(beta_raw, dtype=float).ravel())
+                if beta_idx < len(beta):
+                    coeffs.append(float(beta[beta_idx]))
+
+            if len(coeffs) > 0 and parent in adjmat_w.index and child in adjmat_w.columns:
+                w = float(np.mean(coeffs))
+                if min_abs_weight is None:
+                    adjmat_w.loc[parent, child] = w
+                else:
+                    adjmat_w.loc[parent, child] = 0.0 if abs(w) < min_abs_weight else w
+
+    return adjmat_w
 
 
 # %% Conditional-Gaussian style local fits (mixed data)

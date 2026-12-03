@@ -252,3 +252,64 @@ def test_parameter_learning_discrete_keys_stable(gaussian_data):
     assert set(fitted.keys()) >= {
         'model', 'adjmat', 'config', 'model_edges', 'structure_scores', 'independence_test'
     }
+
+
+def test_parameter_learning_linear_gaussian_adjmat_update_toggle(gaussian_data):
+    """None keeps structural adjmat; mean_signed writes learned LG coefficients."""
+    dag = bn.make_DAG([('X', 'Y')], isolated_nodes=['Z'])
+
+    fitted_none = bn.parameter_learning.fit(
+        dag,
+        gaussian_data,
+        methodtype='linear-gaussian',
+        cg_weight_agg=None,
+    )
+    fitted_weighted = bn.parameter_learning.fit(
+        dag,
+        gaussian_data,
+        methodtype='linear-gaussian',
+        cg_weight_agg='mean',
+    )
+
+    # No update: structural edge weight remains boolean/1-style
+    assert float(fitted_none['adjmat'].loc['X', 'Y']) == pytest.approx(1.0)
+
+    # Update enabled: edge is replaced by estimated coefficient (close to true 2.5)
+    beta_xy = float(fitted_weighted['adjmat'].loc['X', 'Y'])
+    assert np.isfinite(beta_xy)
+    assert beta_xy == pytest.approx(2.5, abs=0.3)
+
+
+def test_parameter_learning_cg_adjmat_update_mean_signed():
+    """CG mean_signed updates continuous-parent edges in adjmat."""
+    rng = np.random.default_rng(7)
+    n = 800
+    fail = rng.integers(0, 2, size=n)
+    wear = rng.normal(size=n)
+    torque = 2.0 * fail + 1.5 * wear + rng.normal(scale=0.4, size=n)
+    df = pd.DataFrame({'fail': fail, 'wear': wear, 'torque': torque})
+
+    dag = bn.make_DAG([('fail', 'torque'), ('wear', 'torque')])
+
+    fitted_none = bn.parameter_learning.fit(dag, df, methodtype='cg', cg_weight_agg=None)
+    fitted_weighted = bn.parameter_learning.fit(dag, df, methodtype='cg', cg_weight_agg='mean')
+
+    # Structural matrix is unchanged when disabled
+    assert float(fitted_none['adjmat'].loc['wear', 'torque']) == pytest.approx(1.0)
+
+    # Enabled: continuous parent (wear) gets estimated slope
+    beta_wear_torque = float(fitted_weighted['adjmat'].loc['wear', 'torque'])
+    assert np.isfinite(beta_wear_torque)
+    assert beta_wear_torque == pytest.approx(1.5, abs=0.4)
+
+
+def test_parameter_learning_invalid_cg_weight_agg_raises(gaussian_data):
+    """Only None and 'mean' are accepted for cg_weight_agg."""
+    dag = bn.make_DAG([('X', 'Y')], isolated_nodes=['Z'])
+    with pytest.raises(ValueError, match="cg_weight_agg"):
+        _ = bn.parameter_learning.fit(
+            dag,
+            gaussian_data,
+            methodtype='linear-gaussian',
+            cg_weight_agg='median_abs',
+        )

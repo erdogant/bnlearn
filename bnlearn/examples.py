@@ -2,10 +2,92 @@ import bnlearn as bn
 bn.set_logger('info')
 
 # %%
+
+import numpy as np
+import pandas as pd
+import bnlearn as bn
+
+np.random.seed(42)
+n = 1000
+
+# Root node: land area (m²)
+land_area = np.random.uniform(150, 1000, n)
+
+house_size = 70 + 0.25 * land_area + np.random.uniform(-15, 15, n)
+garden_size = -20 + 0.50 * land_area + np.random.uniform(-30, 30, n)
+energy_cost = 450 + 18 * house_size + np.random.uniform(-300, 300, n)
+house_value = (100000 + 3200 * house_size + 250 * garden_size + np.random.uniform(-50000, 50000, n))
+maintenance_cost = (500 + 12 * house_size + 4 * garden_size + np.random.uniform(-400, 400, n))
+
+df = pd.DataFrame({
+    'land_area': land_area,
+    'house_size': house_size,
+    'garden_size': garden_size,
+    'energy_cost': energy_cost,
+    'house_value': house_value,
+    'maintenance_cost': maintenance_cost
+})
+
+
+# %% True DAG
+DAG = bn.make_DAG([
+    ('land_area', 'house_size'),
+    ('land_area', 'garden_size'),
+    ('house_size', 'energy_cost'),
+    ('house_size', 'house_value'),
+    ('garden_size', 'house_value'),
+    ('house_size', 'maintenance_cost'),
+    ('garden_size', 'maintenance_cost')
+])
+# True weighted adjacency matrix
+adjmat_true = pd.DataFrame(
+    0.0,
+    index=df.columns,
+    columns=df.columns
+)
+
+adjmat_true.loc['land_area', 'house_size'] = 0.25
+adjmat_true.loc['land_area', 'garden_size'] = 0.50
+adjmat_true.loc['house_size', 'energy_cost'] = 18
+adjmat_true.loc['house_size', 'house_value'] = 3200
+adjmat_true.loc['garden_size', 'house_value'] = 250
+adjmat_true.loc['house_size', 'maintenance_cost'] = 12
+adjmat_true.loc['garden_size', 'maintenance_cost'] = 4
+
+# Store in model dictionary
+DAG['adjmat'] = adjmat_true
+
+# Plot the true DAG
+# bn.plot(DAG)
+dotgraph = bn.plot_graphviz(DAG)
+dotgraph
+
+
+
+# %%
+
 import bnlearn as bn
 DAG = bn.fetch(name='house_property')
 bn.plot(DAG, output='graphviz')
-df = bn.sampling(DAG, n=1000)
+# Use the built-in generator with the same style as the manual example above:
+# reproducible + uniform noise around the linear relations.
+df = bn.fetch(name='house_property', as_dataframe=True, n=1000, seed=42, noise='uniform')
+
+model_gbn = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
+model_gbn = bn.parameter_learning.fit(model_gbn, df, cg_weight_agg='mean_signed')
+print(model_gbn['adjmat'])
+
+# Visualize the learned DAG
+title = 'BIC-G recovered DAG'
+G = bn.plot(model_gbn, output='static', title=title)
+D = bn.plot(model_gbn, output='graphviz', title=title, edge_label='logp')
+D
+
+# %%
+import bnlearn as bn
+DAG = bn.fetch(name='house_property')
+bn.plot(DAG, output='graphviz')
+df = bn.fetch(name='house_property', as_dataframe=True, n=1000, seed=42, noise='uniform')
 
 Gtrue = bn.plot(DAG, output='static')
 Dtrue = bn.plot(DAG, output='graphviz')
@@ -14,7 +96,6 @@ Dtrue
 # model = bn.structure_learning.fit(df)
 # D = bn.plot(model, output='graphviz')
 # D
-
 
 # LiNGAM-based causal discovery
 model_lingam = bn.structure_learning.fit(df, methodtype='direct-lingam')
@@ -28,13 +109,16 @@ D
 
 
 model_gbn = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
-model_gbn = bn.parameter_learning.fit(model_gbn, df)
+model_gbn = bn.parameter_learning.fit(model_gbn, df, cg_weight_agg='mean_signed')
+print(model_gbn['adjmat'])
 # Visualize the learned DAG
 title = 'BIC-G recovered DAG'
 G = bn.plot(model_gbn, output='static', title=title)
 D = bn.plot(model_gbn, output='graphviz', title=title)
 D
 
+bn.compare(DAG, model_lingam)
+bn.compare(DAG, model_gbn)
 
 # %%
 import bnlearn as bn
@@ -87,12 +171,12 @@ M = bn.plot(model, output='mermaid')
 H = bn.plot(model, output='interactive', params_interactive={'showfig': False})
 
  # 'adjmat': target     Cloudy  Sprinkler   Rain  Wet_Grass
- # source                                        
+ # source
  # Cloudy      False      False   True      False
  # Sprinkler    True      False  False       True
  # Rain        False      False  False       True
  # Wet_Grass   False      False  False      False,
- 
+
 # %%
 import bnlearn as bn
 df = bn.fetch(name='titanic', as_dataframe=True)
