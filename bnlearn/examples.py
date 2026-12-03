@@ -3,6 +3,41 @@ bn.set_logger('info')
 
 # %%
 import bnlearn as bn
+DAG = bn.fetch(name='house_property')
+bn.plot(DAG, output='graphviz')
+df = bn.sampling(DAG, n=1000)
+
+Gtrue = bn.plot(DAG, output='static')
+Dtrue = bn.plot(DAG, output='graphviz')
+Dtrue
+
+# model = bn.structure_learning.fit(df)
+# D = bn.plot(model, output='graphviz')
+# D
+
+
+# LiNGAM-based causal discovery
+model_lingam = bn.structure_learning.fit(df, methodtype='direct-lingam')
+print(model_lingam['adjmat'])
+
+# Visualize the learned DAG
+title = 'Direct-LiNGAM recovered DAG'
+G = bn.plot(model_lingam, output='static', title=title)
+D = bn.plot(model_lingam, output='graphviz', title=title)
+D
+
+
+model_gbn = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
+model_gbn = bn.parameter_learning.fit(model_gbn, df)
+# Visualize the learned DAG
+title = 'BIC-G recovered DAG'
+G = bn.plot(model_gbn, output='static', title=title)
+D = bn.plot(model_gbn, output='graphviz', title=title)
+D
+
+
+# %%
+import bnlearn as bn
 model = bn.fetch(name='garden')
 df = bn.sampling(model, n=1000)
 
@@ -18,7 +53,7 @@ print(df1.corr())
 
 # %%
 import bnlearn as bn
-df = bn.fetch(name='garden', as_dataframe=True, n=10000)
+df = bn.fetch(name='garden', as_dataframe=True, n=100)
 
 ex = bn.structure_learning.fit(df, methodtype='ex', scoretype='bic-g')
 hc = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
@@ -35,7 +70,7 @@ bn.compare(model, ex, pos=G['pos'], title1='ground truth', title2='Exhaustive')
 bn.compare(model, hc, pos=G['pos'], title1='ground truth', title2='HC')
 
 bn.compare(model, ex, pos=G['pos'], title1='ground truth', title2='Exhaustive', side_by_side=True, figsize=(15, 8))
-bn.compare(model, hc, pos=G['pos'], title1='ground truth', title2='HC', side_by_side=True, figsize=(15, 8))
+bn.compare(model, hc, pos=G['pos'], title1='ground truth', title2='HC', side_by_side=True, figsize=(15, 8), confusion_matrix=False)
 
 # %% hnet + bnlearn
 import bnlearn as bn

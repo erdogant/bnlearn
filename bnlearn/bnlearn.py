@@ -30,17 +30,18 @@ from pgmpy.factors.discrete import TabularCPD
 from pgmpy.metrics import StructureScore
 
 # from setgraphviz import setgraphviz
-import datazets as dz
 import pypickle
 
 import bnlearn as bn
 try:
+    from bnlearn import _example_io
     from bnlearn.sampling import sampling as bn_sampling
     from bnlearn.CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     # from bnlearn.plot import plot, get_node_properties, get_edge_properties, hierarchical_layout
     from bnlearn.plot import normalize_independence_frame
     from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix
 except:
+    import _example_io
     from sampling import sampling as bn_sampling
     from CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     from plot import normalize_independence_frame
@@ -571,125 +572,23 @@ def query2df(query, variables=None, groupby=None):
 
 # %%
 def _example_garden_model(with_cpt=True):
-    """Create a Linear Gaussian Bayesian Network for the garden example.
-
-    Parameters
-    ----------
-    with_cpt : bool, optional
-        Whether to associate the conditional probability distributions
-        with the model. The default is True.
-
-    Returns
-    -------
-    model : LinearGaussianBayesianNetwork
-        The garden Bayesian network.
-    """
-    from pgmpy.models import LinearGaussianBayesianNetwork
-    from pgmpy.factors.continuous import LinearGaussianCPD
-
-    # Define the network structure
-    model = LinearGaussianBayesianNetwork([
-        ('Cloud', 'Sun'),
-        ('Cloud', 'Rain'),
-        ('Sun', 'Temp'),
-        ('Temp', 'Soil'),
-        ('Rain', 'Soil'),
-    ])
-
-    if with_cpt:
-        # Cloud (root node)
-        cpd_cloud = LinearGaussianCPD(
-            variable='Cloud',
-            beta=[0],
-            std=1
-        )
-
-        # Sun
-        cpd_sun = LinearGaussianCPD(
-            variable='Sun',
-            beta=[0, -0.8],
-            std=1,
-            evidence=['Cloud']
-        )
-
-        # Rain
-        cpd_rain = LinearGaussianCPD(
-            variable='Rain',
-            beta=[0, 0.7],
-            std=1,
-            evidence=['Cloud']
-        )
-
-        # Temperature
-        cpd_temp = LinearGaussianCPD(
-            variable='Temp',
-            beta=[0, 0.9],
-            std=1,
-            evidence=['Sun']
-        )
-
-        # Soil
-        cpd_soil = LinearGaussianCPD(
-            variable='Soil',
-            beta=[0, 0.6, 0.8],
-            std=1,
-            evidence=['Temp', 'Rain']
-        )
-
-        # Connect DAG with CPDs
-        model.add_cpds(
-            cpd_cloud,
-            cpd_sun,
-            cpd_rain,
-            cpd_temp,
-            cpd_soil
-        )
-
-    return model
+    """Create a Linear Gaussian Bayesian Network for the garden example."""
+    return _example_io._example_garden_model(with_cpt=with_cpt)
 
 # %% Model Sprinkler
 def _example_sprinkler_model(with_cpt=True):
-    """Create DAG-model for the sprinkler example.
+    """Create DAG-model for the sprinkler example."""
+    return _example_io._example_sprinkler_model(with_cpt=with_cpt)
 
-    Parameters
-    ----------
-    with_cpt : bool, optional
-        Directed Acyclic Graph (DAG).. The default is True.
 
-    Returns
-    -------
-    model.
+def _example_house_model(with_cpt=True):
+    """Create a Linear Gaussian Bayesian Network for house_property."""
+    return _example_io._example_house_model(with_cpt=with_cpt)
 
-    """
-    # Define the network structure
-    model = DiscreteBayesianNetwork([('Cloudy', 'Sprinkler'),
-                           ('Cloudy', 'Rain'),
-                           ('Sprinkler', 'Wet_Grass'),
-                           ('Rain', 'Wet_Grass')])
 
-    if with_cpt:
-        # Cloudy
-        cpt_cloudy = TabularCPD(variable='Cloudy', variable_card=2, values=[[0.5], [0.5]])
-        # Sprinkler
-        cpt_sprinkler = TabularCPD(variable='Sprinkler', variable_card=2,
-                                   values=[[0.5, 0.9], [0.5, 0.1]],
-                                   evidence=['Cloudy'], evidence_card=[2])
-        # Rain
-        cpt_rain = TabularCPD(variable='Rain', variable_card=2,
-                              values=[[0.8, 0.2], [0.2, 0.8]],
-                              evidence=['Cloudy'], evidence_card=[2])
-        # Wet Grass
-        cpt_wet_grass = TabularCPD(variable='Wet_Grass', variable_card=2,
-                                   values=[[1, 0.1, 0.1, 0.01],
-                                           [0, 0.9, 0.9, 0.99]],
-                                   evidence=['Sprinkler', 'Rain'],
-                                   evidence_card=[2, 2])
-        # Connect DAG with CPTs
-        # Associating the parameters with the model structure.
-        model.add_cpds(cpt_cloudy, cpt_sprinkler, cpt_rain, cpt_wet_grass)
-
-    return model
-
+def _example_house_property_adjmat_true():
+    """Return the true weighted adjacency matrix for house_property."""
+    return _example_io._example_house_property_adjmat_true()
 
 # %% Make directed graph from adjmatrix
 def to_undirected(adjmat):
@@ -824,157 +723,46 @@ def topological_sort(adjmat, start=None):
 # %% Example data
 def import_DAG(filepath='sprinkler', CPD=True, checkmodel=True):
     """Deprecated. Use `bn.fetch()` instead."""
-    logger.warning(
-        "import_DAG() is deprecated and will be removed in a future version. "
-        "Use bn.fetch() instead."
+    return _example_io.import_DAG(
+        filepath=filepath,
+        CPD=CPD,
+        checkmodel=checkmodel,
+        fetch_fn=fetch,
+        logger=logger,
     )
-    return fetch(name=filepath, with_cpt=CPD, checkmodel=checkmodel)
+
 
 def example(data='sprinkler', url=None, sep=',', n=10000):
     """Deprecated. Use `bn.fetch(..., as_dataframe=True)` instead."""
-    logger.warning(
-        "example() is deprecated and will be removed in a future version. "
-        "Use bn.fetch(name, as_dataframe=True) instead."
+    return _example_io.example(
+        data=data,
+        url=url,
+        sep=sep,
+        n=n,
+        fetch_fn=fetch,
+        logger=logger,
     )
-    return fetch(name=data, as_dataframe=True, n=n, url=url, sep=sep)
+
 
 def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmodel=True, url=None, sep=',', noise='gaussian', seed=None):
-    """Load example models or datasets.
-
-    Parameters
-    ----------
-    name : str, default 'sprinkler'
-        Name of the example or path to a .bif file.
-        Pre-defined examples:
-            - Discrete: 'sprinkler', 'alarm', 'andes', 'asia', 'sachs', 'water'
-            - Continuous: 'auto_mpg', 'garden'
-        You can also provide a path to a .bif file.
-
-    as_dataframe : bool, default False
-        - False → return model (dict with 'model' and 'adjmat')
-        - True  → return a pandas DataFrame
-
-    n : int, default 10000
-        Number of samples to generate when `as_dataframe=True`.
-
-    with_cpt : bool, default True
-        Include Conditional Probability Tables in the model.
-
-    checkmodel : bool, default True
-        Validate the model structure and CPTs.
-
-    url : str, optional
-        Custom URL (used for some datasets).
-
-    sep : str, default ','
-        Separator for custom files.
-
-    noise : str, default 'gaussian'
-        Noise distribution of the sampled data: 'gaussian' or 'uniform'.
-        Only for ``name='garden'`` with ``as_dataframe=True``. Uniform noise has
-        the same standard deviation as the Gaussian noise, so only its shape changes.
-
-    seed : int, optional
-        Random seed of the sampled data. Only for ``name='garden'`` with
-        ``as_dataframe=True``.
-
-    Returns
-    -------
-    dict or pd.DataFrame
-        - If as_dataframe=False: {'model': BayesianNetwork, 'adjmat': pd.DataFrame}
-        - If as_dataframe=True : pd.DataFrame
-
-    Examples
-    --------
-    >>> # Load model
-    >>> import bnlearn as bn
-    >>> model = bn.fetch('asia')
-    >>> model = bn.fetch('asia', with_cpt=True)
-
-    >>> # Load dataset
-    >>> df = bn.fetch('asia', as_dataframe=True)
-    >>> df = bn.fetch('asia', as_dataframe=True, n=5000)
-    >>> df = bn.fetch('titanic', as_dataframe=True)
-
-    >>> # Load the garden model (linear-Gaussian, with the ground truth)
-    >>> model = bn.fetch('garden')
-    >>> # Sample from the garden model with Gaussian or uniform noise
-    >>> df = bn.fetch('garden', as_dataframe=True, n=1000, seed=0)
-    >>> df = bn.fetch('garden', as_dataframe=True, n=1000, seed=0, noise='uniform')
-
-    >>> # Load from bif file
-    >>> model = bn.fetch('path/to/model.bif')
-    """
-    # noise and seed only exist for the sampled garden data. Raise instead of ignoring them.
-    if (noise != 'gaussian' or seed is not None) and not (as_dataframe and name == 'garden'):
-        raise ValueError("[bnlearn] >The parameters noise and seed are only supported with name='garden' and as_dataframe=True.")
-
-    # -------------------------------------------------
-    # 1. Return DataFrame (old example() behavior)
-    # -------------------------------------------------
-    if as_dataframe:
-        # Discrete examples → sample from the model
-        if name in ['alarm', 'andes', 'asia', 'sachs', 'water']:
-            try:
-                model_dict = fetch(name, as_dataframe=False, with_cpt=True, checkmodel=False)
-                df = bn.sampling(model_dict, n=n)
-            except Exception as e:
-                logger.error(f'Error loading data: {e}')
-                df = None
-        elif name == 'garden':
-            # Sample from the ground-truth model, so the data and the true DAG always belong together.
-            model_dict = fetch(name, as_dataframe=False, with_cpt=True, checkmodel=False)
-            df = bn.sampling(model_dict, n=n, seed=seed, noise=noise)
-        else:
-            # Continuous / other examples
-            params = {'n_samples': n}
-            df = dz.get(name, url=url, sep=sep, params=params)
-
-        return df
-
-    # -------------------------------------------------
-    # 2. Return Model (old fetch() behavior)
-    # -------------------------------------------------
-    out = {}
-    model = None
-    logger.info(f'Import <{name}>')
-
-    if name == 'sprinkler':
-        model = _example_sprinkler_model(with_cpt=with_cpt)
-    elif name in ['asia', 'alarm', 'andes', 'sachs', 'water']:
-        dataproperties = dz.get_dataproperties(name)
-        PATH_TO_DATA = dataproperties['curpath']
-        bif_file = os.path.join(PATH_TO_DATA, name + '.bif')
-
-        if not os.path.isfile(bif_file):
-            PATH_TO_DATA = dz.download_from_url(dataproperties['filename'], url=dataproperties['url'])
-            _ = dz.unzip(PATH_TO_DATA)
-            bif_file = os.path.join(PATH_TO_DATA, name + '.bif')
-
-        model = _bif2bayesian(bif_file)
-    elif name == 'garden':
-        model = _example_garden_model(with_cpt=with_cpt)
-    else:
-        # Assume it's a file path
-        if os.path.isfile(name):
-            model = _bif2bayesian(name)
-        else:
-            logger.error(f'File or example does not exist: {name}')
-            return out
-
-    # Create adjacency matrix
-    adjmat = dag2adjmat(model)
-
-    out['model'] = model
-    out['adjmat'] = adjmat
-
-    # Optional model check
-    if model is not None and with_cpt and checkmodel:
-        check_model(out['model'])
-        if logger.isEnabledFor(logging.DEBUG):
-            print_CPD(out)
-
-    return out
+    """Load example models or datasets."""
+    return _example_io.fetch(
+        name=name,
+        as_dataframe=as_dataframe,
+        n=n,
+        with_cpt=with_cpt,
+        checkmodel=checkmodel,
+        url=url,
+        sep=sep,
+        noise=noise,
+        seed=seed,
+        logger=logger,
+        sampling_fn=bn_sampling,
+        bif_loader_fn=_bif2bayesian,
+        dag2adjmat_fn=dag2adjmat,
+        check_model_fn=check_model,
+        print_cpd_fn=print_CPD,
+    )
 
 
 # %% Make prediction in inference model
