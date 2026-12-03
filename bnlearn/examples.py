@@ -93,10 +93,6 @@ Gtrue = bn.plot(DAG, output='static')
 Dtrue = bn.plot(DAG, output='graphviz')
 Dtrue
 
-# model = bn.structure_learning.fit(df)
-# D = bn.plot(model, output='graphviz')
-# D
-
 # LiNGAM-based causal discovery
 model_lingam = bn.structure_learning.fit(df, methodtype='direct-lingam')
 print(model_lingam['adjmat'])
@@ -107,18 +103,6 @@ G = bn.plot(model_lingam, output='static', title=title)
 D = bn.plot(model_lingam, output='graphviz', title=title)
 D
 
-
-model_gbn = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
-model_gbn = bn.parameter_learning.fit(model_gbn, df, cg_weight_agg='mean_signed')
-print(model_gbn['adjmat'])
-# Visualize the learned DAG
-title = 'BIC-G recovered DAG'
-G = bn.plot(model_gbn, output='static', title=title)
-D = bn.plot(model_gbn, output='graphviz', title=title)
-D
-
-bn.compare(DAG, model_lingam)
-bn.compare(DAG, model_gbn)
 
 # %%
 import bnlearn as bn
