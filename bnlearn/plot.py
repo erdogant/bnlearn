@@ -266,7 +266,7 @@ def plot_graphviz(model,
     logger.info(f'Setting edge mode to {edge_label}.')
     edge_label = _set_edge_label(model, edge_label)
     indep = model.get('independence_test')
-    if prune and (indep is not None) and edge_label in ('logp', 'p_value') and 'stat_test' in indep.columns:
+    if (indep is not None) and edge_label in ('logp', 'p_value') and 'stat_test' in indep.columns:
         Iloc = indep['stat_test'].astype(bool)
         source = indep['source'].loc[Iloc]
         target = indep['target'].loc[Iloc]
