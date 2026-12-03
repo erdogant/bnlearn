@@ -2,7 +2,6 @@ import bnlearn as bn
 bn.set_logger('info')
 
 # %%
-
 import numpy as np
 import pandas as pd
 import bnlearn as bn
@@ -65,7 +64,6 @@ dotgraph
 
 
 # %%
-
 import bnlearn as bn
 DAG = bn.fetch(name='house_property')
 bn.plot(DAG, output='graphviz')
@@ -74,14 +72,16 @@ bn.plot(DAG, output='graphviz')
 df = bn.fetch(name='house_property', as_dataframe=True, n=1000, seed=42, noise='uniform')
 
 model_gbn = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
-model_gbn = bn.parameter_learning.fit(model_gbn, df, cg_weight_agg='mean_signed')
+model_gbn = bn.parameter_learning.fit(model_gbn, df, cg_weight_agg='mean')
 print(model_gbn['adjmat'])
 
 # Visualize the learned DAG
 title = 'BIC-G recovered DAG'
 G = bn.plot(model_gbn, output='static', title=title)
-D = bn.plot(model_gbn, output='graphviz', title=title, edge_label='logp')
+D = bn.plot(model_gbn, output='graphviz', title=title)
 D
+
+bn.compare(DAG, model_gbn)
 
 # %%
 import bnlearn as bn

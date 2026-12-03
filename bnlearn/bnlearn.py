@@ -34,14 +34,14 @@ import pypickle
 
 import bnlearn as bn
 try:
-    from bnlearn import _example_io
+    from bnlearn import load_examples
     from bnlearn.sampling import sampling as bn_sampling
     from bnlearn.CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     # from bnlearn.plot import plot, get_node_properties, get_edge_properties, hierarchical_layout
     from bnlearn.plot import normalize_independence_frame
     from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix
 except:
-    import _example_io
+    import load_examples
     from sampling import sampling as bn_sampling
     from CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     from plot import normalize_independence_frame
@@ -573,22 +573,22 @@ def query2df(query, variables=None, groupby=None):
 # %%
 def _example_garden_model(with_cpt=True):
     """Create a Linear Gaussian Bayesian Network for the garden example."""
-    return _example_io._example_garden_model(with_cpt=with_cpt)
+    return load_examples._example_garden_model(with_cpt=with_cpt)
 
 # %% Model Sprinkler
 def _example_sprinkler_model(with_cpt=True):
     """Create DAG-model for the sprinkler example."""
-    return _example_io._example_sprinkler_model(with_cpt=with_cpt)
+    return load_examples._example_sprinkler_model(with_cpt=with_cpt)
 
 
 def _example_house_model(with_cpt=True):
     """Create a Linear Gaussian Bayesian Network for house_property."""
-    return _example_io._example_house_model(with_cpt=with_cpt)
+    return load_examples._example_house_model(with_cpt=with_cpt)
 
 
 def _example_house_property_adjmat_true():
     """Return the true weighted adjacency matrix for house_property."""
-    return _example_io._example_house_property_adjmat_true()
+    return load_examples._example_house_property_adjmat_true()
 
 # %% Make directed graph from adjmatrix
 def to_undirected(adjmat):
@@ -723,7 +723,7 @@ def topological_sort(adjmat, start=None):
 # %% Example data
 def import_DAG(filepath='sprinkler', CPD=True, checkmodel=True):
     """Deprecated. Use `bn.fetch()` instead."""
-    return _example_io.import_DAG(
+    return load_examples.import_DAG(
         filepath=filepath,
         CPD=CPD,
         checkmodel=checkmodel,
@@ -734,7 +734,7 @@ def import_DAG(filepath='sprinkler', CPD=True, checkmodel=True):
 
 def example(data='sprinkler', url=None, sep=',', n=10000):
     """Deprecated. Use `bn.fetch(..., as_dataframe=True)` instead."""
-    return _example_io.example(
+    return load_examples.example(
         data=data,
         url=url,
         sep=sep,
@@ -746,7 +746,7 @@ def example(data='sprinkler', url=None, sep=',', n=10000):
 
 def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmodel=True, url=None, sep=',', noise='gaussian', seed=None):
     """Load example models or datasets."""
-    return _example_io.fetch(
+    return load_examples.fetch(
         name=name,
         as_dataframe=as_dataframe,
         n=n,
