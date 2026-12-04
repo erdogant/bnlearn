@@ -570,10 +570,57 @@ def query2df(query, variables=None, groupby=None):
     logger.info('\n' + tabulate(df, tablefmt="grid", headers="keys"))
     return df
 
+# %% Example data
+
+def import_DAG(filepath='sprinkler', CPD=True, checkmodel=True):
+    """Deprecated. Use `bn.fetch()` instead."""
+    return load_examples.import_DAG(
+        filepath=filepath,
+        CPD=CPD,
+        checkmodel=checkmodel,
+        fetch_fn=fetch,
+        logger=logger,
+    )
+
+
+def example(data='sprinkler', url=None, sep=',', n=10000):
+    """Deprecated. Use `bn.fetch(..., as_dataframe=True)` instead."""
+    return load_examples.example(
+        data=data,
+        url=url,
+        sep=sep,
+        n=n,
+        fetch_fn=fetch,
+        logger=logger,
+    )
+
+
+def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmodel=True, url=None, sep=',', noise='gaussian', seed=None):
+    """Load example models or datasets."""
+    return load_examples.fetch(
+        name=name,
+        as_dataframe=as_dataframe,
+        n=n,
+        with_cpt=with_cpt,
+        checkmodel=checkmodel,
+        url=url,
+        sep=sep,
+        noise=noise,
+        seed=seed,
+        logger=logger,
+        sampling_fn=bn_sampling,
+        bif_loader_fn=_bif2bayesian,
+        dag2adjmat_fn=dag2adjmat,
+        check_model_fn=check_model,
+        print_cpd_fn=print_CPD,
+    )
+
+
 # %%
 def _example_garden_model(with_cpt=True):
     """Create a Linear Gaussian Bayesian Network for the garden example."""
     return load_examples._example_garden_model(with_cpt=with_cpt)
+
 
 # %% Model Sprinkler
 def _example_sprinkler_model(with_cpt=True):
@@ -718,52 +765,6 @@ def topological_sort(adjmat, start=None):
             stack.append(v)
 
     return stack + order[::-1]
-
-
-# %% Example data
-def import_DAG(filepath='sprinkler', CPD=True, checkmodel=True):
-    """Deprecated. Use `bn.fetch()` instead."""
-    return load_examples.import_DAG(
-        filepath=filepath,
-        CPD=CPD,
-        checkmodel=checkmodel,
-        fetch_fn=fetch,
-        logger=logger,
-    )
-
-
-def example(data='sprinkler', url=None, sep=',', n=10000):
-    """Deprecated. Use `bn.fetch(..., as_dataframe=True)` instead."""
-    return load_examples.example(
-        data=data,
-        url=url,
-        sep=sep,
-        n=n,
-        fetch_fn=fetch,
-        logger=logger,
-    )
-
-
-def fetch(name='sprinkler', as_dataframe=False, n=10000, with_cpt=True, checkmodel=True, url=None, sep=',', noise='gaussian', seed=None):
-    """Load example models or datasets."""
-    return load_examples.fetch(
-        name=name,
-        as_dataframe=as_dataframe,
-        n=n,
-        with_cpt=with_cpt,
-        checkmodel=checkmodel,
-        url=url,
-        sep=sep,
-        noise=noise,
-        seed=seed,
-        logger=logger,
-        sampling_fn=bn_sampling,
-        bif_loader_fn=_bif2bayesian,
-        dag2adjmat_fn=dag2adjmat,
-        check_model_fn=check_model,
-        print_cpd_fn=print_CPD,
-    )
-
 
 # %% Make prediction in inference model
 def predict(model, df, variables, to_df=True, method='max'):
