@@ -6,7 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Support to write learned continuous parameter coefficients back into `adjmat` during parameter learning.
-- Weighted house-property reference adjacency helper for example workflows.
+- Added new synthethic data set: `house_property`.
+    * `import bnlearn as bn`
+    * `DAG = bn.fetch(name='house_property')`
+    * `df = bn.fetch(name='house_property', as_dataframe=True, n=1000, seed=42, noise='uniform')`
 
 ### Changed
 - Parameter learning behavior for continuous and mixed workflows now keeps adjacency and edge metadata aligned with learned parameters.
