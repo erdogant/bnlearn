@@ -132,7 +132,7 @@ from packaging import version
 
 __author__ = 'Erdogan Tasksen'
 __email__ = 'erdogant@gmail.com'
-__version__ = '1.1.0'
+__version__ = '1.2.0'
 
 import pgmpy
 # Check version pgmpy
@@ -194,14 +194,14 @@ Example
 >>> # Compute edge strength using chi-square independence test
 >>> model_sl = bn.independence_test(model_sl, df)
 >>> # Plot DAG
->>> bn.plot(model_sl)
+>>> bn.plot(model_sl, output='static')
 >>>
 >>> # Parameter learning
 >>> model_pl = bn.parameter_learning.fit(model_sl, df)
 >>> # Compute edge strength using chi-square independence test
 >>> model_pl = bn.independence_test(model_pl, df)
 >>> # Plot DAG
->>> bn.plot(model_pl)
+>>> bn.plot(model_pl, output='static', title='Structure learning with independence test')
 >>>
 >>> # Compare networks
 >>> scores, adjmat = bn.compare(model_sl, model)
