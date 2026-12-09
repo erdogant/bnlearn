@@ -415,6 +415,19 @@ def fit(df,
 # %% Make Checks
 def _make_checks(df, config):
     assert isinstance(pd.DataFrame(), type(df)), 'df must be of type pd.DataFrame()'
+    # Missing values are not supported: pgmpy's scores raise a LinAlgError from
+    # deep inside the scoring function that says nothing about the data, so
+    # catch them here and name the columns.
+    missing = df.isna().sum()
+    missing = missing[missing > 0]
+    if len(missing) > 0:
+        cols = ', '.join('%s (%d)' % (col, int(n)) for col, n in missing.items())
+        raise ValueError(
+            '[bnlearn] >Missing values are not allowed in the input dataframe. '
+            'Columns with missing values: %s. Remove the rows with missing values '
+            '(df.dropna()) or impute them first (bn.impute, bn.knn_imputer, '
+            'bn.mice_imputer).' % (cols)
+        )
     if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'loglik-g', 'aic-g', 'bic-g', 'bic-cg', 'aic-cg', 'loglik-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
     if not np.isin(config['method'], ['ica-lingam', 'direct-lingam', 'naivebayes', 'nb', 'tan', 'cl', 'chow-liu', 'hc', 'ex', 'cs', 'pc', 'exhaustivesearch', 'hillclimbsearch', 'constraintsearch']): raise Exception('"methodtype=%s" is invalid.' %(config['method']))
 
