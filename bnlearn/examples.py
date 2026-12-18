@@ -75,6 +75,9 @@ model_gbn = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
 model_gbn = bn.parameter_learning.fit(model_gbn, df, cg_weight_agg='mean')
 print(model_gbn['adjmat'])
 
+# Compute edge strength
+model_gbn = bn.independence_test(model_gbn, df)
+
 # Visualize the learned DAG
 title = 'BIC-G recovered DAG'
 G = bn.plot(model_gbn, output='static', title=title)
@@ -183,7 +186,7 @@ del df['origin']
 # Perform structure learning
 model = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-cg')
 model = bn.independence_test(model, df, prune=False)
-G = bn.plot(model, edge_label='logp', output='static', params_static={'layout': 'graphviz_layout_custom'}, title='HC')
+G = bn.plot(model, edge_label='logp', output='static', title='HC')
 # Constrained structure learning
 model_cs = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-cg', skeleton='hnet')
 model_cs = bn.independence_test(model_cs, df, prune=False)
@@ -357,8 +360,6 @@ _ = bn.plot(model, output='interactive')
 
 
 # %%
-
-
 # Add nodes that are not connected to anything (e.g. a ground-truth
 # graph for scoring a causal discovery method)
 import bnlearn as bn
@@ -398,8 +399,6 @@ G = bn.plot(model)
 
 
 # %%
-
-
 import numpy as np
 import pandas as pd
 import bnlearn as bn
@@ -877,16 +876,22 @@ df = bn.sampling(model, n=100)
 import bnlearn as bn
 # Load example DataFrame
 df_as = bn.fetch('titanic', as_dataframe=True)
+del df_as['PassengerId']
+
 # dfhot, dfnum = bn.df2onehot(df_as)
+df_as = bn.impute.knn(df_as)
 
 # Train model
-model_as = bn.structure_learning.fit(df_as, methodtype='hc', scoretype='bic')
-model_as_p = bn.parameter_learning.fit(model_as, df_as, methodtype='bayes')
+# model_as = bn.structure_learning.fit(df_as, methodtype='hc', scoretype='bic')
+# model_as_p = bn.parameter_learning.fit(model_as, df_as, methodtype='bayes')
+
+model = bn.structure_learning.fit(df_as, methodtype='hc')
+model = bn.parameter_learning.fit(model, df_as)
 
 # Do the inference
 variables=['Sex', 'Parch', 'Embarked']
 evidence={'Survived':0, 'Pclass':1}
-query = bn.inference.fit(model_as_p, variables=variables, evidence=evidence, to_df=True, plot=True)
+query = bn.inference.fit(model, variables=variables, evidence=evidence, to_df=True, plot=True)
 # print(query.text)
 
 # print(query)
@@ -895,10 +900,11 @@ query = bn.inference.fit(model_as_p, variables=variables, evidence=evidence, to_
 # bn.query2df(query, variables=['Sex'])
 
 
-query = bn.inference.fit(model_as_p, variables=['Sex'], evidence={'Survived':1}, plot=True)
-query = bn.inference.fit(model_as_p, variables=['Sex'], evidence={'Survived':0, 'Pclass':1}, plot=True)
-query = bn.inference.fit(model_as_p, variables=['Parch'], evidence={'Survived':0, 'Pclass':1}, plot=True)
-query = bn.inference.fit(model_as_p, variables=['Parch', 'Sex', 'Survived'], evidence={'Embarked': 'S', 'Pclass': 1}, plot=True)
+query = bn.inference.fit(model, variables=['Sex'], evidence={'Survived':1}, plot=True)
+query = bn.inference.fit(model, variables=['Sex'], evidence={'Survived':0, 'Pclass':1}, plot=True)
+query = bn.inference.fit(model, variables=['Parch'], evidence={'Survived':0, 'Pclass':1}, plot=True)
+query = bn.inference.fit(model, variables=['Parch', 'Sex', 'Survived'], evidence={'Embarked': 'S', 'Pclass': 1}, plot=True)
+query = bn.inference.fit(model, variables=['Parch', 'Sex', 'Survived'], do={'Embarked': 'S', 'Pclass': 1}, plot=True)
 
 
 #%%
@@ -1208,6 +1214,7 @@ print(model['adjmat'])
 # x4      0.000000  0.000000  0.00000  0.0  0.000000  0.00000
 # x5      0.000000  0.000000  0.00000  0.0  0.000000  0.00000
 G = bn.plot(model)
+bn.plot(model, output='graphviz')
 
 # Compute edge strength with the chi_square test statistic
 model = bn.independence_test(model, df, prune=False)
@@ -1270,12 +1277,13 @@ df.columns = ["mpg","cylinders","displacement","horsepower", "weight","accelerat
 df[["origin","car_name"]] = df["origin_car"].str.split("\t", expand=True)
 df["origin"] = df["origin"].str.replace(".", "", regex=False).astype(int)
 df["car_name"] = df["car_name"].str.strip('"')
+
 df = df.drop(columns="origin_car")
+df.drop(['model_year', 'origin', 'car_name'], axis=1, inplace=True)
 
 # df = bn.fetch(name='auto_mpg', as_dataframe=True)
 
 df.dropna(inplace=True)
-df.drop(['model year', 'origin', 'car name'], axis=1, inplace=True)
 print(df.shape)
 df.head()
 
@@ -1330,6 +1338,8 @@ for col in cols:
 
 # Structure learning
 model = bn.structure_learning.fit(df, methodtype='ex')
+model = bn.structure_learning.fit(df, methodtype='hc')
+model = bn.structure_learning.fit(df)
 
 # Compute edge strength
 model = bn.independence_test(model, df)
@@ -1596,6 +1606,7 @@ bn.compare(model_with_CPD, model)
 q1 = bn.inference.fit(model_with_CPD, variables=['lung'], evidence={'smoke': 1})
 q1 = bn.inference.fit(model_with_CPD, variables=['lung'], evidence={'smoke': 1, 'bronc':1})
 q1 = bn.inference.fit(model_with_CPD, variables=['lung'], evidence={'smoke': 1, 'bronc':1, 'xray':1})
+q1 = bn.inference.fit(model_with_CPD, variables=['lung'], do={'smoke': 1, 'bronc':1, 'xray':1})
 
 # q4 = bn.inference.fit(model_with_CPD, variables=['bronc', 'lung'], evidence={'smoke': 1, 'xray': 0})
 # q4 = bn.inference.fit(DAG, variables=['bronc','lung','xray'], evidence={'smoke':1})

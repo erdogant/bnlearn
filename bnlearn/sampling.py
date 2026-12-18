@@ -246,88 +246,21 @@ def _draw_noise(rng, noise, std, n):
 
 
 def _sample_cg(DAG, n=1000, evidence=None, do=None, seed=None):
-    """Sample mixed CG: discrete forward/rejection, then continuous local Gaussians."""
-    from bnlearn.inference import _cg_cpd_map, _cg_mean_std
+    """Sample mixed CG models in topological order (see bnlearn.hybrid).
 
-    rng = np.random.default_rng(seed)
-    evidence = dict(evidence or {})
-    do = dict(do or {})
-    continuous_cpds = DAG.get('continuous_cpds') or []
-    cpd_map = _cg_cpd_map(continuous_cpds)
-    disc_model = DAG.get('model')
-    cfg = DAG.get('config') or {}
-    discrete_cols = list(cfg.get('discrete_cols') or [])
-    continuous_cols = list(cfg.get('continuous_cols') or list(cpd_map.keys()))
+    With evidence, samples are drawn with likelihood weighting and then resampled according to their
+    weights, so the evidence is conditioned on (not clamped) and the result is an approximate sample
+    from the conditional distribution.
+    """
+    from bnlearn.hybrid import likelihood_weighting, resample
 
     logger.info('Conditional-Gaussian sampling for %.0d samples..' % n)
-    # Discrete part
-    if disc_model is not None and discrete_cols:
-        disc_do = {k: v for k, v in do.items() if k in discrete_cols}
-        disc_ev = {k: v for k, v in evidence.items() if k in discrete_cols}
-        m = disc_model
-        if disc_do:
-            m = m.do(list(disc_do.keys()))
-        sampler = BayesianModelSampling(m)
-        samp_ev = {**disc_do, **disc_ev}
-        if samp_ev:
-            try:
-                states = _evidence_as_states(samp_ev, m)
-                df_disc = sampler.rejection_sample(evidence=states, size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
-            except Exception:
-                df_disc = sampler.forward_sample(size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
-                for k, v in samp_ev.items():
-                    df_disc[k] = v
-        else:
-            df_disc = sampler.forward_sample(size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
-    else:
-        df_disc = pd.DataFrame(index=range(n))
-
-    df = df_disc.copy()
-    pending = [c for c in continuous_cols if c in cpd_map]
-    resolved = set(df.columns)
-    for k, v in {**do, **evidence}.items():
-        if k in continuous_cols:
-            df[k] = float(v)
-            resolved.add(k)
-            if k in pending:
-                pending.remove(k)
-
-    safety = 0
-    while pending and safety < len(cpd_map) + 5:
-        safety += 1
-        progress = False
-        for v in list(pending):
-            local = cpd_map[v]
-            need = list(local['disc_parents']) + list(local['cont_parents'])
-            if not all((p in resolved) or (p in df.columns) for p in need):
-                continue
-            means, stds = [], []
-            for i in range(n):
-                row_ev = {}
-                for p in need:
-                    if p in df.columns:
-                        row_ev[p] = df.iloc[i][p]
-                    elif p in evidence:
-                        row_ev[p] = evidence[p]
-                    elif p in do:
-                        row_ev[p] = do[p]
-                try:
-                    mu, std = _cg_mean_std(local, row_ev)
-                except Exception:
-                    mu, std = 0.0, 1.0
-                means.append(mu)
-                stds.append(std)
-            df[v] = rng.normal(loc=np.asarray(means), scale=np.maximum(np.asarray(stds), 1e-12))
-            resolved.add(v)
-            pending.remove(v)
-            progress = True
-        if not progress:
-            break
-
-    for v in pending:
-        logger.warning('Warning: could not sample CG node "%s".' % v)
-        df[v] = np.nan
-    return df
+    ws = likelihood_weighting(DAG, n=n, evidence=evidence, do=do, seed=seed)
+    if not evidence:
+        return ws.df
+    if ws.ess < n / 10:
+        logger.warning('Warning: effective sample size is only %.0f of %d samples; the evidence is unlikely under the model, so the resampled rows contain many duplicates.' % (ws.ess, n))
+    return resample(ws, n, seed=seed)
 
 
 # %% Convert an evidence dict into pgmpy State tuples

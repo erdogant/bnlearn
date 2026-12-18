@@ -29,6 +29,7 @@ from pgmpy.models import LinearGaussianBayesianNetwork, DiscreteBayesianNetwork
 # from pgmpy.factors.continuous import LinearGaussianCPD
 import bnlearn
 from bnlearn.utils import infer_data_type, edges_and_nodes_from_adjmat
+from bnlearn.hybrid import fit_softmax_node
 import copy
 import numpy as np
 import pandas as pd
@@ -190,6 +191,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
     model_obj = model['model'] if isinstance(model, dict) else model
 
     continuous_cpds = None
+    softmax_cpds = None
     out_model = None
 
     # --- Discrete MLE ---
@@ -259,7 +261,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
             out_model = model_obj
         else:
             disc_method = 'bayes'
-            out_model, continuous_cpds = _fit_conditional_gaussian(
+            out_model, continuous_cpds, softmax_cpds = _fit_conditional_gaussian(
                 adjmat, df,
                 discrete_cols=config['discrete_cols'],
                 continuous_cols=config['continuous_cols'],
@@ -287,6 +289,8 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
     out['config'] = config
     out['independence_test'] = independence_test
     out['continuous_cpds'] = continuous_cpds  # CG local params when method is cg
+    if softmax_cpds is not None:
+        out['softmax_cpds'] = softmax_cpds  # softmax params of discrete nodes with continuous parents (cg only)
 
     # For CG the stored model is only the discrete sub-network, so its edges are
     # incomplete (often empty). The full mixed structure lives in the adjmat, so
@@ -495,8 +499,14 @@ def _fit_cg_continuous_node(variable, parents, df, discrete_cols, continuous_col
 def _fit_conditional_gaussian(adjmat, df, discrete_cols, continuous_cols, method_discrete='bayes', scoretype='bdeu', smooth=None, n_jobs=-1):
     """Fit mixed / Conditional Gaussian parameters.
 
-    Discrete nodes: standard TabularCPDs on the discrete subgraph (parents must be discrete).
+    Discrete nodes: standard TabularCPDs on the discrete subgraph (discrete parents only).
+    Discrete nodes with continuous parents: softmax regression on the continuous parents, one per
+    configuration of the discrete parents (returned as softmax_cpds).
     Continuous nodes: configuration-specific linear Gaussians (CG local distributions).
+
+    Returns
+    -------
+    (discrete_model, continuous_cpds, softmax_cpds)
     """
     edges, nodes = edges_and_nodes_from_adjmat(adjmat)
     parent_map = {n: [] for n in nodes}
@@ -504,13 +514,13 @@ def _fit_conditional_gaussian(adjmat, df, discrete_cols, continuous_cols, method
         if v in parent_map:
             parent_map[v].append(u)
 
-    # Warn on discrete nodes with continuous parents (not standard CG)
+    # Discrete nodes with continuous parents (not standard CG): softmax regression on the continuous parents.
+    softmax_cpds = []
     for node in discrete_cols:
         cont_pars = [p for p in parent_map.get(node, []) if p in continuous_cols]
         if cont_pars:
-            logger.warning('discrete node "%s" has continuous parents %s; '
-                           'standard CG assumes discrete nodes have only discrete parents. '
-                           'Those edges are ignored for the discrete CPT.' % (node, cont_pars))
+            logger.info('discrete node "%s" has continuous parents %s: fitting a softmax regression.' % (node, cont_pars))
+            softmax_cpds.append(fit_softmax_node(node, parent_map[node], df, discrete_cols, continuous_cols))
 
     # Discrete sub-model
     disc_edges = [(u, v) for u, v in edges if u in discrete_cols and v in discrete_cols]
@@ -546,7 +556,7 @@ def _fit_conditional_gaussian(adjmat, df, discrete_cols, continuous_cols, method
 
     _validate_cg_parameters(continuous_cpds)
 
-    return discrete_model, continuous_cpds
+    return discrete_model, continuous_cpds, softmax_cpds
 
 
 def _validate_cg_parameters(continuous_cpds):

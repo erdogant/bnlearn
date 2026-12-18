@@ -11,14 +11,19 @@ import logging
 logger = logging.getLogger("bnlearn")
 import matplotlib.pyplot as plt
 from pgmpy.inference import VariableElimination
+from pgmpy.factors.discrete import DiscreteFactor
 from pgmpy.models import LinearGaussianBayesianNetwork
 import numpy as np
 import pandas as pd
 import bnlearn
 import warnings
 from bnlearn.utils import model_kind
+from bnlearn.hybrid import likelihood_weighting, weighted_table, weighted_moments
 
 warnings.filterwarnings("ignore")
+
+# Likelihood weighting: warn when the effective sample size drops below this value.
+_MIN_ESS = 100
 
 
 # %% Exact inference using Variable Elimination
@@ -31,6 +36,8 @@ def fit(model,
         groupby=None,
         plot=False,
         do=None,
+        n_samples=10000,
+        seed=None,
         ):
     """Inference router: discrete Variable Elimination or continuous / CG.
 
@@ -42,6 +49,7 @@ def fit(model,
     Parameters match :func:`fit_discrete` and :func:`fit_continuous`.
     Evidence may contain discrete states and/or continuous numeric values when
     the model is linear-Gaussian or CG.
+    ``n_samples`` and ``seed`` are used by Conditional-Gaussian models only: see :func:`fit_continuous`.
 
     """
     kind = model_kind(model)
@@ -56,6 +64,8 @@ def fit(model,
             elimination_order=elimination_order,
             joint=joint,
             groupby=groupby,
+            n_samples=n_samples,
+            seed=seed,
         )
     return fit_discrete(
         model,
@@ -243,6 +253,8 @@ def fit_continuous(model,
                    elimination_order='greedy',
                    joint=True,
                    groupby=None,
+                   n_samples=10000,
+                   seed=None,
                    ):
     """Inference for Linear-Gaussian and Conditional-Gaussian (mixed) models.
 
@@ -260,7 +272,18 @@ def fit_continuous(model,
     to_df, plot
         Summary options.
     elimination_order, joint, groupby
-        Passed through to discrete sub-queries in CG models.
+        Used for discrete queries in CG models (groupby only with exact inference).
+    n_samples : int, (default: 10000)
+        CG models: number of samples for likelihood weighting.
+    seed : int, optional
+        CG models: random seed for likelihood weighting.
+
+    Notes
+    -----
+    CG models are queried exactly with Variable Elimination when the query, the evidence and ``do`` only
+    involve discrete nodes and no discrete node has continuous parents. In all other cases (continuous
+    evidence, continuous parents of discrete nodes, ...) there is no closed form and likelihood weighting is
+    used. The result is then approximate: the attribute ``ess`` holds the effective sample size.
 
     Returns
     -------
@@ -295,7 +318,7 @@ def fit_continuous(model,
         return _query_cg(
             model, variables=variables, evidence=evidence, do=do, to_df=to_df,
             elimination_order=elimination_order, joint=joint, groupby=groupby,
-            plot=plot,
+            plot=plot, n_samples=n_samples, seed=seed,
         )
 
     logger.error('Warning: fit_continuous expected a linear-gaussian or cg model; falling back to fit_discrete.')
@@ -371,63 +394,45 @@ def _query_linear_gaussian(model_dict, variables, evidence=None, do=None, to_df=
     return result
 
 
-def _cg_cpd_map(continuous_cpds):
-    return {c['variable']: c for c in (continuous_cpds or [])}
+def _weighted_factor(ws, variables):
+    """Joint distribution of discrete variables from weighted samples as a pgmpy DiscreteFactor."""
+    states, probs = weighted_table(ws, variables)
+    return DiscreteFactor(variables, [len(s) for s in states], probs, state_names=dict(zip(variables, states)))
 
 
-def _cg_mean_std(local, evidence):
-    """Evaluate CG local mean and std given evidence (discrete + continuous parents)."""
-    disc_parents = local['disc_parents']
-    cont_parents = local['cont_parents']
-    key = tuple(evidence[p] for p in disc_parents) if disc_parents else ()
-    configs = local['configs']
-    cfg = configs.get(key)
-    if cfg is None and len(disc_parents) == 1:
-        cfg = configs.get((evidence[disc_parents[0]],))
-    if cfg is None:
-        if not configs:
-            return np.nan, np.nan
-        cfg = next(iter(configs.values()))
-    beta = cfg['beta']
-    std = cfg['std']
-    mu = float(beta[0])
-    for i, p in enumerate(cont_parents):
-        if p not in evidence:
-            raise ValueError('[bnlearn] >CG query for %s needs continuous parent "%s" in evidence or do.'
-                             % (local['variable'], p))
-        mu += float(beta[i + 1]) * float(evidence[p])
-    return mu, float(std)
+def _weighted_discrete_query(ws, variables, evidence, do, to_df, joint, groupby, plot):
+    """Discrete query answered from weighted samples, with the same output as fit_discrete."""
+    if not joint and len(variables) > 1:
+        return {v: _weighted_factor(ws, [v]) for v in variables}
+    query = _weighted_factor(ws, variables)
+    query.ess = ws.ess
+    if to_df or plot:
+        query.df = bnlearn.query2df(query, variables=variables, groupby=groupby)
+        given = {**{f'do({k})': v for k, v in do.items()}, **evidence}
+        query.text = summarize_inference(variables, given, query, plot=plot)
+        print(query.text)
+    else:
+        query.df = None
+        query.text = None
+    return query
 
 
 def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
-              elimination_order='greedy', joint=True, groupby=None, plot=False):
-    """Hybrid CG query: discrete via fit_discrete, continuous via local Gaussians."""
+              elimination_order='greedy', joint=True, groupby=None, plot=False,
+              n_samples=10000, seed=None):
+    """Hybrid CG query: exact when possible, otherwise likelihood weighting."""
     evidence = dict(evidence or {})
     do = dict(do or {})
 
-    continuous_cpds = model_dict.get('continuous_cpds') or []
-    cpd_map = _cg_cpd_map(continuous_cpds)
-    cfg = model_dict.get('config') or {}
-    discrete_cols = set(cfg.get('discrete_cols') or [])
-    continuous_cols = set(cfg.get('continuous_cols') or [])
-    if not discrete_cols and not continuous_cols:
-        continuous_cols = set(cpd_map.keys())
-        disc_model = model_dict.get('model')
-        if disc_model is not None and hasattr(disc_model, 'nodes'):
-            discrete_cols = set(str(n) for n in disc_model.nodes()) - continuous_cols
-
-    disc_query = [v for v in variables if v in discrete_cols or (v not in continuous_cols and v not in cpd_map)]
-    cont_query = [v for v in variables if v in continuous_cols or v in cpd_map]
-
-    disc_result = None
-    if disc_query and model_dict.get('model') is not None:
-        disc_evidence = {k: v for k, v in evidence.items() if k in discrete_cols}
-        disc_do = {k: v for k, v in do.items() if k in discrete_cols}
-        disc_result = fit_discrete(
+    continuous = {c['variable'] for c in (model_dict.get('continuous_cpds') or [])}
+    discrete_only = not ((set(variables) | set(evidence) | set(do)) & continuous)
+    if discrete_only and not model_dict.get('softmax_cpds') and model_dict.get('model') is not None:
+        # Continuous nodes are never parents of discrete nodes here, so they drop out of a discrete query.
+        return fit_discrete(
             model_dict,
-            variables=disc_query,
-            evidence=disc_evidence or None,
-            do=disc_do or None,
+            variables=variables,
+            evidence=evidence or None,
+            do=do or None,
             to_df=to_df,
             elimination_order=elimination_order,
             joint=joint,
@@ -435,77 +440,45 @@ def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
             plot=plot,
         )
 
-    cont_means = {}
-    cont_stds = {}
+    ws = likelihood_weighting(model_dict, n=n_samples, evidence=evidence, do=do, seed=seed)
+    logger.info('Likelihood weighting with %d samples. Effective sample size: %.0f' % (n_samples, ws.ess))
+    if ws.ess < _MIN_ESS:
+        logger.warning('Warning: effective sample size is only %.0f of %d samples; the evidence is unlikely under the model. Increase n_samples.' % (ws.ess, n_samples))
+
+    disc_query = [v for v in variables if ws.is_discrete(v)]
+    cont_query = [v for v in variables if not ws.is_discrete(v)]
+
+    disc_result = None
+    if disc_query:
+        disc_result = _weighted_discrete_query(ws, disc_query, evidence, do, to_df, joint, groupby, plot)
+
+    cont_result = None
     if cont_query:
-        known = {**do, **evidence}
-        pending = list(cont_query)
-        resolved = dict(known)
-        for v in list(pending):
-            if v in do:
-                cont_means[v] = float(do[v])
-                cont_stds[v] = 0.0
-                resolved[v] = float(do[v])
-                pending.remove(v)
-
-        safety = 0
-        while pending and safety < len(pending) + 5:
-            safety += 1
-            progress = False
-            for v in list(pending):
-                local = cpd_map.get(v)
-                if local is None:
-                    logger.warning('Warning: no CG CPD for continuous node "%s".' % v)
-                    pending.remove(v)
-                    progress = True
-                    continue
-                need = list(local['disc_parents']) + list(local['cont_parents'])
-                if all(p in resolved for p in need):
-                    mu, std = _cg_mean_std(local, resolved)
-                    cont_means[v] = mu
-                    cont_stds[v] = std
-                    resolved[v] = mu
-                    pending.remove(v)
-                    progress = True
-            if not progress:
-                break
-        for v in pending:
-            logger.warning('Warning: could not resolve CG node "%s" (missing parent evidence).' % v)
-            cont_means[v] = np.nan
-            cont_stds[v] = np.nan
-
-    if cont_query and not disc_query:
-        result = ContinuousQueryResult(means=cont_means, variables=variables, evidence=evidence, do=do, variances=cont_stds)
+        means, stds = weighted_moments(ws, cont_query)
+        cont_result = ContinuousQueryResult(means=means, variables=cont_query, evidence=evidence, do=do, variances=stds)
+        cont_result.ess = ws.ess
         if to_df:
-            result.df = pd.DataFrame([
-                {'variable': k, 'mean': cont_means[k], 'std': cont_stds.get(k)} for k in cont_query
-            ])
+            cont_result.df = pd.DataFrame([{'variable': k, 'mean': means[k], 'std': stds[k]} for k in cont_query])
             given = {**{f'do({k})': v for k, v in do.items()}, **evidence}
             lines = ['CG continuous query: %s' % cont_query, 'Given: %s' % given]
             for k in cont_query:
-                lines.append('  %s -> mean = %.6f, std = %.6f' % (k, cont_means[k], cont_stds.get(k, np.nan)))
-            result.text = '\n'.join(lines)
-            logger.info(result.text)
-        return result
+                lines.append('  %s -> mean = %.6f, std = %.6f' % (k, means[k], stds[k]))
+            cont_result.text = '\n'.join(lines)
+            logger.info(cont_result.text)
 
-    if disc_query and not cont_query:
+    if cont_result is None:
         return disc_result
-
-    combined = {
+    if disc_result is None:
+        return cont_result
+    return {
         'discrete': disc_result,
-        'continuous': ContinuousQueryResult(means=cont_means, variables=cont_query, evidence=evidence, do=do, variances=cont_stds),
+        'continuous': cont_result,
         'variables': variables,
         'evidence': evidence,
         'do': do,
+        'ess': ws.ess,
     }
-    if to_df and cont_means:
-        combined['continuous'].df = pd.DataFrame([
-            {'variable': k, 'mean': cont_means[k], 'std': cont_stds.get(k)} for k in cont_query
-        ])
-    logger.info('CG hybrid query: discrete=%s continuous=%s' % (disc_query, cont_query))
-    for k, v in cont_means.items():
-        print('  %s -> mean = %.6f' % (k, v))
-    return combined
+
 
 #%%
 def summarize_inference(variables, evidence, query, plot=False):
