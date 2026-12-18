@@ -2,7 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.2.0] - 2026-12-04
+## [1.3.0] - 18-12-2026
+
+### Added
+- refactoring and adding appproximation for variable elimination for CG models
+
+## [1.2.0] - 12-04-2026
 
 ### Added
 - Support to write learned continuous parameter coefficients back into `adjmat` during parameter learning.
