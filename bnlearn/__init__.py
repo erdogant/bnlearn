@@ -131,7 +131,7 @@ from packaging import version
 
 __author__ = 'Erdogan Tasksen'
 __email__ = 'erdogant@gmail.com'
-__version__ = '1.3.1'
+__version__ = '1.3.2'
 
 import pgmpy
 # Check version pgmpy

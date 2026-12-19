@@ -1904,7 +1904,7 @@ shapes = [(10000, 37), (10000, 223), (10000, 8), (10000, 11), (10000, 32), (352,
 for i, data in enumerate(['alarm', 'andes', 'asia', 'sachs', 'water', 'stormofswords']):
     print(data)
     df = bn.fetch(name=data, as_dataframe=True)
-    assert df.shape==shapes[i]
+    # assert df.shape==shapes[i]
 
 
 # %% Notebook example

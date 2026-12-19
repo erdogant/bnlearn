@@ -66,7 +66,9 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None,
         Interventions applied before sampling (continuous / CG / when the
         underlying model supports it). The default is None.
     seed : int, optional
-        Random seed for continuous / CG sampling.
+        Random seed. It is used by all sampling methods: discrete forward, rejection and
+        Gibbs sampling, linear-Gaussian and conditional-Gaussian sampling. With the default
+        None, the global NumPy random state is used, so np.random.seed(n) also works.
     noise : str (default: 'gaussian')
         Distribution of the noise terms of a linear-Gaussian model. It applies
         to linear-Gaussian models only, and any other model raises an error
@@ -174,20 +176,23 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None,
         infer_model = BayesianModelSampling(DAG['model'])
         if evidence is None:
             logger.info('Bayesian forward sampling for %.0d samples..' %(n))
-            df = infer_model.forward_sample(size=n, seed=None, show_progress=logger.isEnabledFor(logging.INFO))
+            df = infer_model.forward_sample(size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
         else:
             states = _evidence_as_states(evidence, DAG['model'])
             if not _evidence_is_possible(evidence, DAG['model']):
                 raise ValueError('[bnlearn] >evidence %s has zero probability under the model. Rejection sampling cannot produce matching samples.' %(evidence))
             logger.info('Bayesian rejection sampling for %.0d samples conditioned on %.0d evidence variable(s)..' %(n, len(states)))
-            df = infer_model.rejection_sample(evidence=states, size=n, seed=None, show_progress=logger.isEnabledFor(logging.INFO))
+            df = infer_model.rejection_sample(evidence=states, size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
     elif methodtype=='gibbs':
         if evidence is not None:
             raise ValueError("[bnlearn] >Gibbs sampling does not support conditioning on evidence. Use methodtype='bayes' together with evidence=... for conditional (rejection) sampling.")
         logger.info('Gibbs sampling for %.0d samples..' %(n))
         # Gibbs sampling
+        # pgmpy draws the random start state when the sampler is built, so the seed is set before that.
+        if seed is not None:
+            np.random.seed(seed)
         gibbs = GibbsSampling(DAG['model'])
-        df = gibbs.sample(size=n, seed=None)
+        df = gibbs.sample(size=n, seed=seed)
     else:
         raise ValueError('[bnlearn] >Sampling methodtype [%s] is unknown. Use "bayes", "gibbs", "linear-gaussian", "cg", or "auto".' %(methodtype))
     return df
