@@ -3,6 +3,43 @@ bn.set_logger('info')
 
 # %%
 import numpy as np
+import bnlearn as bn
+
+# 1. The true network
+truth = bn.fetch('sprinkler')
+
+# 2. Learn the structure several times from different samples
+models = {}
+for n in [10, 100, 1000, 10000]:
+    runs1 = []
+    runs2 = []
+    for seed in range(8):
+        df = bn.sampling(truth, n=n, seed=seed)
+        runs1.append(bn.structure_learning.fit(df, methodtype='hc', scoretype='bic'))
+        runs2.append(bn.structure_learning.fit(df, methodtype='ex', scoretype='bic'))
+    models[f'Hill climbing, n={n}'] = runs1
+    models[f'Exhaustive, n={n}'] = runs2
+
+# 3. One dot per run: how many true edges were found with the right direction?
+out = bn.plot_stability(models, truth)
+
+# The counts per run are returned as a DataFrame
+print(out['counts'].groupby('label')[['correct', 'extra', 'missing', 'reversed']].mean())
+
+
+# A plain list of models gives a single row
+bn.plot_stability(models['Hill climbing, n=1000'], truth)
+
+# Count another kind of error: 'extra', 'missing', 'reversed' or 'edges'
+bn.plot_stability(models, truth, metric='extra')
+
+# Draw into your own axis
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(figsize=(6, 2.5))
+bn.plot_stability(models, truth, ax=ax, title='Stability', showfig=False)
+
+# %%
+import numpy as np
 import pandas as pd
 import bnlearn as bn
 
@@ -147,6 +184,10 @@ bn.compare(model, hc, pos=G['pos'], title1='ground truth', title2='HC', side_by_
 import bnlearn as bn
 from hnet import hnet
 
+truth = bn.fetch(name='sprinkler', as_dataframe=False)
+true_DAG = bn.make_DAG(truth)
+
+
 df = bn.fetch(name='sprinkler', as_dataframe=True)
 # df = bn.impute.mice(df)
 # model = bn.structure_learning.fit(df, methodtype='hc', skeleton='hnet', params_hnet={'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'})
@@ -154,8 +195,10 @@ model = bn.structure_learning.fit(df)
 
 G = bn.plot(model, params_static={'layout': 'graphviz_layout_custom'})
 D = bn.plot(model, output='graphviz')
-M = bn.plot(model, output='mermaid')
-H = bn.plot(model, output='interactive', params_interactive={'showfig': False})
+# M = bn.plot(model, output='mermaid')
+# H = bn.plot(model, output='interactive', params_interactive={'showfig': False})
+
+# bn.plot_stability(model, true_DAG)
 
  # 'adjmat': target     Cloudy  Sprinkler   Rain  Wet_Grass
  # source
@@ -870,7 +913,10 @@ Gi = bn.plot(model, output='interactive')
 bn.print_CPD(model)
 
 # Lets create an example dataset with 100 samples and make inferences on the entire dataset.
-df = bn.sampling(model, n=100)
+df = bn.sampling(model, n=1000)
+
+model_learned = bn.structure_learning.fit(df)
+
 
 # %%
 import bnlearn as bn

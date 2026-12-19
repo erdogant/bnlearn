@@ -106,6 +106,7 @@ from bnlearn.utils import (
 
 from bnlearn.plot import (
     plot,
+    plot_stability,
     plot_graphviz,
     get_node_properties,
     get_edge_properties,
@@ -131,7 +132,7 @@ from packaging import version
 
 __author__ = 'Erdogan Tasksen'
 __email__ = 'erdogant@gmail.com'
-__version__ = '1.3.2'
+__version__ = '1.3.3'
 
 import pgmpy
 # Check version pgmpy

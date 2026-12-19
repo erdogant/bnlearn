@@ -207,6 +207,16 @@ _EDGE_STATUS_LEGEND = {'correct': 'Correct edge', 'extra': 'Extra edge (false po
                        'missing': 'Missing edge (false negative)', 'reversed': 'Reversed edge'}
 
 
+def _status_style(edge_colors=None):
+    """Style per edge status, optionally with user colors: {'correct': 'tab:green', 'extra': 'tab:red', ...}."""
+    style = dict(_EDGE_STATUS_STYLE)
+    for status, color in (edge_colors or {}).items():
+        if status not in style:
+            raise ValueError('Unknown edge status %s. Choose from %s.' % (status, list(style.keys())))
+        style[status] = (color, style[status][1])
+    return style
+
+
 def _diff_adjmat(adjmat_true, adjmat_pred):
     """Match two adjacency matrices and compute the difference.
 
@@ -255,7 +265,7 @@ def _edge_status(adjmat_diff):
 def compare(model1, model2, pos=None, showfig=True, width=None, height=None, layout='graphviz_layout_custom',
             scale=1, title='Network comparison', node_color=None, node_size=None, side_by_side=False, params_static=None,
             output='static', params_interactive=None, params_mermaid=None, title1='DAG by model 1', title2='DAG by model 2',
-            edge_label='auto', confusion_matrix=True):
+            edge_label='auto', confusion_matrix=True, edge_colors=None):
     """Compare two networks and plot the differences.
 
     The figure uses the same static plot logic as bn.plot (shared layout, node/edge styling,
@@ -303,6 +313,10 @@ def compare(model1, model2, pos=None, showfig=True, width=None, height=None, lay
         'dark_mode', 'figsize', 'animate', 'show_side_panel', 'show_top_panel', 'bgcolor').
     params_mermaid : dict, optional
         Settings for output='mermaid': {'direction': 'TB', 'legend': True, 'filepath': None, 'show': True}.
+    edge_colors : dict, optional
+        Overrule the color per edge status (static and interactive output), for example
+        {'correct': '#2a7f3f', 'extra': '#c0392b', 'reversed': '#c0392b'}. Keys: 'correct', 'extra', 'missing', 'reversed'.
+        Missing edges stay dashed. The default is None (black, red, black dashed, green).
 
     Returns
     -------
@@ -349,9 +363,9 @@ def compare(model1, model2, pos=None, showfig=True, width=None, height=None, lay
             # plt.show()
 
         elif output == 'static' and not side_by_side:
-            _plot_compare(adjmat_true, adjmat_diff, pos=pos, scale=scale, layout=layout, title=title, width=width, height=height, node_color=node_color, node_size=node_size, params_static=params_static)
+            _plot_compare(adjmat_true, adjmat_diff, pos=pos, scale=scale, layout=layout, title=title, width=width, height=height, node_color=node_color, node_size=node_size, params_static=params_static, edge_colors=edge_colors)
         elif output == 'interactive':
-            _plot_compare_interactive(adjmat_diff, title=title, node_color=node_color, node_size=node_size, params_interactive=params_interactive, params_static=params_static)
+            _plot_compare_interactive(adjmat_diff, title=title, node_color=node_color, node_size=node_size, params_interactive=params_interactive, params_static=params_static, edge_colors=edge_colors)
         else:
             from .mermaid import compare_mermaid_code, write_mermaid
             params_mermaid = {**{'direction': 'TB', 'legend': True, 'filepath': None, 'show': True}, **(params_mermaid or {})}
@@ -426,7 +440,7 @@ def _plot_side_by_side(model1,
 
 
 # %% Shared graph and properties of the comparison (static and interactive plot)
-def _compare_properties(adjmat_diff, params_static, node_color=None, node_size=None):
+def _compare_properties(adjmat_diff, params_static, node_color=None, node_size=None, edge_colors=None):
     """Graph, node and edge properties of the comparison, created with the same functions as plot()."""
     from .plot import get_node_properties, get_edge_properties, _plot_properties
 
@@ -444,12 +458,13 @@ def _compare_properties(adjmat_diff, params_static, node_color=None, node_size=N
     # (predicted) direction. The FN edge in the true direction is not drawn.
     arrow = params_static['arrowstyle']
     status = _edge_status(adjmat_diff)
+    style_map = _status_style(edge_colors)
     for edge in list(edge_properties.keys()):
         if edge not in status:
             del edge_properties[edge]
             G.remove_edge(*edge)
             continue
-        color, dashed = _EDGE_STATUS_STYLE[status[edge]]
+        color, dashed = style_map[status[edge]]
         edge_properties[edge].update({'color': color, 'style': _DASHED if dashed else 'solid', 'arrowstyle': arrow})
         if status[edge] == 'missing':
             edge_properties[edge]['weight'] = _DASHED_WIDTH
@@ -460,7 +475,7 @@ def _compare_properties(adjmat_diff, params_static, node_color=None, node_size=N
 
 # %% Plot the difference graph using the static plot logic of bn.plot
 def _plot_compare(adjmat_true, adjmat_diff, pos=None, scale=1, layout='graphviz_layout_custom', title='Network comparison',
-                  width=None, height=None, node_color=None, node_size=None, params_static=None):
+                  width=None, height=None, node_color=None, node_size=None, params_static=None, edge_colors=None):
     # Lazy import to prevent circular imports (plot imports network).
     from .plot import resolve_static_params, compute_static_layout, _plot_static
 
@@ -469,7 +484,8 @@ def _plot_compare(adjmat_true, adjmat_diff, pos=None, scale=1, layout='graphviz_
     if layout is not None:
         params_static['layout'] = layout
 
-    props = _compare_properties(adjmat_diff, params_static, node_color=node_color, node_size=node_size)
+    props = _compare_properties(adjmat_diff, params_static, node_color=node_color, node_size=node_size, edge_colors=edge_colors)
+    style_map = _status_style(edge_colors)
     G, edge_properties, edgelist = props['G'], props['edge_properties'], props['edgelist']
     edge_styles = [edge_properties[e]['style'] for e in edgelist]
     edge_arrowstyles = [edge_properties[e]['arrowstyle'] for e in edgelist]
@@ -496,8 +512,8 @@ def _plot_compare(adjmat_true, adjmat_diff, pos=None, scale=1, layout='graphviz_
                        edge_styles=edge_styles, edge_arrowstyles=edge_arrowstyles)
 
     # Legend
-    handles = [Line2D([0], [0], color=_EDGE_STATUS_STYLE[s][0], lw=2, linestyle=_DASHED if _EDGE_STATUS_STYLE[s][1] else 'solid', label=_EDGE_STATUS_LEGEND[s])
-               for s in _EDGE_STATUS_STYLE]
+    handles = [Line2D([0], [0], color=style_map[s][0], lw=2, linestyle=_DASHED if style_map[s][1] else 'solid', label=_EDGE_STATUS_LEGEND[s])
+               for s in style_map]
     plt.legend(handles=handles, loc='best', frameon=False)
     if params_static['showplot']:
         plt.show()
@@ -505,14 +521,15 @@ def _plot_compare(adjmat_true, adjmat_diff, pos=None, scale=1, layout='graphviz_
 
 
 # %% Interactive plot of the difference graph: same code path as bn.plot(output='interactive')
-def _plot_compare_interactive(adjmat_diff, title='Network comparison', node_color=None, node_size=None, params_interactive=None, params_static=None):
+def _plot_compare_interactive(adjmat_diff, title='Network comparison', node_color=None, node_size=None, params_interactive=None, params_static=None, edge_colors=None):
     """Interactive comparison. The edge status is shown by color, dashed line and label (same colors as the static plot)."""
     from .plot import resolve_static_params, resolve_interactive_params
     from .plot_interactive import plot_interactive
 
-    props = _compare_properties(adjmat_diff, resolve_static_params(params_static), node_color=node_color, node_size=node_size)
+    props = _compare_properties(adjmat_diff, resolve_static_params(params_static), node_color=node_color, node_size=node_size, edge_colors=edge_colors)
+    style_map = _status_style(edge_colors)
     labels = {'correct': '', 'extra': 'extra', 'missing': 'missing', 'reversed': 'reversed'}
-    edge_style = {edge: {'color': to_hex(_EDGE_STATUS_STYLE[s][0]), 'style': 'dashed' if _EDGE_STATUS_STYLE[s][1] else 'solid', 'label': labels[s]}
+    edge_style = {edge: {'color': to_hex(style_map[s][0]), 'style': 'dashed' if style_map[s][1] else 'solid', 'label': labels[s]}
                   for edge, s in props['status'].items()}
     params_interactive = resolve_interactive_params(params_interactive)
     return plot_interactive({'adjmat': adjmat_diff}, params_interactive, props['nodelist'], props['node_colors'], props['node_sizes'],

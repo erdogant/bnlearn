@@ -2,7 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.3.0] - 18-12-2026
+## [1.3.3] - 19-12-2026
+
+### Added
+- Added documentation for `plot_stability` in `docs/source/Plot.rst`, including interpretation and usage across methods, sample sizes, and metrics.
+- Added a dedicated structure-stability example to `docs/source/Examples.rst`.
+- Added functionality for structure stability: `bn.plot_stability(model_learned, model_learned)`
+
+## [1.3.2] - 19-12-2026
+
+### Fixed
+- Fix for random seed
+
+## [1.3.1] - 18-12-2026
+
+### Added
+- refactoring and adding appproximation for variable elimination for CG models
+
 
 ### Added
 - refactoring and adding appproximation for variable elimination for CG models

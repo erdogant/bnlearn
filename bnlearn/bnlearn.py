@@ -672,26 +672,55 @@ def compare(model1,
             title1='DAG by model 1',
             title2='DAG by model 2',
             edge_label='auto',
-            params_static={},
+            params_static=None,
             figsize=(10,10),
             confusion_matrix=True,
             side_by_side=False,
             showfig=True,
+            title='Network comparison',
+            layout='graphviz_layout_custom',
+            scale=1,
+            node_color=None,
+            node_size=None,
+            edge_colors=None,
+            output='static',
+            params_interactive=None,
+            params_mermaid=None,
             ):
     """Compare networks of two models.
+
+    Edges: black = correct, red = extra (false positive), black dashed = missing (false negative),
+    green = reversed. The first model is the reference (truth) and sets the node layout.
 
     Parameters
     ----------
     model1 : dict
-        Results of model 1.
+        Results of model 1 (reference, for example the true network).
     model2 : dict
-        Results of model 2.
+        Results of model 2 (for example the learned network).
     pos : graph, optional
         Coordinates of the network. If there are provided, the same structure will be used to plot the network.. The default is None.
+    title1, title2 : str
+        Names of the two networks (confusion matrix labels and side-by-side titles).
     showfig : bool, optional
         plot figure. The default is True.
     figsize : tuple, optional
-        Figure size.. The default is (15,8).
+        Figure size.. The default is (10,10).
+    title : str
+        Title of the network plot.
+    layout : str
+        Layout of the static plot, as in bn.plot(). The default is 'graphviz_layout_custom'.
+    scale : float
+        Scale of the layout.
+    node_color, node_size : optional
+        Overrule the default node color and size.
+    edge_colors : dict, optional
+        Color per edge status, for example {'correct': '#2a7f3f', 'extra': '#c0392b', 'reversed': '#c0392b'}.
+        Keys: 'correct', 'extra', 'missing', 'reversed'. The default is None.
+    output : str
+        'static' (default), 'interactive' or 'mermaid'.
+    params_static, params_interactive, params_mermaid : dict, optional
+        Plot parameters, as in bn.plot().
 
     Returns
     -------
@@ -700,8 +729,9 @@ def compare(model1,
         adjmat_diff : Adjacency matrix depicting the differences between the two input models.
 
     """
-    params_static['figsize'] = figsize
-    scores, adjmat_diff = bn.network.compare(model1, model2, pos=pos, showfig=showfig, width=figsize[0], height=figsize[1], side_by_side=side_by_side, title1=title1, title2=title2, edge_label=edge_label, confusion_matrix=confusion_matrix)
+    params_static = dict(params_static or {})
+    scores, adjmat_diff = bn.network.compare(model1, model2, pos=pos, showfig=showfig, width=figsize[0], height=figsize[1], side_by_side=side_by_side, title1=title1, title2=title2, edge_label=edge_label, confusion_matrix=confusion_matrix,
+                                             title=title, layout=layout, scale=scale, node_color=node_color, node_size=node_size, edge_colors=edge_colors, output=output, params_static=params_static or None, params_interactive=params_interactive, params_mermaid=params_mermaid)
     # return
     return scores, adjmat_diff
 
