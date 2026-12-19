@@ -36,7 +36,7 @@ The skeleton is created in the following steps, which are performed on a copy of
 
 Because the pairs are tested marginally, the skeleton also contains pairs that are only indirectly associated (for example ``A - X2`` when ``A -> X1 -> X2``). These edges are in the search space but are, in general, not added by the hill climbing because they do not improve the score.
 
-Examples
+Usage examples
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 **Discrete data**
@@ -344,8 +344,8 @@ Limitations
 * Categories with fewer than ``y_min`` samples are not tested by hnet.
 * hnet and the numeric-numeric tests are computed for all pairs of variables, which becomes slower with many variables.
 
-References
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+HNET skeleton references
+^^^^^^^^^^^^^^^^^^^^^^^^
 
 * HNET: https://github.com/erdogant/hnet
 * HNET article: https://arxiv.org/abs/2005.04679

@@ -230,12 +230,13 @@ def fit(df,
     skeleton : str or None, (default : None)
         Restrict the search space of the score-based search to a skeleton (undirected graph).
         Only in case of methodtype='hc'.
-            * None   : No skeleton; every edge can be added by the search.
-            * 'hnet' : The skeleton is derived with HNET (https://github.com/erdogant/hnet), which tests for associations
-                       between categorical-categorical and categorical-numeric variable pairs. Numeric-numeric pairs
-                       can not be tested by HNET and are tested using the Pearson correlation test instead.
-                       Edges are only added to the DAG if they are part of the skeleton, and their direction is
-                       determined by the score. Requires: <pip install "hnet>=1.3.2">
+
+        * None   : No skeleton; every edge can be added by the search.
+        * 'hnet' : The skeleton is derived with HNET (https://github.com/erdogant/hnet), which tests for associations
+          between categorical-categorical and categorical-numeric variable pairs. Numeric-numeric pairs
+          can not be tested by HNET and are tested using the Pearson correlation test instead.
+          Edges are only added to the DAG if they are part of the skeleton, and their direction is
+          determined by the score. Requires: <pip install "hnet>=1.3.2">
     params_hnet : dict: {'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'}
         Only used when skeleton='hnet'. All keys are passed to ``hnet.hnet`` (e.g., 'perc_min_num', 'dtypes'), except
         that k=1 is always used because combinatoric features are not variables of the DAG.
