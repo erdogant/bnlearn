@@ -206,6 +206,57 @@ The library provides tools to compare different networks, which is particularly 
    | |fig_cn4||
    +----------+
 
+Structure Stability Across Repeated Runs
+=========================================
+
+The :func:`bnlearn.bnlearn.plot_stability` function summarizes how stable
+structure learning is across repeated runs. Each dot is one run, and the x-axis
+shows the selected metric (for example ``correct`` or ``extra`` edges).
+
+This is useful to compare methods and sample sizes side by side:
+
+.. code-block:: python
+
+    import bnlearn as bn
+
+    # 1. The true network
+    truth = bn.fetch('sprinkler')
+
+    # 2. Learn the structure several times from different samples
+    models = {}
+    for n in [10, 100, 1000, 10000]:
+        runs1 = []
+        runs2 = []
+        for seed in range(8):
+            df = bn.sampling(truth, n=n, seed=seed)
+            runs1.append(bn.structure_learning.fit(df, methodtype='hc', scoretype='bic'))
+            runs2.append(bn.structure_learning.fit(df, methodtype='ex', scoretype='bic'))
+        models[f'Hill climbing, n={n}'] = runs1
+        models[f'Exhaustive, n={n}'] = runs2
+
+    # 3. One dot per run: how many true edges were found with the right direction?
+    out = bn.plot_stability(models, truth)
+
+    # The counts per run are returned as a DataFrame
+    print(out['counts'].groupby('label')[['correct', 'extra', 'missing', 'reversed']].mean())
+
+    # A plain list of models gives a single row
+    bn.plot_stability(models['Hill climbing, n=1000'], truth)
+
+    # Count another kind of error: 'extra', 'missing', 'reversed' or 'edges'
+    bn.plot_stability(models, truth, metric='extra')
+
+    # Draw into your own axis
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6, 2.5))
+    bn.plot_stability(models, truth, ax=ax, title='Stability', showfig=False)
+
+Interpretation:
+
+* More dots at higher ``correct`` values indicate more stable and accurate runs.
+* Higher ``extra`` or ``reversed`` values indicate overfitting or wrong edge direction.
+* As sample size increases, stability usually improves and variability decreases.
+
 Advanced Customization
 =========================================
 

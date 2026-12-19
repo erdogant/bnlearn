@@ -218,6 +218,37 @@ Let's learn the structure of a more complex dataset and compare it to another on
     # Compare networks and make plot
     bn.compare(model_true, model_learned, pos=G['pos'])
 
+Example 4: Structure Stability
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+You can evaluate how robust structure learning is across repeated runs by using
+:func:`bnlearn.bnlearn.plot_stability`.
+
+.. code-block:: python
+
+    import bnlearn as bn
+
+    # Ground truth network
+    truth = bn.fetch('sprinkler')
+
+    # Repeated runs for different sample sizes
+    models = {}
+    for n in [10, 100, 1000, 10000]:
+        runs = []
+        for seed in range(8):
+            df = bn.sampling(truth, n=n, seed=seed)
+            runs.append(bn.structure_learning.fit(df, methodtype='hc', scoretype='bic'))
+        models[f'Hill climbing, n={n}'] = runs
+
+    # One dot per run (default metric='correct')
+    out = bn.plot_stability(models, truth)
+
+    # Inspect per-run counts
+    print(out['counts'].groupby('label')[['correct', 'extra', 'missing', 'reversed']].mean())
+
+For more options (multiple methods, alternative metrics, and custom matplotlib
+axes), see the Plot page.
+
 .. _fig2c_asia_comparion:
 
 .. figure:: ../figs/fig2c_asia_comparion.png
