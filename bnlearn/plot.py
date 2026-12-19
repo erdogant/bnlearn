@@ -861,3 +861,141 @@ def _plot_properties(G, node_properties, edge_properties, node_color, node_size)
             node_sizes.append(props.get('node_size', 800))
 
     return nodelist, node_colors, node_sizes, edgelist, edge_colors, edge_weights, edge_p_value, edge_value
+
+
+# %% plot stability
+def plot_stability(models, truth, metric='correct', labels=None, ax=None, title=None, xlabel=None,
+                   color='#4c78a8', jitter=0.045, showfig=True):
+    """Plot how stable a structure-learning method is across repeated runs.
+
+    One dot per run is placed on the number of edges of the learned network that are
+    correct, extra, missing or reversed with respect to the true network. Identical results
+    are stacked vertically so that the number of runs per value stays visible.
+    Typical use: run the same (hill-climbing) learner with different samples, seeds or
+    PYTHONHASHSEED values and see how much the learned graph changes.
+
+    Parameters
+    ----------
+    models : dict or list
+        dict: {label: [model, model, ...]} with one row per label (for example one per method or setting).
+              Also supports {label: model} for a single run per label.
+        list: a list of models, which gives a single row.
+        dict with 'adjmat': a single model, equivalent to [model].
+        Each model is the output of bn.structure_learning.fit() (or a dict with an 'adjmat').
+    truth : dict
+        The reference network (model with an 'adjmat', for example from bn.import_DAG()).
+    metric : str
+        'correct' (default): edges with the correct direction (true positives).
+        'extra': edges that are not in the truth (false positives, reversed edges excluded).
+        'missing': true edges that are not found (false negatives, reversed edges excluded).
+        'reversed': edges found with the wrong direction.
+        'edges': the total number of learned edges.
+    labels : list, optional
+        Row names. The default is the keys of models.
+    ax : matplotlib axis, optional
+        Plot in an existing axis.
+    title, xlabel : str, optional
+        Title and x-axis label. The default x-axis label describes the metric.
+    color : str
+        Dot color.
+    jitter : float
+        Vertical distance between dots with the same value.
+    showfig : bool
+        Show the figure.
+
+    Returns
+    -------
+    dict
+        'counts': pd.DataFrame with one row per run (columns: label, run, correct, extra, missing, reversed, edges),
+        'fig', 'ax'.
+
+    Example
+    -------
+    >>> import bnlearn as bn
+    >>> truth = bn.fetch('sprinkler')
+    >>> df = bn.sampling(truth, n=10000)
+    >>> models = {'hill climbing, BIC': [bn.structure_learning.fit(df, methodtype='hc', scoretype='bic') for _ in range(3)]}
+    >>> out = bn.plot_stability(models, truth)
+
+    """
+    from bnlearn.network import _diff_adjmat, _edge_status
+    allowed = ('correct', 'extra', 'missing', 'reversed', 'edges')
+    if metric not in allowed:
+        raise ValueError('metric must be one of %s' % (list(allowed)))
+
+    def _is_model_dict(x):
+        return isinstance(x, dict) and ('adjmat' in x)
+
+    if not _is_model_dict(truth):
+        raise ValueError("truth must be a model dict with key 'adjmat'.")
+
+    # Normalize accepted input shapes:
+    # - single model dict -> {'': [model]}
+    # - list/tuple of models -> {'': [model, ...]}
+    # - dict label -> model OR label -> [model, ...]
+    if _is_model_dict(models):
+        models = {'': [models]}
+    elif isinstance(models, (list, tuple)):
+        models = {'': list(models)}
+    elif isinstance(models, dict):
+        models_norm = {}
+        for key, value in models.items():
+            if _is_model_dict(value):
+                models_norm[key] = [value]
+            elif isinstance(value, (list, tuple)):
+                models_norm[key] = list(value)
+            else:
+                raise ValueError("models[%r] must be a model dict or a list/tuple of model dicts." % (key))
+        models = models_norm
+    else:
+        raise ValueError("models must be a model dict, list/tuple of models, or dict label->(model/list).")
+
+    keys = list(models.keys())
+    labels = keys if labels is None else list(labels)
+    if len(labels) != len(keys):
+        raise ValueError('labels must have the same length as models (%d).' % (len(keys)))
+
+    # Count edge statuses per run
+    rows = []
+    for key, label in zip(keys, labels):
+        for run, model in enumerate(models[key]):
+            _, _, adjmat_diff = _diff_adjmat(truth['adjmat'], model['adjmat'])
+            status = list(_edge_status(adjmat_diff).values())
+            counts = {s: status.count(s) for s in ('correct', 'extra', 'missing', 'reversed')}
+            counts['edges'] = counts['correct'] + counts['extra'] + counts['reversed']
+            rows.append({'label': label, 'run': run, **counts})
+    df = pd.DataFrame(rows)
+
+    # Plot
+    fig = None
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(7.5, max(1.8, 0.7 * len(keys) + 1.2)))
+    else:
+        fig = ax.figure
+    n = len(labels)
+    for i, label in enumerate(labels):
+        values = df.loc[df['label'] == label, metric].values
+        y0 = n - 1 - i
+        for v in np.unique(values):
+            k = int((values == v).sum())
+            ax.scatter([v] * k, y0 + (np.arange(k) - (k - 1) / 2) * jitter, s=60, color=color, edgecolor='k', linewidth=.5, zorder=3)
+    ax.set_yticks(range(n))
+    ax.set_yticklabels(labels[::-1])
+    ax.set_ylim(-0.6, n - 0.4)
+    xmax = int(max(df[metric].max(), truth['adjmat'].astype(bool).sum().sum() if metric in ('correct', 'edges') else 0))
+    ax.set_xticks(range(0, xmax + 2))
+    ax.set_xlim(-0.5, xmax + 1.5)
+    if metric in ('correct', 'edges'):
+        ax.axvline(int(truth['adjmat'].astype(bool).sum().sum()), color='grey', ls=':')
+    names = {'correct': 'Correct edges (right direction)', 'extra': 'Extra edges (not in the truth)', 'missing': 'Missing true edges',
+             'reversed': 'Reversed edges', 'edges': 'Learned edges'}
+    ax.set_xlabel(xlabel or '%s, one dot per run' % names[metric])
+    if title:
+        ax.set_title(title)
+    ax.grid(axis='x', alpha=.3, zorder=0)
+    ax.spines[['top', 'right']].set_visible(False)
+    if fig is not None:
+        fig.tight_layout()
+    if showfig:
+        plt.show()
+    return {'counts': df, 'fig': fig, 'ax': ax}
