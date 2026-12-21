@@ -39,13 +39,13 @@ try:
     from bnlearn.CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     # from bnlearn.plot import plot, get_node_properties, get_edge_properties, hierarchical_layout
     from bnlearn.plot import normalize_independence_frame
-    from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix
+    from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, verbose_scope
 except:
     import load_examples
     from sampling import sampling as bn_sampling
     from CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     from plot import normalize_independence_frame
-    from utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix
+    from utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, verbose_scope
 
 
 # %%  Convert adjmat to bayesian model
@@ -852,33 +852,30 @@ def predict(model, df, variables, to_df=True, method='max', verbose=None):
     >>> # 999      1     1  0.878049
 
     """
+    with verbose_scope(verbose):
+        return _predict(model, df, variables, to_df, method)
+
+
+def _predict(model, df, variables, to_df, method):
     if not isinstance(df, pd.DataFrame): raise Exception('[bnlearn] >Error: Input requires a pd.DataFrame.')
     if not isinstance(model, dict): raise Exception('[bnlearn] >Error: Input requires a dict that contains the key: model.')
     if isinstance(variables, str): variables=[variables]
     # Remove columns that are used as priors
     dfX = df.loc[:, ~np.isin(df.columns.values, variables)]
     logger.info('Remaining columns for inference: %d' %(dfX.shape[1]))
-    # Get only the unique records in the DataFrame to reduce computation time.
-    dfU = dfX.drop_duplicates()
-    dfU.reset_index(drop=True, inplace=True)
-    # Make empty array
-    P = np.array([None] *dfX.shape[0])
-
-    evidences = list(map(lambda x: dfU.iloc[x, :].to_dict(), range(dfU.shape[0])))
+    # Group identical rows: one inference per unique row (faster). Grouping on the cells themselves keeps the
+    # types intact, also for tables that mix integer and text columns (comparing against a list converted every
+    # cell to text before and returned None for each row).
+    codes = dfX.groupby(list(dfX.columns), sort=False, dropna=False).ngroup().to_numpy()
+    first = pd.Series(np.arange(len(codes))).groupby(codes).first()
+    P = np.array([None] * dfX.shape[0], dtype=object)
     desc = f'{log_prefix()} Make predictions'
-    dfU_shape = dfU.shape[1]
-    # for i in tqdm(range(dfU.shape[0])):
-    for evidence in tqdm(evidences, disable=disable_tqdm(), desc=desc):
-        # Get input data and create a dict.
-        # evidence = dfU.iloc[i, :].to_dict()
-        # Do the inference.
-        query = bn.inference.fit(model, variables=variables, evidence=evidence, to_df=False)
-        # Find original location of the input data.
-        # loc = np.sum((dfX==dfU.iloc[i, :]).values, axis=1)==dfU_shape
-        loc = np.sum(dfX.values==[*evidence.values()], axis=1)==dfU_shape
-        # Store inference
-        P[loc] = _get_prob(query, method=method)
-
+    for code, row in tqdm(first.items(), total=len(first), disable=disable_tqdm(), desc=desc):
+        evidence = dfX.iloc[row, :].to_dict()
+        query = bn.inference.fit(model, variables=variables, evidence=evidence, to_df=False, verbose=None)
+        P[codes == code] = [_get_prob(query, method=method)] * int(np.sum(codes == code))
+    if any(p is None for p in P):
+        raise ValueError('[bnlearn] >predict could not match every row to a prediction. Check the column types of the input.')
     # Make list
     P = list(P)
     # Make dataframe

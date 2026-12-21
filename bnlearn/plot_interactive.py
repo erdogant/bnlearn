@@ -108,6 +108,13 @@ def plot_interactive(model, params_interactive, nodelist, node_colors, node_size
 
 
 # %% Shared helpers
+def _support(params_interactive):
+    """Value of the d3blocks ``support`` option. d3blocks adds an ad script (ethicalads.io) to the HTML unless
+    this is False. bnlearn writes self-contained pages by default: no external script is loaded. Set
+    ``params_interactive={'support': 'text'}`` to turn the ad back on."""
+    return params_interactive.get('support', False)
+
+
 def _import_d3blocks():
     """Import d3blocks, check the version and return the D3Blocks class."""
     try:
@@ -214,7 +221,7 @@ def _plot_interactive_flowgraph(params_interactive, nodelist, node_colors, node_
     show_notebook = params_interactive['notebook']
     patch = len(edge_html) > 0 or node_has_html
 
-    d3b = D3Blocks()
+    d3b = D3Blocks(support=_support(params_interactive))
     out_mm = d3b.flowgraph(
         X,
         nodes=nodes,
@@ -591,7 +598,7 @@ def _plot_interactive_d3graph(params_interactive, nodelist, node_colors, node_si
     nodelist = list(map(lambda x: x.encode('ascii', 'ignore').decode("utf-8").replace(' ', '_'), list(nodelist)))
 
     # Initialize
-    d3 = D3Blocks()
+    d3 = D3Blocks(support=_support(params_interactive))
 
     X = pd.DataFrame(data=edgelist, columns=['source', 'target'])
     X['weight'] = edge_weights
@@ -603,7 +610,7 @@ def _plot_interactive_d3graph(params_interactive, nodelist, node_colors, node_si
         logger.info('No edges with positive weight for interactive d3graph; skipping interactive plot.')
         return None
 
-    d3.d3graph(X, showfig=False, title=title, notebook=params_interactive['notebook'])
+    d3.d3graph(X, showfig=False, title=title, notebook=params_interactive['notebook'], support=_support(params_interactive))
 
     d3.D3graph.set_edge_properties(directed=True,
                                    minmax_distance=params_interactive['minmax_distance'],

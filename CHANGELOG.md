@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.4] - 21-12-2026
+
+### Added
+- Added support for `methodtype='mle'` in parameter learning.
+- Added `params_mermaid={'direction': ...}` support to control Mermaid flow direction (`TB`, `LR`, `RL`, `BT`).
+
+### Changed
+- Hill-climb candidate operations are now deterministically ordered, improving reproducibility across different `PYTHONHASHSEED` values.
+- Updated package version to `1.3.4`.
+
+### Fixed
+- Fixed noisy output handling so `verbose=0` is consistently quiet for inference and sampling paths.
+- Fixed linear-Gaussian inference behavior for queries without evidence by returning the expected mean.
+- Fixed mixed-type prediction robustness for datasets containing both numeric and string-valued evidence columns.
+- Fixed CG parameter-learning behavior for `discrete_method='ml'`.
+- Fixed parameter-learning mutability behavior so models are not modified in place unless `inplace=True` is explicitly set.
+
 ## [1.3.3] - 19-12-2026
 
 ### Added

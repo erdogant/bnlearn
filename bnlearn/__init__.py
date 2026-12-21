@@ -32,14 +32,9 @@ if _PYTHON_BROKEN:
     try:
         from joblib import parallel_backend
         parallel_backend("threading")  # Avoid loky resource tracker bug
-        warnings.warn(
-            f"[bnlearn] Using 'threading' backend instead of 'loky' because "
-            f"Windows + Python {sys.version.split()[0]} causes joblib/loky crashes.",
-            RuntimeWarning,
-        )
+        # warnings.warn(f"[bnlearn] Using 'threading' backend instead of 'loky' because Windows + Python {sys.version.split()[0]} causes joblib/loky crashes.", RuntimeWarning)
     except Exception as e:
-        warnings.warn(f"[bnlearn] Failed to set joblib threading backend: {e}",
-                      RuntimeWarning)
+        warnings.warn(f"[bnlearn] Failed to set joblib threading backend: {e}", RuntimeWarning)
 # --------------------------------------------------------------------------
 
 # Suppress pgmpy SyntaxWarnings
@@ -132,7 +127,7 @@ from packaging import version
 
 __author__ = 'Erdogan Tasksen'
 __email__ = 'erdogant@gmail.com'
-__version__ = '1.3.3'
+__version__ = '1.3.4'
 
 import pgmpy
 # Check version pgmpy

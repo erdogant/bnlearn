@@ -33,7 +33,7 @@ dependencies = [
     "scikit-learn",
     "python-louvain",
     "packaging",
-    "df2onehot",
+    "df2onehot>=1.3.1",
     "pypickle>=2.0.2",
     "tabulate",
     "datazets>=1.1.2",
@@ -51,7 +51,7 @@ dev = [
     "pytest-cov",
 ]
 # Required for structure_learning.fit(methodtype="hc", skeleton="hnet").
-hnet = ["hnet>=1.3.3"]
+hnet = ["hnet>=1.3.7"]
 
 [project.urls]
 Homepage = "https://erdogant.github.io/bnlearn"

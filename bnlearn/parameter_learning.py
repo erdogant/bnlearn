@@ -28,7 +28,7 @@ from pgmpy.parameter_estimator import DiscreteBayesianEstimator, LinearGaussianM
 from pgmpy.models import LinearGaussianBayesianNetwork, DiscreteBayesianNetwork
 # from pgmpy.factors.continuous import LinearGaussianCPD
 import bnlearn
-from bnlearn.utils import infer_data_type, edges_and_nodes_from_adjmat
+from bnlearn.utils import infer_data_type, edges_and_nodes_from_adjmat, verbose_scope
 from bnlearn.hybrid import fit_softmax_node
 import copy
 import numpy as np
@@ -36,9 +36,11 @@ import pandas as pd
 import warnings
 warnings.filterwarnings("ignore")
 
+_METHOD_ALIASES = {'mle': 'ml', 'maximum-likelihood': 'ml', 'maximum_likelihood': 'ml', 'bayesian': 'bayes'}
+_METHODS = ('auto', 'ml', 'maximumlikelihood', 'bayes', 'DBN', 'linear-gaussian', 'lg', 'cg', 'conditional-gaussian')
 
 # %% Parameter learning
-def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_agg='mean', min_abs_weight=None, n_jobs=-1):
+def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_agg='mean', min_abs_weight=None, n_jobs=-1, discrete_method='bayes', inplace=False, verbose=None):
     """Learn the parameters given the DAG and data.
 
     Fit overview
@@ -115,6 +117,16 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
         Very small absolute coefficients (<1e-6) are set to 0.0.
     n_jobs : int, (default: -1)
         Parallel jobs where supported.
+    discrete_method : str, (default: 'bayes')
+        Estimator of the discrete nodes when methodtype is 'cg' (mixed data): 'bayes' or 'ml' (maximum likelihood,
+        no prior). The Bayesian estimator with the default prior pulls thin tables toward uniform, see ``scoretype``
+        and ``smooth``.
+    inplace : bool, (default: False)
+        False: the tables are fitted on a copy, so the model that is passed in keeps its own tables and can be fitted again with another estimator. 
+        True: the tables are stored in the model that was passed in.
+    verbose : None, int or str, (default: None)
+        Messages of this call only. None follows the global level of bn.set_logger(). 0 or 'silent' prints nothing,
+        3 or 'info' prints the fitted tables.
 
     Returns
     -------
@@ -145,8 +157,20 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
     >>> # model_cg_w = bn.parameter_learning.fit(model, df_mixed, methodtype='cg', cg_weight_agg='mean')
 
     """
+    with verbose_scope(verbose):
+        return _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight, n_jobs, discrete_method, inplace)
+
+
+def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight, n_jobs, discrete_method, inplace):
+    if methodtype not in _METHODS:
+        methodtype = _METHOD_ALIASES.get(str(methodtype).lower(), methodtype)
+    if methodtype not in _METHODS:
+        raise ValueError("[bnlearn] >methodtype [%s] is unknown. Use one of %s." % (methodtype, list(_METHODS)))
+    if discrete_method not in ('bayes', 'ml', 'maximumlikelihood'):
+        raise ValueError("[bnlearn] >discrete_method [%s] is unknown. Use 'bayes' or 'ml'." % (discrete_method,))
     config = {}
     config['method'] = methodtype
+    config['discrete_method'] = discrete_method
     config['n_jobs'] = n_jobs
     config['min_abs_weight'] = min_abs_weight
     config['cg_weight_agg'] = cg_weight_agg
@@ -189,6 +213,8 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
     logger.info('Parameter learning> Computing parameters using [%s]' % (config['method']))
     # Extract underlying graph object when still a bnlearn dict
     model_obj = model['model'] if isinstance(model, dict) else model
+    if not inplace and model_obj is not None:
+        model_obj = copy.deepcopy(model_obj)  # keep the tables of the model that was passed in
 
     continuous_cpds = None
     softmax_cpds = None
@@ -260,7 +286,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
             model_obj.fit(df, estimator=estimator)
             out_model = model_obj
         else:
-            disc_method = 'bayes'
+            disc_method = config['discrete_method']
             out_model, continuous_cpds, softmax_cpds = _fit_conditional_gaussian(
                 adjmat, df,
                 discrete_cols=config['discrete_cols'],

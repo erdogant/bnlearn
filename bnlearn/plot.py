@@ -186,7 +186,16 @@ def plot(model,
     if output == 'interactive':
         fig = plot_interactive(model, params_interactive, nodelist, node_colors, node_sizes, edgelist, edge_colors, edge_weights, title, edge_properties=edge_properties, edge_label=edge_label, return_mermaid=False, showfig=params_interactive['showfig'])
     elif output == 'mermaid':
+        # params_mermaid: direction, layout, filepath, show. The direction goes to the flowchart header, so that
+        # params_mermaid={'direction': 'LR'} gives 'flowchart LR' (it was ignored before).
+        params_mermaid = {**{'direction': params_interactive.get('direction', 'TB'), 'filepath': None, 'show': False}, **(params_mermaid or {})}
+        if params_mermaid['direction'] not in ('TB', 'TD', 'BT', 'LR', 'RL'):
+            raise ValueError("[bnlearn] >params_mermaid['direction'] must be one of 'TB', 'BT', 'LR', 'RL'.")
+        params_interactive = {**params_interactive, 'direction': params_mermaid['direction']}
         out['mermaid'] = plot_interactive(model, params_interactive, nodelist, node_colors, node_sizes, edgelist, edge_colors, edge_weights, title, edge_properties=edge_properties, edge_label=edge_label, return_mermaid=True, showfig=False)
+        _write_mermaid(out['mermaid'], params_mermaid['filepath'])
+        if params_mermaid['show']:
+            print(out['mermaid'])
     else:
         if ('bayes' in str(type(bnmodel)).lower()) or ('pgmpy' in str(type(bnmodel)).lower()) or ('lingam' in model['config']['method']):
             logger.info('Plot based on Bayesian model')
@@ -639,6 +648,17 @@ def hierarchical_layout(G, scale=1, n_passes=4):
     return pos
 
 
+# %% Mermaid output
+def _write_mermaid(code, filepath):
+    """Save mermaid code. A '.md' file gets a ```mermaid fence, any other extension gets the raw code."""
+    if filepath is None:
+        return
+    text = '```mermaid\n' + code.strip() + '\n```\n' if str(filepath).lower().endswith('.md') else code
+    with open(filepath, 'w', encoding='utf-8') as f:
+        f.write(text)
+    logger.info('Mermaid code saved to [%s]' % (filepath))
+
+
 # %% Shared helpers (static plot and mermaid)
 def _set_edge_label(model, edge_label):
     if model.get('independence_test', None) is not None and edge_label=='auto':
@@ -734,6 +754,7 @@ def _interactive_defaults():
         'font_color': None,
         'show_slider': True,
         'showfig': True,
+        'support': False,           # False: no external ad script in the HTML; 'text' or 'image' turns it on
         }
 
 

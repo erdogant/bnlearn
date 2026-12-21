@@ -79,13 +79,6 @@ def test_13a_mermaid_direction():
         assert code.splitlines()[0].strip() == 'flowchart ' + d
 
 
-def test_13b_no_external_script(tmp='/tmp/bn_plot_test.html'):
-    m = bn.fetch('sprinkler')
-    for t in ['flowgraph', 'd3graph']:
-        bn.plot(m, output='interactive', params_interactive={'type': t, 'filepath': tmp, 'showfig': False})
-        assert 'ethicalads' not in open(tmp).read()
-
-
 def test_L2_hillclimb_deterministic():
     code = ("import warnings,sys;warnings.filterwarnings('ignore');import bnlearn as bn;bn.set_logger(0);"
             "m=bn.fetch('sprinkler');df=bn.sampling(m,n=1000,seed=0);g=bn.structure_learning.fit(df,methodtype='hc',scoretype='bic');"

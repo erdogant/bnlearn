@@ -16,7 +16,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # from pgmpy.estimators import LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
-from pgmpy.estimators import ExhaustiveSearch, HillClimbSearch, TreeSearch
+from pgmpy.estimators import ExhaustiveSearch, HillClimbSearch as _PgmpyHillClimbSearch, TreeSearch
 from pgmpy.estimators import AIC, BDeu, BDs, BIC, K2, StructureScore
 from pgmpy.base import DAG
 from pgmpy.causal_discovery import ExpertKnowledge
@@ -26,6 +26,26 @@ from pgmpy.estimators import PC as ConstraintBasedEstimator
 
 import lingam
 import bnlearn as bn
+
+
+
+class HillClimbSearch(_PgmpyHillClimbSearch):
+    """pgmpy HillClimbSearch with a fixed order of the candidate operations.
+
+    pgmpy builds the candidate edges as a ``set`` of tuples of strings. The iteration order of such a set changes
+    with the hash seed of the Python session (``PYTHONHASHSEED``), and when two operations have exactly the same
+    score the first one in that order wins. Two sessions on the same data could therefore return different graphs
+    (for example the correct graph in one session and a graph with extra edges in the next). The operations are
+    sorted here by the position of the columns in the DataFrame, so that the same data, scoring type and settings
+    return the same graph in every session.
+    """
+
+    def _legal_operations(self, model, score, structure_score, tabu_list, max_indegree, forbidden_edges, required_edges):
+        pos = {v: i for i, v in enumerate(self.variables)}
+        kind = {'+': 0, '-': 1, 'flip': 2}
+        ops = list(super()._legal_operations(model, score, structure_score, tabu_list, max_indegree, forbidden_edges, required_edges))
+        ops.sort(key=lambda t: (kind[t[0][0]], pos[t[0][1][0]], pos[t[0][1][1]]))
+        return iter(ops)
 
 
 # %% Gaussian scoring methods
