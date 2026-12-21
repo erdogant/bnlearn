@@ -272,8 +272,7 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
             )
 
     else:
-        logger.warning("Warning: methodtype [%s] is unknown. Returning None." % (config['method']))
-        return None
+        raise ValueError("[bnlearn] >methodtype [%s] is unknown. Use one of %s." % (config['method'], list(_METHODS)))
 
     # Optionally update adjacency with learned continuous coefficients
     adjmat_out = adjmat
@@ -542,7 +541,7 @@ def _fit_conditional_gaussian(adjmat, df, discrete_cols, continuous_cols, method
         logger.info('Fitted discrete CPTs for %d nodes' % len(discrete_cols))
         for cpd in discrete_model.get_cpds():
             logger.info("CPD of {variable}:".format(variable=cpd.variable))
-            print(cpd)
+            logger.info(cpd)
 
     # Continuous / CG local parameters
     continuous_cpds = []

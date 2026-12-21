@@ -14,6 +14,11 @@ from pgmpy.models import LinearGaussianBayesianNetwork
 import numpy as np
 import networkx as nx
 import pandas as pd
+import contextlib
+import io
+import os
+import sys
+from bnlearn.utils import verbose_scope, is_verbose
 # import logging
 # logging.getLogger("pgmpy").setLevel(logging.ERROR)
 
@@ -38,7 +43,7 @@ def _patched_from_records(cls, data, *args, **kwargs):
 pd.DataFrame.from_records = _patched_from_records
 
 # %% Sampling from model
-def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None, noise='gaussian'):
+def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None, noise='gaussian', verbose=None):
     """Generate synthetic data using the joint distribution of the network.
 
     Parameters
@@ -79,6 +84,9 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None,
           correlations stay the same and only the shape of the noise changes.
           Use this for LiNGAM-type methods, which need non-Gaussian noise.
           Conditioning on ``evidence`` is not supported with this noise.
+    verbose : None, int or str, (default: None)
+        Messages and progress bars of this call only. None follows the global level of bn.set_logger(),
+        0 or 'silent' prints nothing (also for Gibbs sampling), 3 or 'info' shows progress.
 
     Returns
     -------
@@ -123,6 +131,11 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None,
     >>> df = bn.sampling(DAG, n=1000, seed=0, noise='uniform')
 
     """
+    with verbose_scope(verbose):
+        return _sampling(DAG, n, methodtype, evidence, do, seed, noise)
+
+
+def _sampling(DAG, n, methodtype, evidence, do, seed, noise):
     if n<=0: raise ValueError('Number of samples (n) must be 1 or larger!')
     if noise not in _NOISE_TYPES:
         raise ValueError('[bnlearn] >noise [%s] is unknown. Use one of %s.' %(noise, list(_NOISE_TYPES)))
@@ -176,13 +189,13 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None,
         infer_model = BayesianModelSampling(DAG['model'])
         if evidence is None:
             logger.info('Bayesian forward sampling for %.0d samples..' %(n))
-            df = infer_model.forward_sample(size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
+            df = infer_model.forward_sample(size=n, seed=seed, show_progress=is_verbose())
         else:
             states = _evidence_as_states(evidence, DAG['model'])
             if not _evidence_is_possible(evidence, DAG['model']):
                 raise ValueError('[bnlearn] >evidence %s has zero probability under the model. Rejection sampling cannot produce matching samples.' %(evidence))
             logger.info('Bayesian rejection sampling for %.0d samples conditioned on %.0d evidence variable(s)..' %(n, len(states)))
-            df = infer_model.rejection_sample(evidence=states, size=n, seed=seed, show_progress=logger.isEnabledFor(logging.INFO))
+            df = infer_model.rejection_sample(evidence=states, size=n, seed=seed, show_progress=is_verbose())
     elif methodtype=='gibbs':
         if evidence is not None:
             raise ValueError("[bnlearn] >Gibbs sampling does not support conditioning on evidence. Use methodtype='bayes' together with evidence=... for conditional (rejection) sampling.")
@@ -192,7 +205,13 @@ def sampling(DAG, n=1000, methodtype='bayes', evidence=None, do=None, seed=None,
         if seed is not None:
             np.random.seed(seed)
         gibbs = GibbsSampling(DAG['model'])
-        df = gibbs.sample(size=n, seed=seed)
+        # pgmpy has no switch for the progress bar of the Gibbs sampler: it writes to stderr, which is
+        # redirected here when the messages are off.
+        if is_verbose():
+            df = gibbs.sample(size=n, seed=seed)
+        else:
+            with contextlib.redirect_stderr(io.StringIO()):
+                df = gibbs.sample(size=n, seed=seed)
     else:
         raise ValueError('[bnlearn] >Sampling methodtype [%s] is unknown. Use "bayes", "gibbs", "linear-gaussian", "cg", or "auto".' %(methodtype))
     return df

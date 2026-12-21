@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import bnlearn
 import warnings
-from bnlearn.utils import model_kind
+from bnlearn.utils import model_kind, verbose_scope, is_verbose
 from bnlearn.hybrid import likelihood_weighting, weighted_table, weighted_moments
 
 warnings.filterwarnings("ignore")
@@ -38,6 +38,7 @@ def fit(model,
         do=None,
         n_samples=10000,
         seed=None,
+        verbose=None,
         ):
     """Inference router: discrete Variable Elimination or continuous / CG.
 
@@ -50,8 +51,16 @@ def fit(model,
     Evidence may contain discrete states and/or continuous numeric values when
     the model is linear-Gaussian or CG.
     ``n_samples`` and ``seed`` are used by Conditional-Gaussian models only: see :func:`fit_continuous`.
+    ``verbose`` controls the printed summary and the progress messages of this call only:
+    None (default) follows the global level of :func:`bnlearn.set_logger`, 0 or 'silent' prints nothing,
+    3 or 'info' prints the summary, 'warning' prints warnings only.
 
     """
+    with verbose_scope(verbose):
+        return _fit(model, variables, evidence, to_df, elimination_order, joint, groupby, plot, do, n_samples, seed)
+
+
+def _fit(model, variables, evidence, to_df, elimination_order, joint, groupby, plot, do, n_samples, seed):
     kind = model_kind(model)
     if kind in ('linear-gaussian', 'cg'):
         return fit_continuous(
@@ -90,6 +99,7 @@ def fit_discrete(model,
         groupby=None,
         plot=False,
         do=None,
+        verbose=None,
         ):
     """Inference using Variable Elimination (discrete networks).
 
@@ -133,6 +143,9 @@ def fit_discrete(model,
         The query is grouped on the variable name by taking the maximum P value for each catagory.
     plot : bool, optional
         If True, display a bar plot.
+    verbose : None, int or str, (default: None)
+        Messages of this call only. None follows the global level of bn.set_logger().
+        0 or 'silent' hides the printed summary and the progress bar, 3 or 'info' shows them.
 
     Returns
     -------
@@ -217,7 +230,7 @@ def fit_discrete(model,
         # Make readable text; label interventions as do(X) to keep them apart from observations
         summary_given = {**{f'do({k})': v for k, v in (do or {}).items()}, **(evidence or {})}
         query.text = summarize_inference(variables, summary_given, query, plot=plot)
-        if query.text is not None: print(query.text)
+        if query.text is not None and is_verbose(): print(query.text)
     else:
         query.df = None
         query.text = None
@@ -255,6 +268,7 @@ def fit_continuous(model,
                    groupby=None,
                    n_samples=10000,
                    seed=None,
+                   verbose=None,
                    ):
     """Inference for Linear-Gaussian and Conditional-Gaussian (mixed) models.
 
@@ -277,6 +291,8 @@ def fit_continuous(model,
         CG models: number of samples for likelihood weighting.
     seed : int, optional
         CG models: random seed for likelihood weighting.
+    verbose : None, int or str, (default: None)
+        Messages of this call only. See :func:`fit`.
 
     Notes
     -----
@@ -469,7 +485,7 @@ def _weighted_discrete_query(ws, variables, evidence, do, to_df, joint, groupby,
         query.df = bnlearn.query2df(query, variables=variables, groupby=groupby)
         given = {**{f'do({k})': v for k, v in do.items()}, **evidence}
         query.text = summarize_inference(variables, given, query, plot=plot)
-        print(query.text)
+        if is_verbose(): print(query.text)
     else:
         query.df = None
         query.text = None

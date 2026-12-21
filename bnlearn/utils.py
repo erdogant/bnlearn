@@ -25,20 +25,8 @@ def get_logger():
     return logger
 
 
-def set_logger(verbose='info'):
-    """Set the bnlearn logger level.
-
-    Parameters
-    ----------
-    verbose : str or int or None
-        * None, 0, 'silent', 'off' -> nothing
-        * 'error' / 40
-        * 'warning' / 30
-        * 'info' / 20  (default)
-        * 'debug' / 10
-        * 'trace' / 5
-        Legacy ints 1..5 (error..trace) are still accepted.
-    """
+def _resolve_level(verbose):
+    """Translate a verbose value (None, int, or str) into a logging level."""
     if verbose is None or verbose in (0, 'silent', 'off', 'no', 'None'):
         level = logging.CRITICAL + 1
     elif isinstance(verbose, str):
@@ -70,6 +58,24 @@ def set_logger(verbose='info'):
             level = legacy.get(verbose, logging.INFO)
     else:
         raise TypeError(f'[bnlearn] verbose must be str, int, or None; got {type(verbose)}')
+    return level
+
+
+def set_logger(verbose='info'):
+    """Set the bnlearn logger level.
+
+    Parameters
+    ----------
+    verbose : str or int or None
+        * None, 0, 'silent', 'off' -> nothing
+        * 'error' / 40
+        * 'warning' / 30
+        * 'info' / 20  (default)
+        * 'debug' / 10
+        * 'trace' / 5
+        Legacy ints 1..5 (error..trace) are still accepted.
+    """
+    level = _resolve_level(verbose)
     # logger.setLevel(level)
     # Apply level on the package logger. Keep handlers at the lowest level so
     # that *only* the logger level controls what is emitted (raising a handler
@@ -78,8 +84,45 @@ def set_logger(verbose='info'):
     # Keep dependency loggers in sync. df2onehot's own set_logger() is unreliable.
     _apply_level('hnet', level)
     _apply_level('df2onehot', level)
+    _apply_level('d3blocks', level)
 
     return level
+
+
+class verbose_scope:
+    """Temporarily apply a verbose level to the bnlearn logger inside a function call.
+
+    ``verbose=None`` leaves the global level (see :func:`set_logger`) untouched. Any other value
+    (0, 'silent', 'warning', 3, 'info', ...) is applied for the duration of the call and restored
+    afterwards, so ``bn.inference.fit(model, ..., verbose=0)`` is silent without changing the
+    global setting.
+
+    Examples
+    --------
+    >>> with verbose_scope(0):
+    >>>     ...  # nothing is printed
+    """
+
+    def __init__(self, verbose=None):
+        self.verbose = verbose
+        self._old = None
+
+    def __enter__(self):
+        if self.verbose is not None:
+            self._old = logger.level
+            logger.setLevel(_resolve_level(self.verbose))
+        return self
+
+    def __exit__(self, *exc):
+        if self._old is not None:
+            logger.setLevel(self._old)
+        return False
+
+
+def is_verbose(level=logging.INFO):
+    """True when the bnlearn logger prints messages of this level (default INFO)."""
+    return logger.isEnabledFor(level)
+
 
 
 def _apply_level(name, level):

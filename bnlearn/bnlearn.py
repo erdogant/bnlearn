@@ -797,7 +797,7 @@ def topological_sort(adjmat, start=None):
     return stack + order[::-1]
 
 # %% Make prediction in inference model
-def predict(model, df, variables, to_df=True, method='max'):
+def predict(model, df, variables, to_df=True, method='max', verbose=None):
     """Predict on data from a Bayesian network.
 
     Predict overview
@@ -819,6 +819,8 @@ def predict(model, df, variables, to_df=True, method='max'):
         The method that is used to select the for the inferences.
         'max' : Return the variable values based on the maximum probability.
         None : Returns all Probabilities
+    verbose : None, int or str, (default: None)
+        Messages of this call only. None follows the global level of bn.set_logger(), 0 or 'silent' prints nothing.
 
     Returns
     -------
@@ -1412,7 +1414,7 @@ def generate_cpt(node, parents, variable_card=2, rulebook=None):
                      evidence_card=parent_card if parents else None)
 
     logger.info(f'CPT for {node}:')
-    print(cpt)
+    logger.info(str(cpt))
 
     return cpt
 

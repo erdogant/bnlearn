@@ -69,7 +69,9 @@ def plot(model,
              'minmax_distance': [50, 100],
              'font_color': None,
              'show_slider': True,
-             'showfig': True},
+             'showfig': True,
+        'support': False,           # False: no external ad script in the HTML; 'text' or 'image' turns it on
+             'support': False},          # False: no external ad script in the HTML; 'text' or 'image' turns it on
          params_mermaid=None,
          ax=None,
          ):
@@ -111,7 +113,7 @@ def plot(model,
         Dictionary containing various settings for interactive plots.
     params_mermaid : dict, optional
         Settings for output='mermaid': {'direction': 'TB' ('TB' | 'BT' | 'LR' | 'RL'), 'filepath': None
-        (save the code; '.md' adds a ```mermaid fence, else raw code), 'show': True (print the code)}.
+        (save the code; '.md' adds a ```mermaid fence, else raw code), 'show': False (True prints the code)}.
     params_static : dict, optional
         Dictionary containing various settings for static plots. Missing keys get the default (see _static_defaults).
         layout: 'graphviz_layout_custom', 'graphviz_layout', 'spring_layout', 'planar_layout', 'shell_layout', 'spectral_layout', 'pydot_layout', 'circular_layout', 'random_layout', 'bipartite_layout', 'multipartite_layout'.
