@@ -542,12 +542,18 @@ def _hnet_skeleton(df, params_hnet):
             logp.loc[i, j] = -np.log10(max(p, 1e-323))
 
     # Symmetrize: a pair is associated if either direction is.
-    logp = pd.DataFrame(np.maximum(logp.values, logp.values.T), index=cols, columns=cols)
-    np.fill_diagonal(logp.values, 0.0)
-    adjmat = logp >= -np.log10(alpha)
-    np.fill_diagonal(adjmat.values, False)
+    # With pandas >= 3 (copy-on-write) DataFrame.values is read-only, so the diagonals are set on NumPy arrays
+    # before they are wrapped in a DataFrame.
+    arr = logp.to_numpy(dtype=float, copy=True)
+    arr = np.maximum(arr, arr.T)
+    np.fill_diagonal(arr, 0.0)
+    logp = pd.DataFrame(arr, index=cols, columns=cols)
+
+    assoc = arr >= -np.log10(alpha)
+    np.fill_diagonal(assoc, False)
+    adjmat = pd.DataFrame(assoc, index=cols, columns=cols)
     adjmat.index.name, adjmat.columns.name = 'source', 'target'
-    edges = [(cols[i], cols[j]) for i, j in zip(*np.where(np.triu(adjmat.values, k=1)))]
+    edges = [(cols[i], cols[j]) for i, j in zip(*np.where(np.triu(assoc, k=1)))]
     logger.info('Skeleton contains [%d] edges.' %(len(edges)))
     return {'edges': edges, 'adjmat': adjmat, 'logp': logp}
 
