@@ -176,6 +176,11 @@ def fit_discrete(model,
     >>>
 
     """
+    with verbose_scope(verbose):
+        return _fit_discrete(model, variables, evidence, to_df, elimination_order, joint, groupby, plot, do)
+
+
+def _fit_discrete(model, variables, evidence, to_df, elimination_order, joint, groupby, plot, do):
     if not isinstance(model, dict): raise Exception('[bnlearn] >Error: Input requires a object that contains the key: model.')
     adjmat = model['adjmat']
     if not np.all(np.isin(variables, adjmat.columns)):
@@ -306,6 +311,11 @@ def fit_continuous(model,
     ContinuousQueryResult, discrete query object, or dict with keys
     'discrete' / 'continuous' for mixed CG queries.
     """
+    with verbose_scope(verbose):
+        return _fit_continuous(model, variables, evidence, do, to_df, plot, elimination_order, joint, groupby, n_samples, seed)
+
+
+def _fit_continuous(model, variables, evidence, do, to_df, plot, elimination_order, joint, groupby, n_samples, seed):
     if not isinstance(model, dict):
         raise Exception('[bnlearn] >Error: Input requires a object that contains the key: model.')
     if variables is None:
@@ -424,16 +434,10 @@ def _query_linear_gaussian(model_dict, variables, evidence=None, do=None, to_df=
         all_nodes = list(lg.nodes())
         row = {n: known[n] for n in all_nodes if n in known}
         if not row:
-            try:
-                samp = lg.simulate(n_samples=1, do=do or None, evidence=None, seed=0)
-                for v in predict_vars:
-                    if v in samp.columns:
-                        means[v] = float(samp[v].iloc[0])
-            except Exception:
-                for v in predict_vars:
-                    cpd = lg.get_cpds(v)
-                    beta = getattr(cpd, 'beta', [0.0])
-                    means[v] = float(beta[0]) if beta is not None else 0.0
+            # Without evidence or do the answer is the marginal mean of each variable, computed exactly from
+            # the coefficients (earlier versions returned one simulated draw, which is not the mean).
+            marginal = _linear_gaussian_means(lg, predict_vars, {}, {})
+            means.update(marginal)
         else:
             evidence_df = pd.DataFrame([row])
             try:
