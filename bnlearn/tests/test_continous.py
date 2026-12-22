@@ -219,6 +219,13 @@ def test_parameter_learning_auto_continuous(gaussian_data):
     assert fitted['config']['method'] == 'linear-gaussian'
 
 
+@pytest.mark.parametrize('methodtype', ['auto', 'linear-gaussian', 'lg'])
+def test_parameter_learning_continuous_stores_gaussian_scores(gaussian_data, methodtype):
+    model = bn.structure_learning.fit(gaussian_data, methodtype='hc', scoretype='bic-g')
+    fitted = bn.parameter_learning.fit(model, gaussian_data, methodtype=methodtype)
+    assert fitted['structure_scores'] == pytest.approx(model['structure_scores'])
+
+
 def test_parameter_learning_cg_mixed():
     """Mixed data: CG parameter learning yields discrete model + continuous_cpds."""
     import pandas as pd

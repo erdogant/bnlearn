@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - `structure_scores` returns only the scores requested with `scoring_method`. It always returned the four discrete scores before.
+- `parameter_learning.fit` stores the Gaussian structure scores for continuous data. It stored the discrete scores before.
 - The package description no longer lists MMHC, which is not implemented.
 
 ## [1.3.4] - 21-12-2026

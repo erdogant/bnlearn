@@ -1190,7 +1190,7 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
 
     if scoring_method is not None and isinstance(scoring_method, str) and scoring_method != 'auto':
         scoring_method = [scoring_method]
-    if scoring_method=='auto' and (selected_score in g_scores):
+    if scoring_method=='auto' and (method in ('linear-gaussian', 'lg') or (selected_score in g_scores)):
         # scoring_method = [selected_score]
         scoring_method = g_scores
     elif scoring_method=='auto' and (method in ('cg', 'conditional-gaussian') or (selected_score in cg_scores)):
