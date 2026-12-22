@@ -201,6 +201,7 @@ Contents
   bnlearn.crossval
   bnlearn.network
   bnlearn.export
+  bnlearn.impute
   bnlearn.bnlearn
 
 

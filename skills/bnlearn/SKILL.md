@@ -127,6 +127,7 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | "What would have happened if"   | `bn.inference.counterfactual`   |
 | Is X independent of Y given Z in the graph | `bn.inference.dsep`  |
 | Predict a variable              | Prediction                      |
+| Fill missing values             | `bn.impute.network`             |
 | Generate synthetic observations | Sampling                        |
 | Compare networks                | Structure scoring               |
 | Number of differences between two networks | `bn.shd`             |
@@ -193,6 +194,19 @@ Before structure learning, inspect:
 Do not silently modify the dataset.
 
 If preprocessing is required, explain why it is being performed.
+
+**Missing values:** `structure_learning.fit` requires complete data. Learn on the complete rows, then
+fill the gaps with the network (discrete, continuous or mixed):
+
+```python
+complete = df.dropna()        # integer states became floats: .astype({'col': int}), otherwise seen as continuous
+model = bn.structure_learning.fit(complete, methodtype='hc')
+model = bn.parameter_learning.fit(model, complete)
+df_imputed = bn.impute.network(df, model, seed=42)   # most likely state / expected value given the rest of the row
+```
+
+Without a network: `bn.impute.knn(df)` or `bn.impute.mice(df)`. Report how many values were imputed.
+Single imputation understates the uncertainty.
 
 ---
 

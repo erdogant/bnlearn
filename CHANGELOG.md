@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 - `shd`: structural Hamming distance between two networks.
 - `cpdag`: equivalence class of a network, with the edges for which the direction can be learned from data.
 - `export_model`: write a discrete network to a BIF or NET file.
+- `impute.network`: fill missing values with the network, for discrete, continuous and mixed data.
 - `check_parameters`: find the parameters that the data can not support. `parameter_learning.fit` gives a warning for these.
 
 ### Changed

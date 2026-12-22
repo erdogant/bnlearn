@@ -294,7 +294,20 @@ Typical approaches include:
 df = df.dropna()
 ```
 
-or explicit imputation.
+or explicit imputation. With a network that is learned on the complete rows:
+
+```python
+df_imputed = bn.impute.network(df, model, seed=42)
+```
+
+* `model` is the output of `bn.parameter_learning.fit`, for discrete, continuous or mixed data.
+* All model variables must be columns in `df`. Other columns are returned unchanged.
+* Values that remain missing (with a warning): the observed values in that row are not
+  possible according to the model, for example a state that is not in the training data.
+* Integer columns with missing values are floats in pandas. After `dropna()`, convert
+  discrete columns back with `.astype(int)`, otherwise they are seen as continuous.
+
+Without a network: `bn.impute.knn(df)` or `bn.impute.mice(df)`.
 
 Do not blindly drop rows when the missingness mechanism is important to the
 analysis.
