@@ -87,6 +87,10 @@
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -611,12 +615,13 @@ connected to anything. The default is None.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">bnlearn.bnlearn.</span></span><span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'max'</span></span></em><span class="sig-paren">)</span></dt>
+<span class="sig-prename descclassname"><span class="pre">bnlearn.bnlearn.</span></span><span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'max'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Predict on data from a Bayesian network.</p>
 <section id="predict-overview">
 <h2>Predict overview<a class="headerlink" href="#predict-overview" title="Link to this heading"></a></h2>
 <p>The inference on the dataset is performed sample-wise by using all the available nodes as evidence (obviously, with the exception of the node whose values we are predicting).
-The states with highest probability are returned.</p>
+The states with highest probability are returned.
+For continuous variables, the mean and the standard deviation are returned.</p>
 <dl class="field-list simple">
 <dt class="field-odd">param model<span class="colon">:</span></dt>
 <dd class="field-odd"><p>An object of class from bn.fit.</p>
@@ -645,13 +650,33 @@ The states with highest probability are returned.</p>
 <dt class="field-odd">param method<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The method that is used to select the for the inferences.
 ‘max’ : Return the variable values based on the maximum probability.
-None : Returns all Probabilities</p>
+None : Returns all Probabilities
+Continuous variables are not affected.</p>
 </dd>
 <dt class="field-even">type method<span class="colon">:</span></dt>
 <dd class="field-even"><p>str</p>
 </dd>
+<dt class="field-odd">param verbose<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Messages of this call only. None follows the global level of bn.set_logger(), 0 or ‘silent’ prints nothing.</p>
+</dd>
+<dt class="field-even">type verbose<span class="colon">:</span></dt>
+<dd class="field-even"><p>None, int or str, (default: None)</p>
+</dd>
+<dt class="field-odd">param n_samples<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Mixed (cg) models: number of samples per unique row, for predictions that have no closed form.</p>
+</dd>
+<dt class="field-even">type n_samples<span class="colon">:</span></dt>
+<dd class="field-even"><p>int, (default: 10000)</p>
+</dd>
+<dt class="field-odd">param seed<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Mixed (cg) models: random seed for these samples.</p>
+</dd>
+<dt class="field-even">type seed<span class="colon">:</span></dt>
+<dd class="field-even"><p>int, optional</p>
+</dd>
 <dt class="field-odd">returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>P</strong> – Predict() returns a dict with the evidence and states that resulted in the highest probability for the input variable.</p>
+<dd class="field-odd"><p><strong>P</strong> – Predict() returns a dict with the evidence and states that resulted in the highest probability for the input variable.
+A continuous variable X gives the columns X (mean) and X_std (standard deviation).</p>
 </dd>
 <dt class="field-even">rtype<span class="colon">:</span></dt>
 <dd class="field-even"><p>dict or DataFrame</p>
@@ -679,6 +704,13 @@ None : Returns all Probabilities</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># ..     ...   ...       ...</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># 998      0     0  0.604230</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># 999      1     1  0.878049</span>
+<span class="gp">&gt;&gt;&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># Continuous variable: mean and standard deviation for every row</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'auto_mpg'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bic-g'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'linear-gaussian'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Pout</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s1">'mpg'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">Pout</span><span class="p">[[</span><span class="s1">'mpg'</span><span class="p">,</span> <span class="s1">'mpg_std'</span><span class="p">]])</span>
 </pre></div>
 </div>
 </section>
@@ -827,17 +859,25 @@ can be found here: <code class="xref py py-func docutils literal notranslate"><s
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<em>The bnlearn instance such as pgmpy.base.DAG</em><em> or </em><em>pgmpy.models.BayesianNetwork</em>) – The model whose score needs to be computed.</p></li>
 <li><p><strong>df</strong> (<em>pd.DataFrame instance</em>) – The dataset against which to score the model.</p></li>
-<li><p><strong>scoring_method</strong> (<em>str</em><em> ( </em><em>k2</em><em> | </em><em>bdeu</em><em> | </em><em>bds</em><em> | </em><em>bic</em><em> )</em>) – The following four scoring methods are supported currently: 1) K2Score
-2) BDeuScore 3) BDsScore 4) BicScore</p></li>
+<li><p><strong>scoring_method</strong> (<em>str</em><em> or </em><em>list</em><em> of </em><em>str</em><em> (</em><em>default: 'auto'</em><em>)</em>) – <dl class="simple">
+<dt>Only the requested scores are computed. An unknown name raises a ValueError.</dt><dd><ul>
+<li><p>’auto’ : all scores of the model type (discrete, Gaussian or Conditional Gaussian)</p></li>
+<li><p>’k2’, ‘bic’, ‘bdeu’, ‘bds’, ‘aic’ (discrete)</p></li>
+<li><p>’loglik-g’, ‘aic-g’, ‘bic-g’ (continuous)</p></li>
+<li><p>’loglik-cg’, ‘aic-cg’, ‘bic-cg’ (mixed)</p></li>
+</ul>
+</dd>
+</dl>
+</p></li>
 <li><p><strong>kwargs</strong> (<em>kwargs</em>) – Any additional parameters parameters that needs to be passed to the
 scoring method.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>Model score</strong> – A score value for the model.</p>
+<dd class="field-even"><p><strong>scores</strong> – The score of the model per scoring method.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>float</p>
+<dd class="field-odd"><p>dict</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

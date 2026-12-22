@@ -87,6 +87,10 @@
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -207,7 +211,7 @@ i.e. for seperately for each parent configuration</p>
 </section>
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">bnlearn.parameter_learning.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">methodtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scoretype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bdeu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cg_weight_agg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_abs_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span></dt>
+<span class="sig-prename descclassname"><span class="pre">bnlearn.parameter_learning.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">methodtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scoretype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bdeu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cg_weight_agg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_abs_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discrete_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bayes'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Learn the parameters given the DAG and data.</p>
 <section id="fit-overview">
 <h2>Fit overview<a class="headerlink" href="#fit-overview" title="Link to this heading"></a></h2>
@@ -320,6 +324,28 @@ coefficients and residual variance may depend on the configuration of discrete p
 </dd>
 <dt class="field-even">type n_jobs<span class="colon">:</span></dt>
 <dd class="field-even"><p>int, (default: -1)</p>
+</dd>
+<dt class="field-odd">param discrete_method<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Estimator of the discrete nodes when methodtype is ‘cg’ (mixed data): ‘bayes’ or ‘ml’ (maximum likelihood,
+no prior). The Bayesian estimator with the default prior pulls thin tables toward uniform, see <code class="docutils literal notranslate"><span class="pre">scoretype</span></code>
+and <code class="docutils literal notranslate"><span class="pre">smooth</span></code>.</p>
+</dd>
+<dt class="field-even">type discrete_method<span class="colon">:</span></dt>
+<dd class="field-even"><p>str, (default: ‘bayes’)</p>
+</dd>
+<dt class="field-odd">param inplace<span class="colon">:</span></dt>
+<dd class="field-odd"><p>False: the tables are fitted on a copy, so the model that is passed in keeps its own tables and can be fitted again with another estimator.
+True: the tables are stored in the model that was passed in.</p>
+</dd>
+<dt class="field-even">type inplace<span class="colon">:</span></dt>
+<dd class="field-even"><p>bool, (default: False)</p>
+</dd>
+<dt class="field-odd">param verbose<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Messages of this call only. None follows the global level of bn.set_logger(). 0 or ‘silent’ prints nothing,
+3 or ‘info’ prints the fitted tables.</p>
+</dd>
+<dt class="field-even">type verbose<span class="colon">:</span></dt>
+<dd class="field-even"><p>None, int or str, (default: None)</p>
 </dd>
 <dt class="field-odd">returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>For linear-gaussian: model is a LinearGaussianBayesianNetwork.

@@ -87,6 +87,10 @@
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -188,13 +192,142 @@
 <p>Inference is same as asking conditional probability questions to the models.</p>
 <dl class="py class">
 <dt class="sig sig-object py">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">ContinuousQueryResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">means</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variances</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">ContinuousQueryResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">means</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variances</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Container for continuous (and CG continuous) query results.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">means,</span> <span class="pre">stds</span></span></dt>
+<dd><p>Mean and standard deviation of every query variable, given the evidence and do.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">lower,</span> <span class="pre">upper</span></span></dt>
+<dd><p>Bounds of the central 95% interval of every query variable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">df</span></span></dt>
+<dd><p>The same numbers with columns variable, mean, std, lower and upper (when to_df=True).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pd.DataFrame</p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elimination_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'greedy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groupby</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">counterfactual</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Counterfactual query: given what was observed, what would have happened under do?</p>
+<p><code class="docutils literal notranslate"><span class="pre">evidence</span></code> is what happened in reality. <code class="docutils literal notranslate"><span class="pre">do</span></code> is what is changed afterwards, for the same case. This differs
+from <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code> with both arguments, where the evidence is observed after the intervention. The same
+variable may therefore be in both: observed X=0, but what if X had been 1?</p>
+<dl class="simple">
+<dt>The computation follows Pearl’s three steps:</dt><dd><ol class="arabic simple">
+<li><p>Abduction: the evidence informs the noise terms of the case (everything not explained by the parents).</p></li>
+<li><p>Action: the incoming edges of the nodes in <code class="docutils literal notranslate"><span class="pre">do</span></code> are cut and the nodes are set.</p></li>
+<li><p>Prediction: the network is computed again with the same noise terms.</p></li>
+</ol>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>dict</em>) – bnlearn model after parameter learning (discrete, linear-gaussian or cg).</p></li>
+<li><p><strong>variables</strong> (<em>str</em><em> or </em><em>list</em><em> of </em><em>str</em>) – Query variables.</p></li>
+<li><p><strong>evidence</strong> (<em>dict</em>) – Observed values in the real world. Give all values that are known for the case.</p></li>
+<li><p><strong>do</strong> (<em>dict</em>) – Values that are set in the counterfactual world.</p></li>
+<li><p><strong>to_df</strong> (<em>bool</em><em>, </em><em>(</em><em>default: True</em><em>)</em>) – Store the results as a dataframe in .df and a summary in .text.</p></li>
+<li><p><strong>n_samples</strong> (<em>int</em><em>, </em><em>(</em><em>default: 10000</em><em>)</em>) – Discrete and mixed models: number of samples.</p></li>
+<li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Discrete and mixed models: random seed.</p></li>
+<li><p><strong>verbose</strong> (<em>None</em><em>, </em><em>int</em><em> or </em><em>str</em><em>, </em><em>(</em><em>default: None</em><em>)</em>) – Messages of this call only. See <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>The same types as <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code>, for the variables in the counterfactual world.</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<ul class="simple">
+<li><p>The edges must be causal, and there must be no hidden common causes. A counterfactual depends more
+strongly on these assumptions than a prediction does.</p></li>
+<li><p>Linear-Gaussian models are answered exactly.</p></li>
+<li><p>For discrete nodes the probability tables do not determine the counterfactual: different mechanisms can
+give the same tables. The Gumbel-max model <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> is used, which assumes that an outcome does not
+change to another state when do made the observed state relatively more likely. For nodes with two states
+this is the usual monotonicity assumption. The results for discrete nodes are approximate (sampling).</p></li>
+</ul>
+<p class="rubric">References</p>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="id2" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<p>Oberst, M., &amp; Sontag, D. (2019). Counterfactual Off-Policy Evaluation with Gumbel-Max Structural
+Causal Models. ICML.</p>
+</aside>
+</aside>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># The sprinkler was on and the grass was wet. Would it have been wet with the sprinkler off?</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">counterfactual</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Wet_Grass'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Sprinkler'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'Wet_Grass'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'Sprinkler'</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">q</span><span class="o">.</span><span class="n">df</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py">
+<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">dsep</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Is x independent of y given the evidence, according to the graph (d-separation)?</p>
+<p>Only the edges are used, so the model does not need parameters. To test independence in data, use
+<code class="xref py py-func docutils literal notranslate"><span class="pre">bnlearn.independence_test()</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>dict</em>) – bnlearn model with a directed acyclic graph.</p></li>
+<li><p><strong>x</strong> (<em>str</em>) – Names of the two nodes.</p></li>
+<li><p><strong>y</strong> (<em>str</em>) – Names of the two nodes.</p></li>
+<li><p><strong>evidence</strong> (<em>str</em><em> or </em><em>list</em><em> of </em><em>str</em><em>, </em><em>optional</em>) – Names of the nodes that are observed.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True: x and y are d-separated, so they are independent given the evidence.
+False: there is an open path between x and y, so they can be dependent.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">dsep</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># False: Cloudy is a common cause</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">dsep</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">,</span> <span class="n">evidence</span><span class="o">=</span><span class="s1">'Cloudy'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">dsep</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">,</span> <span class="n">evidence</span><span class="o">=</span><span class="p">[</span><span class="s1">'Cloudy'</span><span class="p">,</span> <span class="s1">'Wet_Grass'</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># False: observing the common effect Wet_Grass opens a path</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py">
+<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elimination_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'greedy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groupby</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Inference router: discrete Variable Elimination or continuous / CG.</p>
 <dl class="simple">
 <dt>Chooses the backend from the fitted model:</dt><dd><ul class="simple">
@@ -207,12 +340,15 @@
 <p>Parameters match <code class="xref py py-func docutils literal notranslate"><span class="pre">fit_discrete()</span></code> and <code class="xref py py-func docutils literal notranslate"><span class="pre">fit_continuous()</span></code>.
 Evidence may contain discrete states and/or continuous numeric values when
 the model is linear-Gaussian or CG.
-<code class="docutils literal notranslate"><span class="pre">n_samples</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code> are used by Conditional-Gaussian models only: see <code class="xref py py-func docutils literal notranslate"><span class="pre">fit_continuous()</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">n_samples</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code> are used by Conditional-Gaussian models only: see <code class="xref py py-func docutils literal notranslate"><span class="pre">fit_continuous()</span></code>.
+<code class="docutils literal notranslate"><span class="pre">verbose</span></code> controls the printed summary and the progress messages of this call only:
+None (default) follows the global level of <code class="xref py py-func docutils literal notranslate"><span class="pre">bnlearn.set_logger()</span></code>, 0 or ‘silent’ prints nothing,
+3 or ‘info’ prints the summary, ‘warning’ prints warnings only.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">fit_continuous</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elimination_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'greedy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groupby</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">fit_continuous</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elimination_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'greedy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groupby</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Inference for Linear-Gaussian and Conditional-Gaussian (mixed) models.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -229,6 +365,7 @@ the value; discrete do uses the discrete sub-model mutilation when present.</p><
 <li><p><strong>groupby</strong> – Used for discrete queries in CG models (groupby only with exact inference).</p></li>
 <li><p><strong>n_samples</strong> (<em>int</em><em>, </em><em>(</em><em>default: 10000</em><em>)</em>) – CG models: number of samples for likelihood weighting.</p></li>
 <li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – CG models: random seed for likelihood weighting.</p></li>
+<li><p><strong>verbose</strong> (<em>None</em><em>, </em><em>int</em><em> or </em><em>str</em><em>, </em><em>(</em><em>default: None</em><em>)</em>) – Messages of this call only. See <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -242,6 +379,9 @@ used. The result is then approximate: the attribute <code class="docutils litera
 <dd class="field-odd"><p><ul class="simple">
 <li><p><em>ContinuousQueryResult, discrete query object, or dict with keys</em></p></li>
 <li><p><em>’discrete’ / ‘continuous’ for mixed CG queries.</em></p></li>
+<li><p><em>A ContinuousQueryResult holds the mean, the standard deviation and the central 95% interval of every</em></p></li>
+<li><p>variable (<code class="docutils literal notranslate"><span class="pre">means</span></code>, <code class="docutils literal notranslate"><span class="pre">stds</span></code>, <code class="docutils literal notranslate"><span class="pre">lower</span></code>, <code class="docutils literal notranslate"><span class="pre">upper</span></code>, and together in <code class="docutils literal notranslate"><span class="pre">df</span></code>). These describe the spread of</p></li>
+<li><p><em>the variable itself under the fitted model. The uncertainty of the learned parameters is not included.</em></p></li>
 </ul>
 </p>
 </dd>
@@ -250,7 +390,7 @@ used. The result is then approximate: the attribute <code class="docutils litera
 
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">fit_discrete</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elimination_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'greedy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groupby</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">fit_discrete</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_df</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elimination_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'greedy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groupby</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Inference using Variable Elimination (discrete networks).</p>
 <p>The basic concept of variable elimination is same as doing marginalization over Joint Distribution.
 But variable elimination avoids computing the Joint Distribution by doing marginalization over much smaller factors.
@@ -293,6 +433,8 @@ for details.</p></li>
 If False, returns a dict of distributions over each of the <cite>variables</cite>.</p></li>
 <li><p><strong>groupby</strong> (<em>list</em><em> of </em><em>strings</em><em> (</em><em>default: None</em><em>)</em>) – The query is grouped on the variable name by taking the maximum P value for each catagory.</p></li>
 <li><p><strong>plot</strong> (<em>bool</em><em>, </em><em>optional</em>) – If True, display a bar plot.</p></li>
+<li><p><strong>verbose</strong> (<em>None</em><em>, </em><em>int</em><em> or </em><em>str</em><em>, </em><em>(</em><em>default: None</em><em>)</em>) – Messages of this call only. None follows the global level of bn.set_logger().
+0 or ‘silent’ hides the printed summary and the progress bar, 3 or ‘info’ shows them.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -321,6 +463,53 @@ If False, returns a dict of distributions over each of the <cite>variables</cite
 <span class="gp">&gt;&gt;&gt; </span><span class="n">query</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Wet_Grass'</span><span class="p">],</span> <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'Sprinkler'</span><span class="p">:</span><span class="mi">1</span><span class="p">})</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">query</span><span class="o">.</span><span class="n">df</span>
 <span class="gp">&gt;&gt;&gt;</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py">
+<span class="sig-prename descclassname"><span class="pre">bnlearn.inference.</span></span><span class="sig-name descname"><span class="pre">probability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">event</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">do</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Probability of an event or range, P(event | evidence, do).</p>
+<p>Works for discrete, linear-Gaussian and conditional Gaussian (mixed) models.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>dict</em>) – bnlearn model after parameter learning.</p></li>
+<li><p><strong>event</strong> (<em>dict</em>) – <dl class="simple">
+<dt>One condition per variable. The event occurs when all conditions hold.</dt><dd><ul>
+<li><p>{‘X’: (‘&gt;’, 5)}       : comparison, one of ‘&gt;’, ‘&gt;=’, ‘&lt;’, ‘&lt;=’</p></li>
+<li><p>{‘X’: (2, 5)}         : range, 2 &lt;= X &lt;= 5</p></li>
+<li><p>{‘Rain’: 1}           : state of a discrete variable</p></li>
+<li><p>{‘Season’: [‘summer’, ‘autumn’]} : one of these states</p></li>
+<li><p>{‘X’: (‘&gt;’, 5), ‘Rain’: 1}       : both</p></li>
+</ul>
+</dd>
+</dl>
+</p></li>
+<li><p><strong>evidence</strong> (<em>dict</em><em>, </em><em>optional</em>) – Observed values, as in <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code>.</p></li>
+<li><p><strong>do</strong> (<em>dict</em><em>, </em><em>optional</em>) – Interventions, as in <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code>.</p></li>
+<li><p><strong>n_samples</strong> (<em>int</em><em>, </em><em>(</em><em>default: 10000</em><em>)</em>) – Mixed models: number of samples for likelihood weighting.</p></li>
+<li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Random seed for the sampling and for the numerical integration.</p></li>
+<li><p><strong>verbose</strong> (<em>None</em><em>, </em><em>int</em><em> or </em><em>str</em><em>, </em><em>(</em><em>default: None</em><em>)</em>) – Messages of this call only. See <code class="xref py py-func docutils literal notranslate"><span class="pre">fit()</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The probability of the event.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>Discrete models are answered exactly with Variable Elimination. Linear-Gaussian models use the normal
+distribution: exact for one variable, and numerical integration for an event on several variables. Mixed models use
+likelihood weighting, unless the query only involves discrete nodes that have no continuous parents.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'Wet_Grass'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Sprinkler'</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># 0.63</span>
 </pre></div>
 </div>
 </dd></dl>

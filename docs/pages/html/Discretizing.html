@@ -95,6 +95,10 @@
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -213,13 +217,10 @@
 </li>
 </ul>
 <p><strong>When discretization is the right tool for mixed data.</strong> Conditional Gaussian (CG)
-networks model continuous sensors under discrete regimes, but CG inference cannot
-condition a <strong>discrete</strong> target on <strong>continuous</strong> evidence
-(e.g. <code class="docutils literal notranslate"><span class="pre">P(Machine</span> <span class="pre">failure</span> <span class="pre">|</span> <span class="pre">Torque</span> <span class="pre">=</span> <span class="pre">40)</span></code> returns the marginal failure distribution).
-If your decision target is binary or categorical and must depend on sensor thresholds,
-discretize the continuous columns and use a discrete Bayesian network. That path is
-not a weaker CG model for failure-style questions; it is the appropriate inference
-architecture. See <a class="reference internal" href="Continuous%20Data.html"><span class="doc">Modelling Continuous Datasets</span></a> (CG inference limitation) and <a class="reference internal" href="Inference.html"><span class="doc">Inference</span></a>.</p>
+networks handle mixed data without discretizing, including queries such as
+<code class="docutils literal notranslate"><span class="pre">P(Machine</span> <span class="pre">failure</span> <span class="pre">|</span> <span class="pre">Torque</span> <span class="pre">=</span> <span class="pre">40)</span></code>. They assume linear relationships with Gaussian noise. Discretize the continuous
+columns when these assumptions do not hold, or when fixed thresholds are easier to explain.
+See <a class="reference internal" href="Continuous%20Data.html"><span class="doc">Modelling Continuous Datasets</span></a> and <a class="reference internal" href="Inference.html"><span class="doc">Inference</span></a>.</p>
 </section>
 <section id="manual-discretization">
 <h1>Manual Discretization<a class="headerlink" href="#manual-discretization" title="Link to this heading"></a></h1>

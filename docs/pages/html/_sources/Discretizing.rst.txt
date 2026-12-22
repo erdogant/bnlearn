@@ -15,13 +15,10 @@ In ``bnlearn``, the following options are available to work with continuous data
 * 4. Model continuous and hybrid datasets in a semi-parametric approach that assumes linear relationships (Linear-Gaussian or Conditional Gaussian)
 
 **When discretization is the right tool for mixed data.** Conditional Gaussian (CG)
-networks model continuous sensors under discrete regimes, but CG inference cannot
-condition a **discrete** target on **continuous** evidence
-(e.g. ``P(Machine failure | Torque = 40)`` returns the marginal failure distribution).
-If your decision target is binary or categorical and must depend on sensor thresholds,
-discretize the continuous columns and use a discrete Bayesian network. That path is
-not a weaker CG model for failure-style questions; it is the appropriate inference
-architecture. See :doc:`Continuous Data` (CG inference limitation) and :doc:`Inference`.
+networks handle mixed data without discretizing, including queries such as
+``P(Machine failure | Torque = 40)``. They assume linear relationships with Gaussian noise. Discretize the continuous
+columns when these assumptions do not hold, or when fixed thresholds are easier to explain.
+See :doc:`Continuous Data` and :doc:`Inference`.
 
 Manual Discretization
 =========================================

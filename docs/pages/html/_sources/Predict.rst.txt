@@ -116,4 +116,43 @@ Lets create a small example to understand how it exactly works..
 
 
 
+**Predict a continuous variable**
+
+For a continuous variable, ``bn.predict`` returns the expected value for every row, with the standard deviation in a second
+column. All other columns in the dataframe are used as evidence. This works for linear-Gaussian and mixed (cg) models.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    import numpy as np
+    import pandas as pd
+
+    # Example data: load influences temperature, and both influence wear
+    rng = np.random.default_rng(1)
+    n = 2000
+    load = rng.normal(50, 10, size=n)
+    temperature = 20 + 0.8 * load + rng.normal(scale=4, size=n)
+    wear = 5 + 0.1 * load + 0.2 * temperature + rng.normal(scale=2, size=n)
+    df = pd.DataFrame({'load': load, 'temperature': temperature, 'wear': wear})
+
+    DAG = bn.make_DAG([('load', 'temperature'), ('load', 'wear'), ('temperature', 'wear')])
+    model = bn.parameter_learning.fit(DAG, df, methodtype='linear-gaussian')
+
+    # Predict the wear of every row from load and temperature
+    Pout = bn.predict(model, df, variables='wear')
+    print(Pout)
+
+    #        wear  wear_std
+    # 0     22.75      1.99
+    # 1     24.64      1.99
+    # 2     22.13      1.99
+    # ...     ...       ...
+
+The first row has an expected wear of 22.75. About 95% of the true values are within 1.96 times ``wear_std`` of the prediction.
+
+In mixed models, the prediction is exact when all discrete nodes, and the continuous parents of discrete nodes, are in the
+dataframe. Otherwise it uses sampling for each unique row, which is slower. Use ``n_samples`` and ``seed`` to control this.
+
+
+
 .. include:: add_bottom.add

@@ -87,6 +87,10 @@
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -290,6 +294,38 @@ The states with highest probability are then returned.</p>
 <span class="c1"># This line is returned as it had the maximum probability as you can see in the query.</span>
 </pre></div>
 </div>
+<p><strong>Predict a continuous variable</strong></p>
+<p>For a continuous variable, <code class="docutils literal notranslate"><span class="pre">bn.predict</span></code> returns the expected value for every row, with the standard deviation in a second
+column. All other columns in the dataframe are used as evidence. This works for linear-Gaussian and mixed (cg) models.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Example data: load influences temperature, and both influence wear</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">2000</span>
+<span class="n">load</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">temperature</span> <span class="o">=</span> <span class="mi">20</span> <span class="o">+</span> <span class="mf">0.8</span> <span class="o">*</span> <span class="n">load</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">wear</span> <span class="o">=</span> <span class="mi">5</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">load</span> <span class="o">+</span> <span class="mf">0.2</span> <span class="o">*</span> <span class="n">temperature</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'load'</span><span class="p">:</span> <span class="n">load</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">:</span> <span class="n">temperature</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">:</span> <span class="n">wear</span><span class="p">})</span>
+
+<span class="n">DAG</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'load'</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'load'</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'temperature'</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">)])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">DAG</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'linear-gaussian'</span><span class="p">)</span>
+
+<span class="c1"># Predict the wear of every row from load and temperature</span>
+<span class="n">Pout</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="s1">'wear'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">Pout</span><span class="p">)</span>
+
+<span class="c1">#        wear  wear_std</span>
+<span class="c1"># 0     22.75      1.99</span>
+<span class="c1"># 1     24.64      1.99</span>
+<span class="c1"># 2     22.13      1.99</span>
+<span class="c1"># ...     ...       ...</span>
+</pre></div>
+</div>
+<p>The first row has an expected wear of 22.75. About 95% of the true values are within 1.96 times <code class="docutils literal notranslate"><span class="pre">wear_std</span></code> of the prediction.</p>
+<p>In mixed models, the prediction is exact when all discrete nodes, and the continuous parents of discrete nodes, are in the
+dataframe. Otherwise it uses sampling for each unique row, which is slower. Use <code class="docutils literal notranslate"><span class="pre">n_samples</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code> to control this.</p>
 <hr>
 <center>
         <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>

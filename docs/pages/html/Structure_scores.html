@@ -87,6 +87,10 @@
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -204,11 +208,18 @@ can be found here: <code class="xref py py-func docutils literal notranslate"><s
 <dd class="field-even"><p>pd.DataFrame instance</p>
 </dd>
 <dt class="field-odd">param scoring_method<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The following four scoring methods are supported currently: 1) K2Score
-2) BDeuScore 3) BDsScore 4) BicScore</p>
+<dd class="field-odd"><dl class="simple">
+<dt>Only the requested scores are computed. An unknown name raises a ValueError.</dt><dd><ul class="simple">
+<li><p>‘auto’ : all scores of the model type (discrete, Gaussian or Conditional Gaussian)</p></li>
+<li><p>‘k2’, ‘bic’, ‘bdeu’, ‘bds’, ‘aic’ (discrete)</p></li>
+<li><p>‘loglik-g’, ‘aic-g’, ‘bic-g’ (continuous)</p></li>
+<li><p>‘loglik-cg’, ‘aic-cg’, ‘bic-cg’ (mixed)</p></li>
+</ul>
+</dd>
+</dl>
 </dd>
 <dt class="field-even">type scoring_method<span class="colon">:</span></dt>
-<dd class="field-even"><p>str ( k2 | bdeu | bds | bic )</p>
+<dd class="field-even"><p>str or list of str (default: ‘auto’)</p>
 </dd>
 <dt class="field-odd">param kwargs<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Any additional parameters parameters that needs to be passed to the
@@ -218,10 +229,10 @@ scoring method.</p>
 <dd class="field-even"><p>kwargs</p>
 </dd>
 <dt class="field-odd">returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>Model score</strong> – A score value for the model.</p>
+<dd class="field-odd"><p><strong>scores</strong> – The score of the model per scoring method.</p>
 </dd>
 <dt class="field-even">rtype<span class="colon">:</span></dt>
-<dd class="field-even"><p>float</p>
+<dd class="field-even"><p>dict</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

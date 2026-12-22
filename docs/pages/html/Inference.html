@@ -97,9 +97,13 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="#continuous-and-hybrid-inference">Continuous and hybrid inference</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#cg-limits-for-discrete-targets">CG limits for discrete targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#mixed-evidence-in-cg-models">Mixed evidence in CG models</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
 <ul>
@@ -392,11 +396,11 @@ calls remain compatible.</p>
 <p><code class="docutils literal notranslate"><span class="pre">bn.inference.fit</span></code> detects the fitted model type and routes accordingly:</p>
 <ul class="simple">
 <li><p><strong>Discrete</strong> Bayesian networks → <code class="docutils literal notranslate"><span class="pre">fit_discrete</span></code> (Variable Elimination; original behaviour).</p></li>
-<li><p><strong>Linear-Gaussian</strong> networks → <code class="docutils literal notranslate"><span class="pre">fit_continuous</span></code> (conditional means via predict / simulate).</p></li>
-<li><p><strong>Conditional-Gaussian</strong> (mixed) networks → discrete queries via Variable Elimination and continuous queries via the fitted CG local regressions.</p></li>
+<li><p><strong>Linear-Gaussian</strong> networks → <code class="docutils literal notranslate"><span class="pre">fit_continuous</span></code> (exact conditional mean, standard deviation and interval).</p></li>
+<li><p><strong>Conditional-Gaussian</strong> (mixed) networks → Variable Elimination when only discrete nodes are involved, otherwise likelihood weighting.</p></li>
 </ul>
 <p>You can also call <code class="docutils literal notranslate"><span class="pre">fit_discrete</span></code> or <code class="docutils literal notranslate"><span class="pre">fit_continuous</span></code> directly. The do-operator works
-for discrete, continuous, and CG interventions within the type combinations below.</p>
+for discrete, continuous, and CG models.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -421,25 +425,166 @@ for discrete, continuous, and CG interventions within the type combinations belo
 </pre></div>
 </div>
 <p>Continuous results are returned as a <code class="docutils literal notranslate"><span class="pre">ContinuousQueryResult</span></code> with attributes
-<code class="docutils literal notranslate"><span class="pre">.means</span></code>, <code class="docutils literal notranslate"><span class="pre">.variances</span></code> (when available), <code class="docutils literal notranslate"><span class="pre">.df</span></code>, and <code class="docutils literal notranslate"><span class="pre">.text</span></code>.</p>
-<p>For Conditional-Gaussian models, continuous query variables produce means (and local
-residual std) given discrete configurations and continuous parents in the evidence.
-Discrete query variables produce probability tables from the discrete sub-model.</p>
-<section id="cg-limits-for-discrete-targets">
-<span id="cg-inference-limitation-inference"></span><h2>CG limits for discrete targets<a class="headerlink" href="#cg-limits-for-discrete-targets" title="Link to this heading"></a></h2>
-<p>The CG engine keeps discrete and continuous inference separate. There is <strong>no bridge</strong>
-that evaluates continuous evidence and injects it into a discrete CPT.</p>
+<code class="docutils literal notranslate"><span class="pre">.means</span></code>, <code class="docutils literal notranslate"><span class="pre">.stds</span></code>, <code class="docutils literal notranslate"><span class="pre">.lower</span></code>, <code class="docutils literal notranslate"><span class="pre">.upper</span></code>, <code class="docutils literal notranslate"><span class="pre">.df</span></code>, and <code class="docutils literal notranslate"><span class="pre">.text</span></code>.</p>
+<section id="mixed-evidence-in-cg-models">
+<h2>Mixed evidence in CG models<a class="headerlink" href="#mixed-evidence-in-cg-models" title="Link to this heading"></a></h2>
+<p>Discrete and continuous nodes can be combined freely in <code class="docutils literal notranslate"><span class="pre">variables</span></code>, <code class="docutils literal notranslate"><span class="pre">evidence</span></code> and <code class="docutils literal notranslate"><span class="pre">do</span></code>. For example,
+<code class="docutils literal notranslate"><span class="pre">P(Machine</span> <span class="pre">failure</span> <span class="pre">|</span> <span class="pre">Torque</span> <span class="pre">=</span> <span class="pre">40)</span></code> with a binary failure and a continuous torque is conditioned on the torque.</p>
 <ul class="simple">
-<li><p>Continuous query + discrete/continuous evidence → conditional local Gaussian (correct).</p></li>
-<li><p>Discrete query + discrete evidence → Variable Elimination (correct).</p></li>
-<li><p>Discrete query + continuous evidence → <strong>marginal</strong> of the discrete node; continuous
-evidence is not applied.</p></li>
+<li><p>Queries that only involve discrete nodes, in a model where no discrete node has a continuous parent, are
+answered exactly with Variable Elimination.</p></li>
+<li><p>All other queries use likelihood weighting. These results are approximate. Set <code class="docutils literal notranslate"><span class="pre">n_samples</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code>, and check
+the effective sample size in the attribute <code class="docutils literal notranslate"><span class="pre">ess</span></code>.</p></li>
 </ul>
-<p>Example: <code class="docutils literal notranslate"><span class="pre">P(Machine</span> <span class="pre">failure</span> <span class="pre">|</span> <span class="pre">Torque</span> <span class="pre">=</span> <span class="pre">40)</span></code> in a CG model with binary failure and
-continuous torque is <strong>not</strong> conditioned on torque. Use a discretized discrete BN when
-the target is a failure-style event that must depend on sensor thresholds
-(see <a class="reference internal" href="Discretizing.html"><span class="doc">Discretizing</span></a> and <a class="reference internal" href="Continuous%20Data.html"><span class="doc">Modelling Continuous Datasets</span></a>).</p>
 <p>See <a class="reference internal" href="Continuous%20Data.html"><span class="doc">Modelling Continuous Datasets</span></a> for more hybrid examples.</p>
+</section>
+</section>
+<section id="uncertainty-of-continuous-queries">
+<h1>Uncertainty of continuous queries<a class="headerlink" href="#uncertainty-of-continuous-queries" title="Link to this heading"></a></h1>
+<p>A query on a continuous variable returns the mean, the standard deviation, and the range that contains the variable with
+95% probability. The numbers are in <code class="docutils literal notranslate"><span class="pre">.means</span></code>, <code class="docutils literal notranslate"><span class="pre">.stds</span></code>, <code class="docutils literal notranslate"><span class="pre">.lower</span></code> and <code class="docutils literal notranslate"><span class="pre">.upper</span></code>, and together in <code class="docutils literal notranslate"><span class="pre">.df</span></code>.</p>
+<p>The example below is used in the next sections as well. The load of a machine influences its temperature, and both
+influence the wear.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">2000</span>
+<span class="n">load</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">temperature</span> <span class="o">=</span> <span class="mi">20</span> <span class="o">+</span> <span class="mf">0.8</span> <span class="o">*</span> <span class="n">load</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">wear</span> <span class="o">=</span> <span class="mi">5</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">load</span> <span class="o">+</span> <span class="mf">0.2</span> <span class="o">*</span> <span class="n">temperature</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'load'</span><span class="p">:</span> <span class="n">load</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">:</span> <span class="n">temperature</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">:</span> <span class="n">wear</span><span class="p">})</span>
+
+<span class="n">DAG</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'load'</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'load'</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'temperature'</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">)])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">DAG</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'linear-gaussian'</span><span class="p">)</span>
+
+<span class="c1"># Which wear do we expect at a load of 70?</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'wear'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">70</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+
+<span class="c1">#   variable   mean   std  lower  upper</span>
+<span class="c1"># 0     wear  27.11  2.16  22.88  31.34</span>
+</pre></div>
+</div>
+<p>The expected wear is 27.1, and 95% of the machines with this load have a wear between 22.9 and 31.3.
+The spread describes the variable itself. It does not include the uncertainty of the learned parameters, which matters
+for small datasets.</p>
+</section>
+<section id="probability-of-an-event-or-range">
+<h1>Probability of an event or range<a class="headerlink" href="#probability-of-an-event-or-range" title="Link to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">bn.inference.probability</span></code> answers questions such as <code class="docutils literal notranslate"><span class="pre">P(X</span> <span class="pre">&gt;</span> <span class="pre">5</span> <span class="pre">|</span> <span class="pre">Y)</span></code>. It works for discrete, continuous and mixed models.
+The event is a dictionary with one condition per variable:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">{'X':</span> <span class="pre">('&gt;',</span> <span class="pre">5)}</span></code>: a comparison with <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> or <code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{'X':</span> <span class="pre">(2,</span> <span class="pre">5)}</span></code>: a range, from 2 up to and including 5.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{'Rain':</span> <span class="pre">1}</span></code>: a state of a discrete variable.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{'Season':</span> <span class="pre">['summer',</span> <span class="pre">'autumn']}</span></code>: one of several states.</p></li>
+</ul>
+<p>With more than one variable, all conditions must hold.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Continuous: probability that the wear exceeds 30 at a load of 70</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'wear'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'&gt;'</span><span class="p">,</span> <span class="mi">30</span><span class="p">)},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">70</span><span class="p">})</span>
+<span class="c1"># 0.090</span>
+
+<span class="c1"># Probability of a range</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'wear'</span><span class="p">:</span> <span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">30</span><span class="p">)},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">70</span><span class="p">})</span>
+<span class="c1"># 0.746</span>
+
+<span class="c1"># Discrete: wet grass and no rain, given that the sprinkler is on</span>
+<span class="n">sprinkler</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">)</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">sprinkler</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'Wet_Grass'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Sprinkler'</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+<span class="c1"># 0.63</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">do</span></code> can be used in the same way as in <code class="docutils literal notranslate"><span class="pre">bn.inference.fit</span></code>.</p>
+<p>In a mixed model, a discrete outcome can depend on a continuous measurement:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">torque</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">failure</span> <span class="o">=</span> <span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">torque</span> <span class="o">-</span> <span class="mi">55</span><span class="p">)</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">df_mix</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'torque'</span><span class="p">:</span> <span class="n">torque</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">:</span> <span class="n">failure</span><span class="p">})</span>
+<span class="n">model_mix</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'torque'</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">)]),</span> <span class="n">df_mix</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'cg'</span><span class="p">)</span>
+
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model_mix</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'failure'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'torque'</span><span class="p">:</span> <span class="mi">40</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="c1"># 0.02</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model_mix</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'failure'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'torque'</span><span class="p">:</span> <span class="mi">60</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="c1"># 0.83</span>
+</pre></div>
+</div>
+</section>
+<section id="counterfactuals">
+<h1>Counterfactuals<a class="headerlink" href="#counterfactuals" title="Link to this heading"></a></h1>
+<p>A counterfactual asks what would have happened in a case that was already observed, if something had been different.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">evidence</span></code> only: what do we expect for machines with a load of 50?</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">do</span></code>: what do we expect when we set the load of a machine to 50?</p></li>
+<li><p>counterfactual: <strong>this</strong> machine had a load of 70 and a wear of 31. What would its wear have been at a load of 50?</p></li>
+</ul>
+<p>The observation tells us something about this specific machine, such as that it wears faster than average. The
+counterfactual keeps that information. The steps are those of Pearl: estimate the noise of the case from the evidence, apply the
+intervention, and compute the network again with the same noise.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">counterfactual</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'temperature'</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">],</span>
+    <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">70</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">:</span> <span class="mi">80</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">:</span> <span class="mi">31</span><span class="p">},</span>   <span class="c1"># what happened</span>
+    <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">50</span><span class="p">},</span>                                        <span class="c1"># what if</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+
+<span class="c1">#       variable   mean  std  lower  upper</span>
+<span class="c1"># 0  temperature  64.23  0.0  64.23  64.23</span>
+<span class="c1"># 1         wear  25.88  0.0  25.88  25.88</span>
+</pre></div>
+</div>
+<p>The wear would have been 25.9. The average machine at a load of 50 has a wear of 22.0, so this machine remains worse than
+average. The standard deviation is 0 because all variables of this machine were observed. With partial evidence, the
+standard deviation shows the uncertainty that remains.</p>
+<p>A variable can be in both <code class="docutils literal notranslate"><span class="pre">evidence</span></code> and <code class="docutils literal notranslate"><span class="pre">do</span></code>, as the load is here. In <code class="docutils literal notranslate"><span class="pre">bn.inference.fit</span></code> that is not possible, because
+there the evidence is observed after the intervention.</p>
+<p>It also works for discrete and mixed models:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># The sprinkler was on, there was no rain, and the grass was dry. Would rain have made it wet?</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">counterfactual</span><span class="p">(</span>
+    <span class="n">sprinkler</span><span class="p">,</span>
+    <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Wet_Grass'</span><span class="p">],</span>
+    <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Rain'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'Wet_Grass'</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+    <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'Rain'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+
+<span class="c1">#    Wet_Grass         p</span>
+<span class="c1"># 0          0  0.097844</span>
+<span class="c1"># 1          1  0.902156</span>
+</pre></div>
+</div>
+<p>The probability is 0.90. Without the observed dry grass it would be 0.99, so the dry grass is a sign that this case is less easily wet.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<ul class="simple">
+<li><p>The edges must represent causes, without hidden common causes. A structure that is learned from data does not guarantee this.</p></li>
+<li><p>For discrete nodes, probability tables alone do not determine a counterfactual. <code class="docutils literal notranslate"><span class="pre">bnlearn</span></code> uses the Gumbel-max model
+(Oberst and Sontag, 2019). For nodes with two states, this is the common assumption that an intervention that makes the
+observed state more likely never changes it. For nodes with more states, the result depends on this choice of model.</p></li>
+<li><p>Linear-Gaussian models are exact. Discrete and mixed models use sampling, see <code class="docutils literal notranslate"><span class="pre">n_samples</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code>.</p></li>
+</ul>
+</div>
+</section>
+<section id="independence-in-the-graph-d-separation">
+<h1>Independence in the graph (d-separation)<a class="headerlink" href="#independence-in-the-graph-d-separation" title="Link to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">bn.inference.dsep</span></code> tells whether two nodes are independent given other nodes, according to the graph. Only the edges
+are used, so parameters are not needed and it works for each data type.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Cloudy is a common cause of Sprinkler and Rain, so they are dependent</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">dsep</span><span class="p">(</span><span class="n">sprinkler</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">)</span>
+<span class="c1"># False</span>
+
+<span class="c1"># Independent when Cloudy is known</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">dsep</span><span class="p">(</span><span class="n">sprinkler</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">,</span> <span class="n">evidence</span><span class="o">=</span><span class="s1">'Cloudy'</span><span class="p">)</span>
+<span class="c1"># True</span>
+
+<span class="c1"># Dependent again when their common effect Wet_Grass is also known</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">dsep</span><span class="p">(</span><span class="n">sprinkler</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">,</span> <span class="s1">'Rain'</span><span class="p">,</span> <span class="n">evidence</span><span class="o">=</span><span class="p">[</span><span class="s1">'Cloudy'</span><span class="p">,</span> <span class="s1">'Wet_Grass'</span><span class="p">])</span>
+<span class="c1"># False</span>
+</pre></div>
+</div>
+<p>This is a property of the graph. To test the dependence in the data, use <code class="docutils literal notranslate"><span class="pre">bn.independence_test</span></code>.</p>
 <hr>
 <center>
         <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
@@ -448,7 +593,6 @@ the target is a failure-style event that must depend on sensor thresholds
         <div data-ea-publisher="erdogantgithubio" data-ea-type="image" data-ea-style="stickybox"></div>
 </center>
 <hr></section>
-</section>
 
 
            </div>
