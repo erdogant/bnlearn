@@ -49,6 +49,21 @@ When variables are black listed, they are excluded from the search and the resul
     Ge = bnlearn.plot(DAG_edges)
 
 
+**Black list from the order in time**
+
+Often it is known that some variables come before others: age can influence smoking, but smoking can not influence age. ``bn.tiers2blacklist`` creates the black list from such an order. Edges from a later to an earlier tier are black listed, and edges within a tier are allowed in both directions.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    df = bn.fetch('sprinkler', as_dataframe=True)
+
+    # From early to late, with one or more variables per tier
+    black_list = bn.tiers2blacklist([['Cloudy'], ['Rain', 'Sprinkler'], ['Wet_Grass']])
+
+    # Or a complete order: bn.tiers2blacklist(['Cloudy', 'Rain', 'Sprinkler', 'Wet_Grass'])
+
+    model = bn.structure_learning.fit(df, methodtype='hc', black_list=black_list, bw_list_method='edges')
 
 
 

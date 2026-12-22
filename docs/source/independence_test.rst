@@ -41,6 +41,10 @@ Lets compute the DAG for **asia data set** and examine the edge strength.
 	bn.plot(model, pos=G['pos'])
 
 
+.. note::
+	This test does not take the other parents of a variable into account. See :doc:`Edge strength` for the strength of an edge given the other parents, and for the stability of the edges.
+
+
 .. |K1| image:: ../figs/asia_no_indeptest.png
 .. |K2| image:: ../figs/asia_with_indeptest.png
 

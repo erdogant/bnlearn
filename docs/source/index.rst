@@ -108,6 +108,9 @@ Contents
 
   Structure learning
   hnet_skeleton
+  Edge strength
+  Prior beliefs
+  Cross validation
 
 
 .. toctree::
@@ -186,6 +189,8 @@ Contents
   bnlearn.structure_learning
   bnlearn.parameter_learning
   bnlearn.inference
+  bnlearn.strength
+  bnlearn.crossval
   bnlearn.bnlearn
 
 
