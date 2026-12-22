@@ -335,6 +335,56 @@ The columns are:
 What to do about it: remove parents (``max_indegree`` in structure learning), combine states that are rare, or collect more data. The check works for discrete, continuous and mixed data.
 
 
+Dynamic Bayesian Networks
+===========================================
+
+A Dynamic Bayesian Network (DBN) describes variables that are measured repeatedly over time. The edges are within a time slice, or from one time slice to the next, and the tables are the same for every step in time. Use discrete data in which each row is one sequence, and name the columns ``(variable, time slice)``. At least two time slices are required, starting at 0. The tables are learned with maximum likelihood, also if another ``methodtype`` is given.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    import numpy as np
+    import pandas as pd
+
+    # 500 machines, observed on three days. A worn machine often gives an alarm.
+    rng = np.random.default_rng(1)
+    data = {}
+    worn = rng.random(500) < 0.2
+    for day in range(3):
+        if day > 0:
+            worn = worn | (rng.random(500) < 0.3)
+        data[('worn', day)] = worn.astype(int)
+        data[('alarm', day)] = (rng.random(500) < np.where(worn, 0.9, 0.1)).astype(int)
+    df = pd.DataFrame(data)
+
+    # Alarm depends on worn on the same day, and worn depends on worn of the day before
+    edges = [(('worn', 0), ('alarm', 0)), (('worn', 0), ('worn', 1))]
+    DAG = bn.make_DAG(edges, methodtype='DBN')
+    model = bn.parameter_learning.fit(DAG, df)
+    print(model['model'].get_cpds(('worn', 1)))
+    # +--------------+--------------------+--------------+
+    # | (worn, 0)    | (worn, 0)(0)       | (worn, 0)(1) |
+    # +--------------+--------------------+--------------+
+    # | (worn, 1)(0) | 0.6962879136617053 | 0.0          |
+    # +--------------+--------------------+--------------+
+    # | (worn, 1)(1) | 0.3037120863382947 | 1.0          |
+    # +--------------+--------------------+--------------+
+
+A worn machine stays worn, and a machine that is fine has a probability of 0.30 to be worn on the next day, as in the data.
+
+If the data is one long series with one row per time step, combine each row with the next one first:
+
+.. code-block:: python
+
+    now = df.iloc[:-1].reset_index(drop=True)
+    nxt = df.iloc[1:].reset_index(drop=True)
+    now.columns = [(col, 0) for col in df.columns]
+    nxt.columns = [(col, 1) for col in df.columns]
+    df = pd.concat([now, nxt], axis=1)
+
+``bn.inference.fit`` and ``bn.sampling`` do not support Dynamic Bayesian Networks. Use pgmpy with the learned model in ``model['model']``.
+
+
 Conditional Probability Distributions (CPD)
 ===========================================
 

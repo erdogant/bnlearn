@@ -1064,8 +1064,11 @@ edges = [('A', 'B'), ('A', 'C'), ('A', 'D')]
 DAG = bn.make_DAG(edges)
 model = bn.parameter_learning.fit(DAG, df)
 
+# A DBN requires columns with (variable, time slice): combine each row with the next row
+df_dbn = pd.concat([df.iloc[:-1].reset_index(drop=True), df.iloc[1:].reset_index(drop=True)], axis=1)
+df_dbn.columns = [(col, t) for t in (0, 1) for col in df.columns]
 DAG = bn.make_DAG(edges, methodtype='DBN')
-model = bn.parameter_learning.fit(DAG, df)
+model = bn.parameter_learning.fit(DAG, df_dbn)
 
 # Print CPDs
 CPD = bn.print_CPD(model)

@@ -34,6 +34,7 @@ All notable changes to this project will be documented in this file.
 - `CITests.pearsonr` includes an intercept and the correct degrees of freedom when conditioning on other variables.
 - `structure_scores` returns only the scores requested with `scoring_method`. It always returned the four discrete scores before.
 - `parameter_learning.fit` stores the Gaussian structure scores for continuous data. It stored the discrete scores before.
+- `parameter_learning.fit` learns the tables of a Dynamic Bayesian Network from the data. The data was ignored before, without an error. The columns of the dataframe must be named (variable, time slice), with at least two time slices; other data raises a `ValueError`.
 
 ## [1.3.4] - 21-12-2026
 
