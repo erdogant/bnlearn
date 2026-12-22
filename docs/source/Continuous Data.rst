@@ -357,6 +357,8 @@ variables, including under discrete regimes (e.g. sensor distributions given a
 failure flag). A discrete node with continuous parents is modelled with a softmax regression,
 so discrete targets can be conditioned on continuous evidence as well.
 
+See :doc:`Mixed data` for a complete example, and a comparison of the structure learning methods for mixed data.
+
 Structure scores for hybrid data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -365,6 +367,8 @@ Score-based structure learning supports Conditional Gaussian scores. The scores 
 * ``loglik-cg`` — Conditional Gaussian log-likelihood (no complexity penalty).
 * ``aic-cg`` — AIC for Conditional Gaussian networks.
 * ``bic-cg`` — BIC for Conditional Gaussian networks (preferred default for mixed data).
+
+A discrete node with continuous parents is scored with a logistic regression, the same model as in parameter learning.
 
 You can also set ``scoretype='auto'``. bnlearn then detects discrete / continuous / mixed columns and selects ``bic``, ``bic-g``, or ``bic-cg`` accordingly.
 

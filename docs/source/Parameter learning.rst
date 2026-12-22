@@ -292,6 +292,49 @@ CPD of xray:
     | xray(1) | 0.230     | 0.929     |
     +---------+-----------+-----------+
 
+Parameters that the data can not support
+===========================================
+
+Parameter learning always returns a complete model, also if there is no data for a part of it. The number of parameters grows quickly with the number of parents, and some combinations of parent states may not be in the data at all. A probability table then contains equal probabilities for this combination, which look like a result but are not learned from the data.
+
+``bn.parameter_learning.fit`` gives a warning if this happens. Use ``bn.check_parameters`` for the details.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    import numpy as np
+    import pandas as pd
+
+    # Machine C is only used twice, and never at night. Machine B is never used at night.
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame({'machine': ['A'] * 50 + ['B'] * 48 + ['C'] * 2,
+                       'shift': ['day', 'night'] * 25 + ['day'] * 50,
+                       'failure': np.where(rng.random(100) < 0.2, 'yes', 'no')})
+    df.loc[98:, 'failure'] = 'no'
+
+    model = bn.make_DAG([('machine', 'failure'), ('shift', 'failure')])
+    model = bn.parameter_learning.fit(model, df)
+    # The data does not contain enough information for all parameters of 1 of 3 nodes.
+    # Number of parent configurations without enough data: failure (2 of 6).
+
+    print(bn.check_parameters(model, df))
+    #       node  configurations  min_rows  unobserved  not_unique  singular  identifiable
+    # 0  machine               1       100           0           0         0          True
+    # 1  failure               6         0           2           0         1         False
+    # 2    shift               1       100           0           0         0          True
+
+The columns are:
+
+* ``configurations``: number of combinations of the states of the discrete parents.
+* ``min_rows``: number of rows for the combination with the fewest rows. A low number means that the parameters are uncertain.
+* ``unobserved``: combinations without any rows. In the example, machine B and C at night.
+* ``not_unique``: combinations with too few (different) rows for the coefficients of the continuous parents. This also happens if a parent is a linear combination of other parents.
+* ``singular``: combinations in which the node does not vary, which results in a probability of 0 or 1 with maximum likelihood, or a standard deviation of 0. In the example, the two rows of machine C without a failure. This can be correct if the node is fully determined by its parents.
+* ``identifiable``: ``True`` if all parameters can be determined from the data.
+
+What to do about it: remove parents (``max_indegree`` in structure learning), combine states that are rare, or collect more data. The check works for discrete, continuous and mixed data.
+
+
 Conditional Probability Distributions (CPD)
 ===========================================
 
