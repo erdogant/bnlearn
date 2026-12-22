@@ -128,9 +128,13 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | Is X independent of Y given Z in the graph | `bn.inference.dsep`  |
 | Predict a variable              | Prediction                      |
 | Fill missing values             | `bn.impute.network`             |
+| Learn a network from data with many gaps, or with a hidden variable | `bn.structural_em` |
 | Generate synthetic observations | Sampling                        |
 | Compare networks                | Structure scoring               |
 | Number of differences between two networks | `bn.shd`             |
+| Would a learned network give the correct causal effects | `bn.sid` |
+| Remove (almost) identical columns | `bn.dedup`                |
+| Set continuous or mixed parameters by hand | `bn.make_DAG(edges, CPD={...})` |
 | Which edge directions can data determine | `bn.cpdag`             |
 | Does the data support all parameters | `bn.check_parameters`      |
 | Use a network in R, Hugin or GeNIe | `bn.export_model`            |
@@ -206,7 +210,20 @@ df_imputed = bn.impute.network(df, model, seed=42)   # most likely state / expec
 ```
 
 Without a network: `bn.impute.knn(df)` or `bn.impute.mice(df)`. Report how many values were imputed.
-Single imputation understates the uncertainty.
+Single imputation understates the uncertainty. `method='sample'` draws the values instead, which keeps the variation.
+
+If few rows are complete, or a variable is hidden, learn on all rows instead:
+
+```python
+model = bn.structural_em(df, seed=42)                    # also accepts the arguments of structure_learning.fit
+model = bn.structural_em(df, hidden={'H': 2}, seed=42)   # hidden discrete variable with 2 states
+model['structural_em']                                   # keys: df (completed data), converged, history
+```
+
+The result depends on random draws: compare a few seeds, and report only edges that return.
+
+**Near-duplicate columns:** `df = bn.dedup(df, threshold=0.9)` keeps the first of each group of highly correlated
+continuous columns. Such columns hide each other's edges. Tell the user which columns are removed.
 
 ---
 
@@ -260,7 +277,7 @@ q = bn.inference.fit(model, variables=['Y'], evidence={'X': 0.5})
 df_s = bn.sampling(model, n=200, methodtype='linear-gaussian')
 ```
 
-Discretize only when a discrete BN is explicitly required (`bn.discretize`).
+Discretize only when a discrete BN is explicitly required (`bn.discretize`, see §18.7).
 
 See:
 
@@ -344,8 +361,8 @@ Typical approaches:
 Typical scores:
 
 * Discrete: `bic`, `aic`, `k2`, `bdeu`, `bds`, `ebic`, `bdj`, `fnml`, `qnml`
-* Continuous (Gaussian): `bic-g`, `aic-g`, `loglik-g`, `ebic-g`
-* Hybrid / Conditional Gaussian: `bic-cg`, `aic-cg`, `loglik-cg`
+* Continuous (Gaussian): `bic-g`, `aic-g`, `loglik-g`, `ebic-g`, `bge`
+* Hybrid / Conditional Gaussian: `bic-cg`, `aic-cg`, `loglik-cg`, `ebic-cg`
 * `auto` — detect data type and select `bic` / `bic-g` / `bic-cg`
 
 See:
@@ -843,11 +860,12 @@ Compare the structure with a known or an earlier network:
 ```python
 bn.shd(true_model, model)                 # number of differences; equivalent networks have distance 0
 bn.shd(true_model, model, cpdag=False)    # also count directions that data can not determine (use for LiNGAM)
+bn.sid(true_model, model)                 # pairs of variables for which the causal effect would be wrong; not symmetric
 out = bn.cpdag(model)                     # keys: adjmat, directed_edges, undirected_edges
 ```
 
 Do not report the direction of an edge in `undirected_edges` as learned from the data.
-Both networks in `bn.shd` must have the same variables.
+Both networks in `bn.shd` and `bn.sid` must have the same variables.
 
 ---
 
@@ -896,6 +914,8 @@ model = bn.structure_learning.fit(
     class_node=None,             # required for 'tan'
     fixed_edges=None,            # iterable of edges that must be present
     start_dag=None,              # optional starting DAG
+    restart=0,                   # hc | tabu | hybrid: repeat from random changes, keep the best score
+    seed=None,                   # for restart
     params_pc={'ci_test': 'chi_square', 'alpha': 0.05},
     params_lingam={'random_state': None, 'prior_knowledge': None,
                    'apply_prior_knowledge_softly': False, 'measure': 'pwling'},
@@ -939,6 +959,11 @@ are accepted by bnlearn and appear in older examples/blogs.
 | `aic-g`     | Continuous  | Gaussian AIC |
 | `loglik-g`  | Continuous  | Gaussian log-likelihood |
 | `ebic-g`    | Continuous  | Gaussian extended BIC; for many variables |
+| `bge`       | Continuous  | Bayesian Gaussian score, score equivalent |
+| `bic-cg`    | Mixed       | Conditional Gaussian BIC, default for mixed data |
+| `aic-cg`    | Mixed       | Conditional Gaussian AIC |
+| `loglik-cg` | Mixed       | Conditional Gaussian log-likelihood |
+| `ebic-cg`   | Mixed       | Conditional Gaussian extended BIC; for many variables |
 
 **Never** pass a discrete score to continuous data (or vice-versa) without
 explicit conversion/discretization.
@@ -1114,13 +1139,24 @@ yhat = bn.predict(
 # From edge list (optionally with CPDs)
 DAG = bn.make_DAG(
     edges,                     # list of (parent, child) tuples
-    CPD=None,                  # optional list of TabularCPD
+    CPD=None,                  # optional list of TabularCPD, or a dict for continuous nodes (below)
     methodtype='bayes',        # 'bayes' | 'naivebayes' | 'DBN' | 'markov'
     checkmodel=True)
 
 # Generate uniform placeholder CPDs for a structure
 CPDs = bn.build_cpts_from_structure(edges, variable_card=2)
 DAG = bn.make_DAG(edges, CPD=CPDs)
+
+# Continuous or mixed parameters by hand: {node: parameters}, for every node
+from pgmpy.factors.discrete import TabularCPD
+CPD = {'Cooling': TabularCPD('Cooling', 2, [[0.3], [0.7]], state_names={'Cooling': ['off', 'on']}),
+       'Load': {'intercept': 50, 'std': 10},
+       # one set for each state of the discrete parent; tuples (in edge order) for multiple discrete parents
+       'Temp': {'off': {'intercept': 40, 'coef': {'Load': 0.8}, 'std': 4},
+                'on': {'intercept': 25, 'coef': {'Load': 0.8}, 'std': 4}},
+       # discrete node with a continuous parent: softmax
+       'Failure': {'intercept': {'no': 0, 'yes': -25}, 'coef': {'Temp': {'no': 0, 'yes': 0.33}}}}
+model = bn.make_DAG([('Load', 'Temp'), ('Cooling', 'Temp'), ('Temp', 'Failure')], CPD=CPD)
 
 # Single-node CPT (optionally with a rulebook)
 cpt = bn.generate_cpt('Y', parents=['X'], variable_card=2)
@@ -1159,6 +1195,10 @@ df_disc = bn.discretize(
     edges,
     continuous_columns=['Age', 'Income'],
     max_iterations=8)
+
+# Discretize without a network: before structure learning
+df_disc = bn.discretize(df, method='quantile', bins=3)     # 'quantile' | 'interval' | 'hartemink'
+# hartemink merges bins so that the relations between the variables are kept; needs 2 or more variables
 
 # One-hot / numeric encoding helper
 dfhot, dfnum = bn.df2onehot(df)

@@ -3,7 +3,7 @@ bnlearn.network
 
 
 .. automodule:: bnlearn.network
-    :members: cpdag, shd
+    :members: cpdag, shd, sid
     :undoc-members:
     :noindex:
 

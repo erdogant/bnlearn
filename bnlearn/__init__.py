@@ -97,6 +97,7 @@ from bnlearn.utils import (
     set_logger,
     get_logger,
     tiers2blacklist,
+    dedup,
     _normalize_weights,
 )
 
@@ -124,7 +125,8 @@ from bnlearn.learn_discrete_bayes_net import discretize_all
 from bnlearn.sampling import sampling
 from bnlearn.strength import boot_strength, averaged_network, arc_strength
 from bnlearn.crossval import bn_cv
-from bnlearn.network import cpdag, shd
+from bnlearn.structural_em import structural_em
+from bnlearn.network import cpdag, shd, sid
 from bnlearn.export import export_model
 from bnlearn.parameter_learning import check_parameters
 

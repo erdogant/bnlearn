@@ -53,10 +53,37 @@ In this example, hill climbing returned ``Sprinkler->Cloudy`` instead of ``Cloud
 Both networks must have the same variables, and both can be a model or an adjacency matrix. The distance only depends on the structure, and can be used for discrete, continuous and mixed data.
 
 
+Distance in causal effects (SID)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SHD counts edges, but not every wrong edge has the same consequence. The structural intervention distance (SID) counts for how many pairs of variables the effect of an intervention would be computed incorrectly with the second network, if the first network is true. Use it when the network is used for ``do`` questions.
+
+.. code-block:: python
+
+    true_model = bn.make_DAG([('A', 'B'), ('B', 'C'), ('C', 'D')])
+
+    # The first edge is reversed. This is an equivalent network, and SHD does not count it.
+    model = bn.make_DAG([('B', 'A'), ('B', 'C'), ('C', 'D')])
+    bn.shd(true_model, model)
+    # 0
+    bn.sid(true_model, model)
+    # 4
+
+    # One additional edge. All effects are still correct, because the true effect of the edge is zero.
+    model = bn.make_DAG([('A', 'B'), ('B', 'C'), ('C', 'D'), ('A', 'D')])
+    bn.shd(true_model, model)
+    # 2
+    bn.sid(true_model, model)
+    # 0
+
+The order of the networks matters: ``bn.sid(true_model, model)`` differs from ``bn.sid(model, true_model)``. The highest possible distance is the number of ordered pairs of variables, which is 12 for four variables. A direction that can not be determined with data does count, and even the best learned network can therefore have a distance above 0.
+
+
 **References**
 
     1. Chickering, Learning Equivalence Classes of Bayesian-Network Structures, Journal of Machine Learning Research, 2002
     2. Tsamardinos et al, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006
+    3. Peters and Bühlmann, Structural Intervention Distance for Evaluating Causal Graphs, Neural Computation, 2015
 
 
 .. include:: add_bottom.add

@@ -416,7 +416,7 @@ def _gaussian_cpd_html(variable, disc_parents, cont_parents, configs, parent=Non
             h.append('<td%s>%s</td>' % (' class="hl"' if p == parent else '', _fmt_num(beta[i + 1]) if i + 1 < len(beta) else ''))
         h.append('<td>%s</td>' % _fmt_num(c['std']))
         if has_n:
-            h.append('<td>%s</td>' % (int(c['n']) if c.get('n') is not None else ''))
+            h.append('<td>%s</td>' % (int(c['n']) if c.get('n') not in (None, np.inf) else ''))
         h.append('</tr>')
     h.append('</table>')
     if len(items) > len(show):

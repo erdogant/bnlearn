@@ -372,6 +372,79 @@ def shd(model1, model2, cpdag=True):
     return int(np.triu(changed | changed.T).sum())
 
 
+def sid(true_model, model):
+    """Structural intervention distance: how often does a network give a wrong answer about the effect of an intervention?
+
+    Description
+    -----------
+    For every ordered pair of variables (X, Y), the effect of an intervention on X on the distribution of Y can be computed from
+    observational data by adjusting for the parents of X. The distance is the number of pairs for which the
+    parents in the learned network result in the wrong effect, if the true network is correct.
+
+    An extra edge often does no harm, while an edge in the wrong direction can give wrong effects for many pairs. Networks with
+    the same structural Hamming distance can therefore have a very different SID. Use bn.shd() to count the
+    differences between the edges.
+
+    Parameters
+    ----------
+    true_model : dict or pd.DataFrame
+        The true network. Model with the key 'adjmat', or an adjacency matrix. Must be a DAG.
+    model : dict or pd.DataFrame
+        The network to evaluate, with the same variables. Must be a DAG.
+
+    Returns
+    -------
+    int
+        Number of ordered pairs with a wrong effect, from 0 (best) to p * (p - 1) for p variables.
+        The order of the two networks matters: bn.sid(a, b) and bn.sid(b, a) are different.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> true_model = bn.make_DAG([('A', 'B'), ('B', 'C')])
+    >>> model = bn.make_DAG([('B', 'A'), ('B', 'C')])
+    >>> bn.sid(true_model, model)
+    3
+
+    References
+    ----------
+    * Peters and Buhlmann, Structural Intervention Distance for Evaluating Causal Graphs, Neural Computation, 2015
+
+    """
+    adjmat_true, adjmat = _structure(true_model), _structure(model)
+    different = sorted(map(str, set(adjmat_true.columns) ^ set(adjmat.columns)))
+    if different:
+        raise ValueError('[bnlearn] >Both networks must have the same variables. Only in one of them: %s' % (different))
+    true, learned = nx.from_pandas_adjacency(adjmat_true, create_using=nx.DiGraph), nx.from_pandas_adjacency(adjmat, create_using=nx.DiGraph)
+    if not (nx.is_directed_acyclic_graph(true) and nx.is_directed_acyclic_graph(learned)):
+        raise ValueError('[bnlearn] >Both networks must be a DAG: one contains a cycle or undirected edges.')
+    descendants = {node: nx.descendants(true, node) for node in true}
+
+    distance = 0
+    for x in true:
+        parents = set(learned.predecessors(x))
+        if parents == set(true.predecessors(x)): continue
+        for y in true:
+            if y == x: continue
+            if y in parents:
+                # The learned network states that x has no effect on y
+                distance += y in descendants[x]
+            else:
+                distance += not _valid_adjustment(true, descendants, x, y, parents)
+    return int(distance)
+
+
+def _valid_adjustment(dag, descendants, x, y, adjustment):
+    """Does adjusting for these variables give the effect of x on y in this network?"""
+    causal = {node for node in descendants[x] if node == y or y in descendants[node]}
+    # A variable on a path from x to y, or that is changed by such a variable
+    if any(z in causal or z in descendants[node] for z in adjustment for node in causal): return False
+    # All other paths between x and y must be blocked
+    other_paths = dag.copy()
+    other_paths.remove_edges_from([(x, node) for node in causal])
+    return nx.is_d_separator(other_paths, x, y, adjustment)
+
+
 def _to_cpdag(adjmat):
     """An adjacency matrix with undirected edges, such as the output of cpdag(), is used as it is."""
     return adjmat if (adjmat & adjmat.T).any(axis=None) else cpdag(adjmat)['adjmat']

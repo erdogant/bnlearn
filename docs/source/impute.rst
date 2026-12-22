@@ -157,8 +157,8 @@ The difference is large for mixed data, because KNN and MICE do not use the cate
 
 **When to be careful**
 
-* The network is learned on complete rows only. If many rows are incomplete, or if the incomplete rows are different from the others, then the network does not represent all data.
-* Every missing value gets the best single estimate. The imputed values vary less than real values, and relations between variables look stronger than they are. Avoid conclusions about the uncertainty that are based on imputed data.
+* The network is learned on complete rows only. If many rows are incomplete, or if the incomplete rows are different from the others, then the network does not represent all data. Use :doc:`Structural EM` in that case.
+* Every missing value gets the best single estimate. The imputed values vary less than real values, and relations between variables look stronger than they are. Avoid conclusions about the uncertainty that are based on imputed data. With ``method='sample'``, the missing values are drawn from their distribution instead: single values are then further off, but the variation and the relations between the variables are kept.
 * A value remains missing, with a warning, if the observed values in the row are not possible according to the model. An example is a state that does not occur in the training data.
 * The result is exact, except for a missing continuous value with a discrete child. This is computed with samples: use ``n_samples`` for the number of samples and ``seed`` for the same result every time.
 

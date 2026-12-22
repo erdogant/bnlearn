@@ -5,6 +5,7 @@ This section describes how to design your Directed Acyclic Graphs (DAGs), and ho
 
 * Build a DAG (Auto generated CPTs)
 * Build a DAG (Manual CPTs)
+* Build a DAG (Manual continuous and mixed parameters)
 * Inference on the causal generative model
 
 
@@ -215,6 +216,46 @@ For each node we can specify the probability distributions as following:
     # Make inferences
     q = bn.inference.fit(model, variables=['Wet_Grass'], evidence={'Rain': 1, 'Sprinkler': 0, 'Cloudy': 1})
 
+
+Build a DAG (Manual continuous and mixed parameters)
+''''''''''''''''''''''''''''''''''''''''''''''''''''''
+
+The parameters of continuous and mixed networks can also be set by hand. ``CPD`` is then a dictionary with the parameters of every node:
+
+* **Discrete node**: a ``TabularCPD``, as above.
+* **Continuous node**: the value is ``intercept + coef * parent + noise``, with ``std`` for the standard deviation of the noise.
+* **Continuous node with discrete parents**: the same parameters for every state of the discrete parent. With multiple discrete parents, use tuples with the states in the order of the edges.
+* **Discrete node with continuous parents**: a logistic regression (softmax), with an ``intercept`` and ``coef`` for every state. Set these to 0 for the reference state.
+
+.. code-block:: python
+
+    # Import the library
+    import bnlearn as bn
+    from pgmpy.factors.discrete import TabularCPD
+
+    # A machine becomes warmer with a higher load, unless it is cooled. A warm machine can fail.
+    edges = [('Load', 'Temperature'),
+             ('Cooling', 'Temperature'),
+             ('Temperature', 'Failure')]
+
+    CPD = {'Load': {'intercept': 50, 'std': 10},
+           'Cooling': TabularCPD('Cooling', 2, [[0.3], [0.7]], state_names={'Cooling': ['off', 'on']}),
+           'Temperature': {'off': {'intercept': 40, 'coef': {'Load': 0.8}, 'std': 4},
+                           'on': {'intercept': 25, 'coef': {'Load': 0.8}, 'std': 4}},
+           'Failure': {'intercept': {'no': 0, 'yes': -25},
+                       'coef': {'Temperature': {'no': 0, 'yes': 0.33}}}}
+
+    model = bn.make_DAG(edges, CPD=CPD)
+
+    # The model can be used in the same manner as a model that is learned from data
+    df = bn.sampling(model, n=1000, seed=42)
+
+    # What happens to the failures if the cooling is switched off or on?
+    q_off = bn.inference.fit(model, variables=['Failure'], do={'Cooling': 'off'}, seed=42)
+    q_on = bn.inference.fit(model, variables=['Failure'], do={'Cooling': 'on'}, seed=42)
+    # The probability of a failure is 0.66 without cooling, and 0.15 with cooling.
+
+An error is raised if the parameters do not match with the edges, for example if a state or a parent is missing.
 
 
 .. include:: add_bottom.add

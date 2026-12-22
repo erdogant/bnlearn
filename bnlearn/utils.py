@@ -490,6 +490,46 @@ def tiers2blacklist(tiers):
     return [(late, early) for i, tier in enumerate(tiers) for early in tier for later in tiers[i + 1:] for late in later]
 
 
+def dedup(df, threshold=0.9):
+    """Remove continuous columns that are almost a copy of another column.
+
+    Two columns with a very high correlation contain nearly the same information. Structure learning can then not tell which
+    of them is connected to the other variables, and the coefficients in parameter learning are not reliable.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        Input data. Discrete columns are not changed.
+    threshold : float, (default: 0.9)
+        A column is removed if the absolute (Pearson) correlation with a column that is kept is larger than the threshold.
+        The first of the two columns is kept: change the order of the columns to keep another one.
+
+    Returns
+    -------
+    pd.DataFrame
+        Data without the removed columns.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> df = bn.fetch('auto_mpg', as_dataframe=True)
+    >>> df_new = bn.dedup(df, threshold=0.9)
+    >>> print(set(df.columns) - set(df_new.columns))
+
+    """
+    if not 0 < threshold <= 1: raise ValueError('[bnlearn] >threshold must be larger than 0, and 1 at most.')
+    corr = df[infer_data_type(df)['continuous']].astype(float).corr().abs()
+    keep, remove = [], []
+    for col in corr.columns:
+        similar = [other for other in keep if corr.loc[col, other] > threshold]
+        if similar:
+            logger.info('Column [%s] is removed: the absolute correlation with [%s] is %.3f.' % (col, similar[0], corr.loc[col, similar[0]]))
+            remove.append(col)
+        else:
+            keep.append(col)
+    return df.drop(columns=remove)
+
+
 def edges_and_nodes_from_adjmat(adjmat):
     """Return edge list and node list from an adjacency matrix DataFrame.
 

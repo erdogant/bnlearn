@@ -7,8 +7,8 @@
 >     df,
 >     methodtype='hc',          # NEVER use method= ; correct name is methodtype
 >     scoretype='bic',          # discrete: bic|aic|k2|bdeu|bds|ebic|bdj|fnml|qnml
->                               # continuous: bic-g|aic-g|loglik-g|ebic-g
->                               # hybrid CG: bic-cg|aic-cg|loglik-cg
+>                               # continuous: bic-g|aic-g|loglik-g|ebic-g|bge
+>                               # hybrid CG: bic-cg|aic-cg|loglik-cg|ebic-cg
 >                               # auto: bic / bic-g / bic-cg from data types
 >     black_list=None,
 >     white_list=None,
@@ -634,6 +634,29 @@ model = bn.structure_learning.fit(df, methodtype='tabu', tabu_length=200)   # se
 * All parameters and scores of `hc` can be used, including `prior` and `skeleton`.
 * A higher score is not a guarantee for a better network with few samples.
 
+## Random restarts
+
+```python
+model = bn.structure_learning.fit(df, methodtype='hc', restart=10, seed=42)
+```
+
+* Changes the network at random, searches again, and keeps the network with the best score.
+* For `hc`, `tabu` and the hybrid methods. A `ValueError` is raised for other methods.
+* Try `tabu` first: it usually finds an equal or better score. Combine both if the score matters.
+
+# 12a-2. Missing and Hidden Variables (Structural EM)
+
+```python
+model = bn.structural_em(df, hidden=None, max_iter=20, seed=42, methodtype='hc')
+```
+
+* Use it when few rows are complete. Returns a model with parameters.
+* `model['structural_em']`: `df` (completed data), `converged`, `history`.
+* Edges between variables that are often missing get a penalty, because imputed values are not evidence.
+  This uses `prior`, and is skipped when `prior` is set by the user.
+* Assumes that values are missing at random. Compare a few seeds.
+* `hidden={'H': 2}` adds a hidden discrete variable. Its states are numbered and have no name.
+
 ---
 
 # 12b. Hybrid Methods: MMHC, H2PC, RSMAX2
@@ -936,6 +959,11 @@ loglik-g
 aic-g
 bic-g
 ebic-g
+bge
+loglik-cg
+aic-cg
+bic-cg
+ebic-cg
 ```
 
 They are mapped internally as follows:
@@ -955,6 +983,11 @@ They are mapped internally as follows:
 | `aic-g`     | Gaussian AIC            |
 | `bic-g`     | Gaussian BIC            |
 | `ebic-g`    | Gaussian extended BIC   |
+| `bge`       | Bayesian Gaussian       |
+| `loglik-cg` | Conditional Gaussian log-likelihood |
+| `aic-cg`    | Conditional Gaussian AIC |
+| `bic-cg`    | Conditional Gaussian BIC |
+| `ebic-cg`   | Conditional Gaussian extended BIC |
 
 The mapping is implemented in `_SetScoringType()`.
 

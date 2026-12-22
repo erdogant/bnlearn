@@ -307,6 +307,8 @@ df_imputed = bn.impute.network(df, model, seed=42)
 * Integer columns with missing values are floats in pandas. After `dropna()`, convert
   discrete columns back with `.astype(int)`, otherwise they are seen as continuous.
 
+If too few rows are complete to learn a network, use `bn.structural_em(df, seed=42)`.
+
 Without a network: `bn.impute.knn(df)` or `bn.impute.mice(df)`.
 
 Do not blindly drop rows when the missingness mechanism is important to the

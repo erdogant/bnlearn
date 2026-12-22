@@ -269,7 +269,7 @@ def mice(df, max_iter=10, estimator=None, string_columns=None, scaling=True):
 
 
 # %% Impute with the network
-def network(df, model, n_samples=1000, seed=None):
+def network(df, model, n_samples=1000, seed=None, method='max'):
     """Impute missing values with a Bayesian network.
 
     Description
@@ -292,6 +292,11 @@ def network(df, model, n_samples=1000, seed=None):
         Number of samples for a missing continuous value with a discrete child.
     seed : int, optional
         Random seed for these samples.
+    method : str, (default: 'max')
+        * 'max': The most likely state or the expected value, thus the best single estimate.
+        * 'sample': Draw from the distribution of the missing values, given the observed values in the row. The imputed
+          values vary as much as real values, and keep the relations between the variables. Use this if a new network is
+          learned on the imputed data.
 
     Returns
     -------
@@ -301,7 +306,7 @@ def network(df, model, n_samples=1000, seed=None):
 
     Notes
     -----
-    Every missing value gets the best single estimate. The imputed values therefore vary less than real values.
+    With method='max', the imputed values vary less than real values.
 
     Examples
     --------
@@ -318,6 +323,8 @@ def network(df, model, n_samples=1000, seed=None):
     >>> df_imputed = bn.impute.network(df_missing, model)
 
     """
+    if method not in ('max', 'sample'):
+        raise ValueError("[bnlearn] >method [%s] is unknown. Use 'max' or 'sample'." % (method))
     nodes, order = _local_models(model)
     names = {str(col): i for i, col in enumerate(df.columns)}
     absent = [name for name in order if name not in names]
@@ -342,11 +349,11 @@ def network(df, model, n_samples=1000, seed=None):
         rows = np.concatenate(rows)
         n_comb = math.prod(len(nodes[name]['states']) for name in part if nodes[name]['kind'] != 'continuous')
         if n_comb > _MAX_COMBINATIONS:
-            batches = [(rows, _impute_by_inference(model, nodes, part, values, missing, order, rows, seed))]
+            batches = [(rows, _impute_by_inference(model, nodes, part, values, missing, order, rows, seed, rng if method == 'sample' else None))]
         else:
             size = max(_MAX_BATCH // n_comb, 1)
             if any(nodes[n]['kind'] == 'softmax' and set(nodes[n]['local']['cont_parents']) & set(part) for n in order): size = max(size // n_samples, 1)
-            batches = [(batch, _impute_exact(nodes, order, part, values, batch, n_samples, rng)) for batch in np.array_split(rows, math.ceil(len(rows) / size))]
+            batches = [(batch, _impute_exact(nodes, order, part, values, batch, n_samples, rng, method == 'sample')) for batch in np.array_split(rows, math.ceil(len(rows) / size))]
         for batch, result in batches:
             for name, (known, new) in result.items():
                 imputed[name][0].append(batch[known])
@@ -402,10 +409,11 @@ def _connected(nodes, missing):
         yield tuple(name for name in missing if name in part)
 
 
-def _impute_exact(nodes, order, part, values, rows, n_samples, rng):
+def _impute_exact(nodes, order, part, values, rows, n_samples, rng, sample=False):
     """Impute one part of the missing variables, by adding up all combinations of the discrete states.
 
-    Returns {name: (known, new)}, with the position of the most likely state or the expected value for each row.
+    Returns {name: (known, new)}, with the position of the most likely state or the expected value for each row. With
+    sample=True, all variables are drawn together from their distribution.
     """
     discrete = [name for name in part if nodes[name]['kind'] != 'continuous']
     continuous = [name for name in order if name in part and name not in discrete]
@@ -432,7 +440,7 @@ def _impute_exact(nodes, order, part, values, rows, n_samples, rng):
         mean, spread, loglik = _gaussian_posterior(nodes, gaussian, continuous, data, n)
         logp += loglik
         if softmax:
-            mean, loglik = _reweight(nodes, softmax, continuous, data, mean, spread, n_samples, rng)
+            mean, loglik = _reweight(nodes, softmax, continuous, data, mean, spread, n_samples, rng, sample)
             logp += loglik
 
     logp = logp.reshape(len(rows), n_comb)
@@ -441,6 +449,20 @@ def _impute_exact(nodes, order, part, values, rows, n_samples, rng):
     with np.errstate(invalid='ignore'):
         prob = np.exp(logp - total[:, None])
     out = {}
+    if sample:
+        # Draw a combination of states, and then the continuous values that belong to it
+        draw = (rng.random(len(rows))[:, None] > np.nan_to_num(prob).cumsum(axis=1)).sum(axis=1)
+        last = n_comb - 1 - (np.nan_to_num(prob) > 0)[:, ::-1].argmax(axis=1)
+        draw = np.minimum(draw, last)
+        for i, name in enumerate(discrete):
+            out[name] = (known, codes[draw, i])
+        if continuous:
+            picked = np.arange(len(rows)) * n_comb + draw
+            new = mean[picked]
+            if not softmax: new = new + (spread[picked] @ rng.standard_normal((len(rows), spread.shape[2], 1)))[:, :, 0]
+            for i, name in enumerate(continuous):
+                out[name] = (known, new[:, i])
+        return out
     for i, name in enumerate(discrete):
         marginal = np.column_stack([prob[:, codes[:, i] == k].sum(axis=1) for k in range(len(nodes[name]['states']))])
         out[name] = (known, marginal.argmax(axis=1))
@@ -499,8 +521,11 @@ def _gaussian_posterior(nodes, gaussian, continuous, data, n):
     return mean, spread, loglik
 
 
-def _reweight(nodes, softmax, continuous, data, mean, spread, n_samples, rng):
-    """Include the discrete children of the missing continuous variables, by weighting samples of these variables."""
+def _reweight(nodes, softmax, continuous, data, mean, spread, n_samples, rng, sample):
+    """Include the discrete children of the missing continuous variables, by weighting samples of these variables.
+
+    Returns the weighted mean, or one of the samples with sample=True, and the log-likelihood of the children.
+    """
     noise = rng.standard_normal((math.ceil(n_samples / 2), spread.shape[2]))
     noise = np.concatenate([noise, -noise])
     samples = mean[:, None, :] + noise @ spread.transpose(0, 2, 1)
@@ -513,11 +538,17 @@ def _reweight(nodes, softmax, continuous, data, mean, spread, n_samples, rng):
     total = logsumexp(logw, axis=1)
     with np.errstate(invalid='ignore'):
         weights = np.exp(logw - total[:, None])
+    if sample:
+        picked = (rng.random(n)[:, None] > np.nan_to_num(weights).cumsum(axis=1)).sum(axis=1)
+        return samples[np.arange(n), np.minimum(picked, n_samples - 1)], total - np.log(n_samples)
     return (weights[:, :, None] * samples).sum(axis=1), total - np.log(n_samples)
 
 
-def _impute_by_inference(model, nodes, part, values, missing, order, rows, seed):
-    """Impute one part of the missing variables with one query for each row and variable."""
+def _impute_by_inference(model, nodes, part, values, missing, order, rows, seed, rng=None):
+    """Impute one part of the missing variables with one query for each row and variable.
+
+    With rng, the variables are drawn one by one, each given the values that are already drawn.
+    """
     out = {name: (np.zeros(len(rows), dtype=bool), np.zeros(len(rows), dtype=float if nodes[name]['kind'] == 'continuous' else int)) for name in part}
     for i, row in enumerate(rows):
         evidence = {name: values[name][row] for name, m in zip(order, missing[row]) if not m}
@@ -527,6 +558,12 @@ def _impute_by_inference(model, nodes, part, values, missing, order, rows, seed)
             except (KeyError, ValueError):
                 continue  # The evidence is not possible
             result = query.means[name] if nodes[name]['kind'] == 'continuous' else query.values
+            if rng is not None and np.all(np.isfinite(result)):
+                if nodes[name]['kind'] == 'continuous':
+                    result = evidence[name] = rng.normal(result, query.stds[name])
+                else:
+                    evidence[name] = query.state_names[name][rng.choice(len(result), p=result / result.sum())]
+                    result = np.array([state == evidence[name] for state in query.state_names[name]], dtype=float)
             if np.all(np.isfinite(result)):
                 out[name][0][i] = True
                 out[name][1][i] = result if nodes[name]['kind'] == 'continuous' else nodes[name]['states'].index(query.state_names[name][np.argmax(result)])
