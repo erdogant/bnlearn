@@ -77,9 +77,18 @@
 <li class="toctree-l1"><a class="reference internal" href="#chow-liu">Chow-liu</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#naivebayes">NaiveBayes</a></li>
-<li class="toctree-l1"><a class="reference internal" href="#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#constraint-based">Constraint-based</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#pc-on-mixed-data">PC on mixed data</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
@@ -157,6 +166,8 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.structure_learning.html">bnlearn.structure_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -253,16 +264,18 @@ Note that a local search strategy makes incremental changes aimed at improving t
 <div><ul class="simple">
 <li><p>Exhaustivesearch</p></li>
 <li><p>Hillclimbsearch</p></li>
+<li><p>Tabu search</p></li>
 <li><p>Chow-liu</p></li>
 <li><p>Tree-augmented Naive Bayes (TAN)</p></li>
 <li><p>NaiveBayes</p></li>
 </ul>
 </div></blockquote>
+<p>The <em>hybrid</em> methods <code class="docutils literal notranslate"><span class="pre">mmhc</span></code>, <code class="docutils literal notranslate"><span class="pre">h2pc</span></code> and <code class="docutils literal notranslate"><span class="pre">rsmax2</span></code> combine both approaches.</p>
 <p>Each approach can be scored using the following scoretypes:</p>
 <blockquote>
 <div><ul class="simple">
-<li><p>Discrete: <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">k2</span></code>, <code class="docutils literal notranslate"><span class="pre">bdeu</span></code>, <code class="docutils literal notranslate"><span class="pre">bds</span></code>, <code class="docutils literal notranslate"><span class="pre">aic</span></code></p></li>
-<li><p>Continuous (Gaussian): <code class="docutils literal notranslate"><span class="pre">loglik-g</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code></p></li>
+<li><p>Discrete: <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">k2</span></code>, <code class="docutils literal notranslate"><span class="pre">bdeu</span></code>, <code class="docutils literal notranslate"><span class="pre">bds</span></code>, <code class="docutils literal notranslate"><span class="pre">aic</span></code>, <code class="docutils literal notranslate"><span class="pre">ebic</span></code>, <code class="docutils literal notranslate"><span class="pre">bdj</span></code>, <code class="docutils literal notranslate"><span class="pre">fnml</span></code>, <code class="docutils literal notranslate"><span class="pre">qnml</span></code></p></li>
+<li><p>Continuous (Gaussian): <code class="docutils literal notranslate"><span class="pre">loglik-g</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">ebic-g</span></code></p></li>
 <li><p>Hybrid / Conditional Gaussian: <code class="docutils literal notranslate"><span class="pre">loglik-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> — detect data type and select <code class="docutils literal notranslate"><span class="pre">bic</span></code> / <code class="docutils literal notranslate"><span class="pre">bic-g</span></code> / <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code></p></li>
 </ul>
@@ -678,6 +691,94 @@ A maximum weighted spanning tree that maximizes the likelihood of the training d
 <li><p><a class="reference external" href="https://doi.org/10.1007/978-0-387-30164-8_850">https://doi.org/10.1007/978-0-387-30164-8_850</a></p></li>
 </ol>
 </div></blockquote>
+<section id="pc-on-mixed-data">
+<h2>PC on mixed data<a class="headerlink" href="#pc-on-mixed-data" title="Link to this heading"></a></h2>
+<p>If the data has both discrete and continuous columns, PC uses the <code class="docutils literal notranslate"><span class="pre">mixed</span></code> test. No discretizing is required.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'pc'</span><span class="p">,</span> <span class="n">params_pc</span><span class="o">=</span><span class="p">{</span><span class="s1">'alpha'</span><span class="p">:</span> <span class="mf">0.01</span><span class="p">})</span>
+</pre></div>
+</div>
+<p>The test compares a regression model with and without the tested variable, and depends on the types of the variables:</p>
+<ul class="simple">
+<li><p>X, Y and Z are all discrete: <code class="docutils literal notranslate"><span class="pre">chi_square</span></code>. All continuous: <code class="docutils literal notranslate"><span class="pre">pearsonr</span></code>.</p></li>
+<li><p>X or Y is continuous: linear regression (F-test).</p></li>
+<li><p>X and Y are discrete, and Z has a continuous variable: multinomial logistic regression (likelihood-ratio test).</p></li>
+</ul>
+<p>Effects are assumed to be linear and additive. A relation in which only the variance differs between groups is not detected.
+The method is based on <a class="reference external" href="https://doi.org/10.1007/s41060-018-0097-y">Tsagris et al. (2018)</a>.</p>
+</section>
+</section>
+<section id="tabu-search">
+<h1>Tabu search<a class="headerlink" href="#tabu-search" title="Link to this heading"></a></h1>
+<p>Hill climbing stops at the first network that can not be improved by adding, removing or reversing a single edge. A better network can exist a few steps further. Tabu search starts with the result of hill climbing and continues: it takes the best step, even if the score decreases, and does not return to the networks that were recently visited. The best network of the entire search is returned, and its score is therefore never lower than that of hill climbing.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'tabu'</span><span class="p">)</span>
+
+<span class="c1"># Search longer</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'tabu'</span><span class="p">,</span> <span class="n">tabu_length</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">tabu_length</span></code> is the number of recent networks that can not be visited again. The search stops after the same number of steps without a better network. All parameters of hill climbing can be used, such as <code class="docutils literal notranslate"><span class="pre">scoretype</span></code>, <code class="docutils literal notranslate"><span class="pre">black_list</span></code>, <code class="docutils literal notranslate"><span class="pre">fixed_edges</span></code>, <code class="docutils literal notranslate"><span class="pre">max_indegree</span></code>, <code class="docutils literal notranslate"><span class="pre">prior</span></code> and <code class="docutils literal notranslate"><span class="pre">skeleton</span></code>.</p>
+<p>In our simulations with 10 to 37 discrete variables, tabu search returned fewer wrong edges than hill climbing in most data sets, and took about twice as long. A higher score is not a guarantee for a better network, in particular for small data sets.</p>
+<p><strong>References</strong></p>
+<blockquote>
+<div><ol class="arabic simple">
+<li><p>Glover, Tabu Search - Part I, ORSA Journal on Computing, 1989</p></li>
+</ol>
+</div></blockquote>
+</section>
+<section id="hybrid-mmhc-h2pc-and-rsmax2">
+<h1>Hybrid: MMHC, H2PC and RSMAX2<a class="headerlink" href="#hybrid-mmhc-h2pc-and-rsmax2" title="Link to this heading"></a></h1>
+<p>Hybrid methods combine both approaches. First, conditional independence tests determine which variables <em>can</em> be connected (the skeleton). Next, hill climbing selects the edges and directions within the skeleton, using a score. The search space is smaller, and the result has in general fewer false edges than hill climbing alone. This is most useful for data sets with many variables.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mmhc</span></code>: Max-Min Hill Climbing. The skeleton is learned with Max-Min Parents and Children (<code class="docutils literal notranslate"><span class="pre">mmpc</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">h2pc</span></code>: the skeleton is learned with Hybrid Parents and Children (<code class="docutils literal notranslate"><span class="pre">hpc</span></code>). It is designed to miss fewer edges than <code class="docutils literal notranslate"><span class="pre">mmhc</span></code>, but requires more tests and can be much slower.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rsmax2</span></code>: choose the skeleton with <code class="docutils literal notranslate"><span class="pre">skeleton='pc'</span></code> (default), <code class="docutils literal notranslate"><span class="pre">'mmpc'</span></code>, <code class="docutils literal notranslate"><span class="pre">'hpc'</span></code> or <code class="docutils literal notranslate"><span class="pre">'hnet'</span></code>.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'mmhc'</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'h2pc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bdeu'</span><span class="p">,</span> <span class="n">params_pc</span><span class="o">=</span><span class="p">{</span><span class="s1">'alpha'</span><span class="p">:</span> <span class="mf">0.01</span><span class="p">})</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'rsmax2'</span><span class="p">,</span> <span class="n">skeleton</span><span class="o">=</span><span class="s1">'pc'</span><span class="p">)</span>
+
+<span class="c1"># The undirected skeleton</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'skeleton'</span><span class="p">][</span><span class="s1">'edges'</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>These methods work for discrete, continuous and mixed data. The test and significance level are set with <code class="docutils literal notranslate"><span class="pre">params_pc</span></code>. The parameters of hill climbing, such as <code class="docutils literal notranslate"><span class="pre">black_list</span></code>, <code class="docutils literal notranslate"><span class="pre">fixed_edges</span></code> and <code class="docutils literal notranslate"><span class="pre">max_indegree</span></code>, can be used as well. For a skeleton based on marginal associations, see <a class="reference internal" href="hnet_skeleton.html"><span class="doc">Structure learning with an HNET skeleton</span></a>.</p>
+<p><strong>References</strong></p>
+<blockquote>
+<div><ol class="arabic simple">
+<li><p>Tsamardinos, Brown and Aliferis, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006</p></li>
+<li><p>Gasse, Aussem and Elghazel, A hybrid algorithm for Bayesian network structure learning with application to multi-label learning, Expert Systems with Applications, 2014</p></li>
+</ol>
+</div></blockquote>
+</section>
+<section id="more-scores-for-discrete-data">
+<h1>More scores for discrete data<a class="headerlink" href="#more-scores-for-discrete-data" title="Link to this heading"></a></h1>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">qnml</span></code> and <code class="docutils literal notranslate"><span class="pre">fnml</span></code>: normalized maximum likelihood scores. These have no hyperparameters to tune, in contrast to <code class="docutils literal notranslate"><span class="pre">bdeu</span></code> where the equivalent sample size can change the network. <code class="docutils literal notranslate"><span class="pre">qnml</span></code> gives the same score to networks that can not be distinguished (score equivalent), <code class="docutils literal notranslate"><span class="pre">fnml</span></code> does not.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ebic</span></code>: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where <code class="docutils literal notranslate"><span class="pre">bic</span></code> returns too many edges. The variant for continuous data is <code class="docutils literal notranslate"><span class="pre">ebic-g</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bdj</span></code>: Bayesian Dirichlet score with the Jeffreys prior (pseudo count of 1/2). It is not score equivalent.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'qnml'</span><span class="p">)</span>
+
+<span class="c1"># Compare scores of a network. The gamma of ebic is 0.5 by default, and 0 is the same as bic.</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">structure_scores</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">scoring_method</span><span class="o">=</span><span class="p">[</span><span class="s1">'bic'</span><span class="p">,</span> <span class="s1">'qnml'</span><span class="p">,</span> <span class="s1">'ebic'</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Scores that are not score equivalent (<code class="docutils literal notranslate"><span class="pre">k2</span></code>, <code class="docutils literal notranslate"><span class="pre">bds</span></code>, <code class="docutils literal notranslate"><span class="pre">fnml</span></code>, <code class="docutils literal notranslate"><span class="pre">bdj</span></code>) can lead hill climbing into a local optimum with additional edges.</p>
+<p><strong>References</strong></p>
+<blockquote>
+<div><ol class="arabic simple">
+<li><p>Silander et al, Factorized Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, PGM, 2008</p></li>
+<li><p>Silander et al, Quotient Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, AISTATS, 2018</p></li>
+<li><p>Chen and Chen, Extended Bayesian information criteria for model selection with large model spaces, Biometrika, 2008</p></li>
+<li><p>Suzuki, A theoretical analysis of the BDeu scores in Bayesian network structure learning, Behaviormetrika, 2017</p></li>
+</ol>
+</div></blockquote>
 </section>
 <section id="continuous-and-hybrid-structure-scores">
 <h1>Continuous and hybrid structure scores<a class="headerlink" href="#continuous-and-hybrid-structure-scores" title="Link to this heading"></a></h1>
@@ -687,6 +788,7 @@ A maximum weighted spanning tree that maximizes the likelihood of the training d
 <li><p><code class="docutils literal notranslate"><span class="pre">loglik-g</span></code> — multivariate Gaussian log-likelihood</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">aic-g</span></code> — AIC for linear-Gaussian networks</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bic-g</span></code> — BIC for linear-Gaussian networks (recommended default for continuous data)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ebic-g</span></code> — extended BIC for linear-Gaussian networks with many variables</p></li>
 </ul>
 <p>When the data mix discrete and continuous columns, use the Conditional Gaussian scores:</p>
 <ul class="simple">
@@ -694,7 +796,7 @@ A maximum weighted spanning tree that maximizes the likelihood of the training d
 </ul>
 <p>Setting <code class="docutils literal notranslate"><span class="pre">scoretype='auto'</span></code> runs a simple type detector and picks <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>,
 or <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code>. For the constraint-based PC algorithm, the default CI test switches
-from <code class="docutils literal notranslate"><span class="pre">chi_square</span></code> to <code class="docutils literal notranslate"><span class="pre">pearsonr</span></code> on continuous data when left at the default.</p>
+from <code class="docutils literal notranslate"><span class="pre">chi_square</span></code> to <code class="docutils literal notranslate"><span class="pre">pearsonr</span></code> on continuous data, and to <code class="docutils literal notranslate"><span class="pre">mixed</span></code> on mixed data, when left at the default.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>

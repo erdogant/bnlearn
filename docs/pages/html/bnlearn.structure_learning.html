@@ -71,8 +71,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
@@ -150,6 +156,8 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">bnlearn.structure_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -192,6 +200,12 @@
 <p>Structure learning. Given a set of data samples, estimate a DAG that captures the dependencies between the variables.</p>
 <dl class="py class">
 <dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">AICCG</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Conditional Gaussian AIC score.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">AICGauss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variance_floor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-12</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Gaussian AIC score using the higher-is-better convention.</p>
 <dl class="py method">
@@ -200,6 +214,27 @@
 <dd><p>Return the local Gaussian log-likelihood for one node family.</p>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">BDJ</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Bayesian Dirichlet score with Jeffreys prior: every pseudo count is 1/2.</p>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Suzuki, A theoretical analysis of the BDeu scores in Bayesian network structure learning, Behaviormetrika, 2017</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">local_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parents</span></span></em><span class="sig-paren">)</span></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">BICCG</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Conditional Gaussian BIC score.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -216,6 +251,80 @@
 
 <dl class="py class">
 <dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">EBIC</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Discrete extended BIC: the BIC minus gamma * (number of parents) * log(number of variables). gamma=0 is the BIC.</p>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Chen and Chen, Extended Bayesian information criteria for model selection with large model spaces, Biometrika, 2008</p></li>
+<li><p>Foygel and Drton, Extended Bayesian Information Criteria for Gaussian Graphical Models, NIPS, 2010</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">local_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parents</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Computes the local BIC/MDL score for a variable and its parent variables.</p>
+<p>This method quantifies the fit of a variable to its parent set in the network,
+balancing log-likelihood with a complexity penalty to discourage overfitting.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>variable</strong> (<em>str</em>) – The name of the variable (node) for which the local score is to be computed.</p></li>
+<li><p><strong>parents</strong> (<em>list</em><em> of </em><em>str</em>) – List of variable names considered as parents of <cite>variable</cite>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>score</strong> – The local BIC score for the specified variable and parent configuration.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">variable</span> <span class="o">=</span> <span class="s2">"B"</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">parents</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"A"</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">score</span> <span class="o">=</span> <span class="n">bic_score</span><span class="o">.</span><span class="n">local_score</span><span class="p">(</span><span class="n">variable</span><span class="p">,</span> <span class="n">parents</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">score</span><span class="p">)</span>
+<span class="go">-19.315</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – If <cite>variable</cite> or any parent is not present in <cite>state_names</cite> or data, or if
+    the data contains unsupported types (e.g., continuous values).</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">EBICGauss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Gaussian extended BIC: the BIC minus gamma * (number of parents) * log(number of variables). gamma=0 is the BIC.</p>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">local_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parents</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Return the local Gaussian log-likelihood for one node family.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">FNML</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Factorized normalized maximum likelihood score. It has no hyperparameters.</p>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Silander et al, Factorized Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, PGM, 2008</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">local_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parents</span></span></em><span class="sig-paren">)</span></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">HillClimbSearch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_cache</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>pgmpy HillClimbSearch with a fixed order of the candidate operations.</p>
 <p>pgmpy builds the candidate edges as a <code class="docutils literal notranslate"><span class="pre">set</span></code> of tuples of strings. The iteration order of such a set changes
@@ -224,6 +333,12 @@ score the first one in that order wins. Two sessions on the same data could ther
 (for example the correct graph in one session and a graph with extra edges in the next). The operations are
 sorted here by the position of the columns in the DataFrame, so that the same data, scoring type and settings
 return the same graph in every session.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">LogLikelihoodCG</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Conditional Gaussian log-likelihood.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -243,6 +358,27 @@ makes this class compatible with pgmpy’s HillClimbSearch and ExhaustiveSearch.
 
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">PriorScore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">score</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Add the log of the prior probability of the edges to a structure score.</p>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">local_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parents</span></span></em><span class="sig-paren">)</span></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">QNML</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Quotient normalized maximum likelihood score. It has no hyperparameters and is score equivalent.</p>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Silander et al, Quotient Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, AISTATS, 2018</p></li>
+</ul>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py">
 <span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">SetScoringType</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scoretype</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
@@ -260,12 +396,17 @@ Note that pandas converts each column containing <cite>numpy.NaN`s to dtype `flo
 <li><p>bdeu         (discrete)</p></li>
 <li><p>bds          (discrete)</p></li>
 <li><p>aic          (discrete)</p></li>
+<li><p>ebic         (discrete)</p></li>
+<li><p>bdj          (discrete)</p></li>
+<li><p>fnml         (discrete)</p></li>
+<li><p>qnml         (discrete)</p></li>
 <li><p>loglik-g     (continuous, Gaussian)</p></li>
 <li><p>aic-g        (continuous, Gaussian)</p></li>
 <li><p>bic-g        (continuous, Gaussian)</p></li>
+<li><p>ebic-g       (continuous, Gaussian)</p></li>
 <li><p>bic-cg       (mixed, Conditional Gaussian)</p></li>
 <li><p>aic-cg       (mixed, Conditional Gaussian)</p></li>
-<li><p>loglik-cg    (mixed, Conditional Gaussian; maps to pgmpy ‘ll-cg’)</p></li>
+<li><p>loglik-cg    (mixed, Conditional Gaussian)</p></li>
 <li><p>auto         (choose from data types automatically)</p></li>
 </ul>
 </dd>
@@ -283,9 +424,74 @@ Note that pandas converts each column containing <cite>numpy.NaN`s to dtype `flo
 </ul>
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">TabuSearch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_cache</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Hill climbing that continues after a local optimum, by moving to the best network that was not visited recently.</p>
+<p>The last <code class="docutils literal notranslate"><span class="pre">tabu_length</span></code> networks can not be visited again. The search stops after <code class="docutils literal notranslate"><span class="pre">tabu_length</span></code> steps in a row
+without a better network, and returns the best network of the entire search.</p>
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">estimate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scoring_method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_dag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tabu_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_indegree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expert_knowledge</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epsilon</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Performs local hill climb search to estimates the <cite>DAG</cite> structure that
+has optimal score, according to the scoring method supplied. Starts at
+model <cite>start_dag</cite> and proceeds by step-by-step network modifications
+until a local maximum is reached. Only estimates network structure, no
+parametrization.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>scoring_method</strong> (<em>str</em><em> or </em><em>StructureScore instance</em>) – The score to be optimized during structure estimation.  Supported
+structure scores: k2, bdeu, bds, bic-d, aic-d, ll-g, aic-g, bic-g,
+ll-cg, aic-cg, bic-cg. Also accepts a custom score, but it should
+be an instance of <cite>StructureScore</cite>.</p></li>
+<li><p><strong>start_dag</strong> (<em>DAG instance</em>) – The starting point for the local search. By default, a completely
+disconnected network is used.</p></li>
+<li><p><strong>tabu_length</strong> (<em>int</em>) – If provided, the last <cite>tabu_length</cite> graph modifications cannot be
+reversed during the search procedure. This serves to enforce a
+wider exploration of the search space. Default value: 100.</p></li>
+<li><p><strong>max_indegree</strong> (<em>int</em><em> or </em><em>None</em>) – If provided and unequal None, the procedure only searches among models
+where all nodes have at most <cite>max_indegree</cite> parents. Defaults to None.</p></li>
+<li><p><strong>expert_knowledge</strong> (<em>pgmpy.estimators.ExpertKnowledge instance</em><em> (</em><em>default: None</em><em>)</em>) – Expert knowledge to be used with the algorithm. Expert knowledge
+allows specification of required and forbidden edges, as well as temporal
+order of nodes.</p></li>
+<li><p><strong>epsilon</strong> (<em>float</em><em> (</em><em>default: 1e-4</em><em>)</em>) – Defines the exit condition. If the improvement in score is less
+than <cite>epsilon</cite>, the learned model is returned.</p></li>
+<li><p><strong>max_iter</strong> (<em>int</em><em> (</em><em>default: 1e6</em><em>)</em>) – The maximum number of iterations allowed. Returns the learned model
+when the number of iterations is greater than <cite>max_iter</cite>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>Estimated model</strong> – A <cite>DAG</cite> at a (local) score maximum.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pgmpy.base.DAG</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Simulate some sample data from a known model to learn the model structure from</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pgmpy.example_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_model</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">load_model</span><span class="p">(</span><span class="s2">"bnlearn/alarm"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">df</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="mf">1e3</span><span class="p">),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Learn the model structure using HillClimbSearch algorithm from `df`</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pgmpy.estimators</span><span class="w"> </span><span class="kn">import</span> <span class="n">HillClimbSearch</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">est</span> <span class="o">=</span> <span class="n">HillClimbSearch</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dag</span> <span class="o">=</span> <span class="n">est</span><span class="o">.</span><span class="n">estimate</span><span class="p">(</span><span class="n">scoring_method</span><span class="o">=</span><span class="s2">"bic-d"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">dag</span><span class="o">.</span><span class="n">nodes</span><span class="p">())</span>
+<span class="go">37</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">isinstance</span><span class="p">(</span><span class="n">dag</span><span class="p">,</span> <span class="n">DAG</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">methodtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'hc'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scoretype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">black_list</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">white_list</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bw_list_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_indegree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tabu_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epsilon</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root_node</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_dag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_node</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fixed_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_all_dags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params_lingam</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'apply_prior_knowledge_softly':</span> <span class="pre">False,</span> <span class="pre">'measure':</span> <span class="pre">'pwling',</span> <span class="pre">'prior_knowledge':</span> <span class="pre">None,</span> <span class="pre">'random_state':</span> <span class="pre">None}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params_pc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'alpha':</span> <span class="pre">0.05,</span> <span class="pre">'ci_test':</span> <span class="pre">'auto'}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skeleton</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params_hnet</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'alpha':</span> <span class="pre">0.05,</span> <span class="pre">'multtest':</span> <span class="pre">'holm',</span> <span class="pre">'y_min':</span> <span class="pre">10}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span></dt>
+<span class="sig-prename descclassname"><span class="pre">bnlearn.structure_learning.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">methodtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'hc'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scoretype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">black_list</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">white_list</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bw_list_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_indegree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tabu_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epsilon</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root_node</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_dag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_node</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fixed_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_all_dags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params_lingam</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'apply_prior_knowledge_softly':</span> <span class="pre">False,</span> <span class="pre">'measure':</span> <span class="pre">'pwling',</span> <span class="pre">'prior_knowledge':</span> <span class="pre">None,</span> <span class="pre">'random_state':</span> <span class="pre">None}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params_pc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'alpha':</span> <span class="pre">0.05,</span> <span class="pre">'ci_test':</span> <span class="pre">'auto'}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skeleton</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params_hnet</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'alpha':</span> <span class="pre">0.05,</span> <span class="pre">'multtest':</span> <span class="pre">'holm',</span> <span class="pre">'y_min':</span> <span class="pre">10}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior_beta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Structure learning fit model.</p>
 <p>Search strategies for structure learning
 The search space of DAGs is super-exponential in the number of variables and the above scoring functions allow for local maxima.</p>
@@ -309,7 +515,7 @@ variable counts. This adjustment involves using a value called “equivalent sam
 parent configurations with observed variable counts. The score-method evaluates how effectively a model can describe the provided dataset.</p>
 <p>The Direct-LiNGAM method or also named ‘direct-lingam’ is a semi-parametric approach that assumes a linear relationship among observed variables while ensuring that the error terms follow a non-Gaussian distribution, with the constraint that the graph remains acyclic.
 Or in other words, the lingam-direct method allows you to model continuous and mixed datasets.</p>
-<dl class="field-list simple">
+<dl class="field-list">
 <dt class="field-odd">param df<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Input dataframe.</p>
 </dd>
@@ -323,9 +529,14 @@ Or in other words, the lingam-direct method allows you to model continuous and m
 # Score-Based
 ‘ex’ or ‘exhaustivesearch’
 ‘hc’ or ‘hillclimbsearch’   default
+‘tabu’                      hillclimbsearch that continues after a local optimum. See tabu_length.
 ‘cl’ or ‘chow-liu’          requires: &lt;root_node&gt;
 ‘nb’ or ‘naivebayes’        requires: &lt;root_node&gt;
 ‘tan’                       requires: &lt;root_node&gt; and &lt;class_node&gt;
+# Hybrid: hillclimbsearch within a skeleton that is learned with conditional independence tests. See skeleton.
+‘mmhc’                      skeleton=’mmpc’
+‘h2pc’                      skeleton=’hpc’
+‘rsmax2’                    skeleton of choice (default: ‘pc’)
 # Score-Based: For continuous and mixed datasets
 ‘direct-lingam’
 ‘ica-lingam’</p>
@@ -341,9 +552,14 @@ Or in other words, the lingam-direct method allows you to model continuous and m
 <li><p>‘bdeu’       (discrete)</p></li>
 <li><p>‘bds’        (discrete)</p></li>
 <li><p>‘aic’        (discrete)</p></li>
+<li><p>‘ebic’       (discrete, extended BIC: BIC with an extra penalty per edge that grows with the number of variables)</p></li>
+<li><p>‘bdj’        (discrete, Bayesian Dirichlet with Jeffreys prior)</p></li>
+<li><p>‘fnml’       (discrete, factorized normalized maximum likelihood)</p></li>
+<li><p>‘qnml’       (discrete, quotient normalized maximum likelihood)</p></li>
 <li><p>‘loglik-g’   (continuous variables, Gaussian)</p></li>
 <li><p>‘aic-g’      (continuous variables, Gaussian)</p></li>
 <li><p>‘bic-g’      (continuous variables, Gaussian)</p></li>
+<li><p>‘ebic-g’     (continuous variables, Gaussian, extended BIC)</p></li>
 <li><p>‘bic-cg’     (mixed discrete+continuous, Conditional Gaussian; only with methodtype=’hc’)</p></li>
 <li><p>‘aic-cg’     (mixed discrete+continuous, Conditional Gaussian; only with methodtype=’hc’)</p></li>
 <li><p>‘loglik-cg’  (mixed discrete+continuous, Conditional Gaussian; only with methodtype=’hc’)</p></li>
@@ -394,6 +610,13 @@ Works only in case of methodtype=’hc’ See also paramter: <cite>bw_list_metho
 <dt class="field-even">type max_indegree<span class="colon">:</span></dt>
 <dd class="field-even"><p>int, (default : None)</p>
 </dd>
+<dt class="field-odd">param tabu_length<span class="colon">:</span></dt>
+<dd class="field-odd"><p>‘tabu’ : The last tabu_length networks can not be visited again, and the search stops after tabu_length steps in a row without a better network. A larger value searches longer.
+‘hc’   : The last tabu_length changes can not be reversed.</p>
+</dd>
+<dt class="field-even">type tabu_length<span class="colon">:</span></dt>
+<dd class="field-even"><p>int, (default : 100)</p>
+</dd>
 <dt class="field-odd">param epsilon<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Defines the exit condition. If the improvement in score is less than <cite>epsilon</cite>, the learned model is returned. (only in case of methodtype=’hc’)</p>
 </dd>
@@ -401,7 +624,7 @@ Works only in case of methodtype=’hc’ See also paramter: <cite>bw_list_metho
 <dd class="field-even"><p>float (default: 1e-4)</p>
 </dd>
 <dt class="field-odd">param max_iter<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The maximum number of iterations allowed. Returns the learned model when the number of iterations is greater than <cite>max_iter</cite>. (only in case of methodtype=’hc’)</p>
+<dd class="field-odd"><p>The maximum number of iterations allowed. Returns the learned model when the number of iterations is greater than <cite>max_iter</cite>. (only in case of methodtype=’hc’ or ‘tabu’)</p>
 </dd>
 <dt class="field-even">type max_iter<span class="colon">:</span></dt>
 <dd class="field-even"><p>int (default: 1e6)</p>
@@ -447,9 +670,10 @@ False: Do not return DAGs</p>
 </dd>
 <dt class="field-odd">param params_pc<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p>‘ci_test’: ‘auto’ (‘pearsonr’ if all variables are continuous, ‘chi_square’ otherwise), ‘chi_square’, ‘pearsonr’, ‘g_sq’, ‘log_likelihood’, ‘freeman_tuckey’, ‘modified_log_likelihood’, ‘neyman’, ‘cressie_read’, ‘power_divergence’</p></li>
+<li><p>‘ci_test’: ‘auto’ (‘pearsonr’ if all variables are continuous, ‘mixed’ if discrete and continuous variables are combined, ‘chi_square’ otherwise), ‘chi_square’, ‘pearsonr’, ‘mixed’, ‘g_sq’, ‘log_likelihood’, ‘freeman_tuckey’, ‘modified_log_likelihood’, ‘neyman’, ‘cressie_read’, ‘power_divergence’</p></li>
 <li><p>‘alpha’: 0.05</p></li>
 </ul>
+<p>Also used to learn the skeletons ‘mmpc’, ‘hpc’ and ‘pc’.</p>
 </dd>
 <dt class="field-even">type params_pc<span class="colon">:</span></dt>
 <dd class="field-even"><p>dict: {‘ci_test’: ‘auto’, ‘alpha’: 0.05}</p>
@@ -464,6 +688,9 @@ between categorical-categorical and categorical-numeric variable pairs. Numeric-
 can not be tested by HNET and are tested using the Pearson correlation test instead.
 Edges are only added to the DAG if they are part of the skeleton, and their direction is
 determined by the score. Requires: &lt;pip install “hnet&gt;=1.3.2”&gt;</p></li>
+<li><p>‘mmpc’ : Max-Min Parents and Children. Conditional independence tests with the test and alpha in params_pc.</p></li>
+<li><p>‘hpc’  : Hybrid Parents and Children. Finds more of the true edges than ‘mmpc’ in general, with more tests.</p></li>
+<li><p>‘pc’   : First part of the PC algorithm.</p></li>
 </ul>
 </dd>
 <dt class="field-even">type skeleton<span class="colon">:</span></dt>
@@ -479,13 +706,37 @@ that k=1 is always used because combinatoric features are not variables of the D
 <dt class="field-even">type params_hnet<span class="colon">:</span></dt>
 <dd class="field-even"><p>dict: {‘alpha’: 0.05, ‘y_min’: 10, ‘multtest’: ‘holm’}</p>
 </dd>
+<dt class="field-odd">param prior<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Prior beliefs about the edges, which are combined with the score. Only for the methodtypes that search with a score: ‘hc’, ‘tabu’, ‘ex’, ‘mmhc’, ‘h2pc’ and ‘rsmax2’.
+The effect of the prior becomes smaller with more data. The prior is not included in the output structure_scores.</p>
+<ul class="simple">
+<li><p>None       : No preference.</p></li>
+<li><p>‘cs’       : Beliefs for specific edges (Castelo and Siebes). Set the probabilities with prior_beta.</p></li>
+<li><p>‘vsp’      : Every variable is a parent with probability prior_beta (default: one expected parent per variable). Results in fewer edges.</p></li>
+<li><p>‘marginal’ : Two variables are connected with probability prior_beta (default: 0.5). Results in fewer edges.</p></li>
+</ul>
+</dd>
+<dt class="field-even">type prior<span class="colon">:</span></dt>
+<dd class="field-even"><p>str or None, (default : None)</p>
+</dd>
+<dt class="field-odd">param prior_beta<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p>‘cs’ : Dictionary with probabilities, such as {(‘A’,’B’): 0.8, (‘C’,’D’): 0.05}. The probability that remains
+is divided equally over the opposite direction and no edge, unless the opposite direction is also in the dictionary.
+Without a belief, A-&gt;B, B-&gt;A and no edge have probability 1/3 each.</p></li>
+<li><p>‘vsp’, ‘marginal’ : Probability between 0 and 1.</p></li>
+</ul>
+</dd>
+<dt class="field-even">type prior_beta<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict or float, (default : None)</p>
+</dd>
 <dt class="field-odd">returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>‘model’ : pgmpy model
 ‘model_edges’ : Edges
 ‘adjmat’ : Adjacency matrix
 ‘config’ : Configurations
 ‘structure_scores’ : Structure scores (the lower the better)
-‘skeleton’ : Only if skeleton is used. Dict with ‘edges’ (undirected), ‘adjmat’ and ‘logp’ (-log10(P) per variable pair).</p>
+‘skeleton’ : Only if skeleton is used. Dict with ‘edges’ (undirected), ‘adjmat’ and, only for ‘hnet’, ‘logp’ (-log10(P) per variable pair).</p>
 </dd>
 <dt class="field-even">rtype<span class="colon">:</span></dt>
 <dd class="field-even"><p>dict with keys</p>
@@ -534,6 +785,16 @@ that k=1 is always used because combinatoric features are not variables of the D
 </pre></div>
 </div>
 <p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Hybrid structure learning with MMHC</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model_sl</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'mmhc'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># It is likely that Rain leads to Wet_Grass, and unlikely that Cloudy and Wet_Grass are directly connected</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">beta</span> <span class="o">=</span> <span class="p">{(</span><span class="s1">'Rain'</span><span class="p">,</span> <span class="s1">'Wet_Grass'</span><span class="p">):</span> <span class="mf">0.9</span><span class="p">,</span> <span class="p">(</span><span class="s1">'Cloudy'</span><span class="p">,</span> <span class="s1">'Wet_Grass'</span><span class="p">):</span> <span class="mf">0.05</span><span class="p">,</span> <span class="p">(</span><span class="s1">'Wet_Grass'</span><span class="p">,</span> <span class="s1">'Cloudy'</span><span class="p">):</span> <span class="mf">0.05</span><span class="p">}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model_sl</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">prior</span><span class="o">=</span><span class="s1">'cs'</span><span class="p">,</span> <span class="n">prior_beta</span><span class="o">=</span><span class="n">beta</span><span class="p">)</span>
+</pre></div>
+</div>
+<p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Model mixed data sets (both discrete and continuous variables)</span>
 <span class="gp">&gt;&gt;&gt;</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Load DAG</span>
@@ -553,6 +814,9 @@ that k=1 is always used because combinatoric features are not variables of the D
 <ul class="simple">
 <li><p>[1] Scutari, Marco. An Empirical-Bayes Score for Discrete Bayesian Networks. Journal of Machine Learning Research, 2016, pp. 438–48</p></li>
 <li><p>[2] Shimizu et al, DirectLiNGAM: A direct method for learning a linear non-Gaussian structural equation model, <a class="reference external" href="https://arxiv.org/abs/1101.2489v3">https://arxiv.org/abs/1101.2489v3</a></p></li>
+<li><p>[3] Tsamardinos et al, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006</p></li>
+<li><p>[4] Gasse et al, A hybrid algorithm for Bayesian network structure learning with application to multi-label learning, Expert Systems with Applications, 2014</p></li>
+<li><p>[5] Castelo and Siebes, Priors on network structures. Biasing the search for Bayesian networks, International Journal of Approximate Reasoning, 2000</p></li>
 </ul>
 </section>
 </dd></dl>

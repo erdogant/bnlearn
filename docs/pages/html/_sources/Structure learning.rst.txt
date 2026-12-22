@@ -68,14 +68,17 @@ For score-based approaches there are two main components; **1**. The search algo
 
     * Exhaustivesearch
     * Hillclimbsearch
+    * Tabu search
     * Chow-liu
     * Tree-augmented Naive Bayes (TAN)
     * NaiveBayes
 
+The *hybrid* methods ``mmhc``, ``h2pc`` and ``rsmax2`` combine both approaches.
+
 Each approach can be scored using the following scoretypes:
 
-    * Discrete: ``bic``, ``k2``, ``bdeu``, ``bds``, ``aic``
-    * Continuous (Gaussian): ``loglik-g``, ``aic-g``, ``bic-g``
+    * Discrete: ``bic``, ``k2``, ``bdeu``, ``bds``, ``aic``, ``ebic``, ``bdj``, ``fnml``, ``qnml``
+    * Continuous (Gaussian): ``loglik-g``, ``aic-g``, ``bic-g``, ``ebic-g``
     * Hybrid / Conditional Gaussian: ``loglik-cg``, ``aic-cg``, ``bic-cg``
     * ``auto`` — detect data type and select ``bic`` / ``bic-g`` / ``bic-cg``
 
@@ -553,6 +556,106 @@ Lets determine the best possible structure for the *water* dataset.
 
 
 
+PC on mixed data
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+If the data has both discrete and continuous columns, PC uses the ``mixed`` test. No discretizing is required.
+
+.. code-block:: python
+
+    model = bn.structure_learning.fit(df, methodtype='pc', params_pc={'alpha': 0.01})
+
+The test compares a regression model with and without the tested variable, and depends on the types of the variables:
+
+* X, Y and Z are all discrete: ``chi_square``. All continuous: ``pearsonr``.
+* X or Y is continuous: linear regression (F-test).
+* X and Y are discrete, and Z has a continuous variable: multinomial logistic regression (likelihood-ratio test).
+
+Effects are assumed to be linear and additive. A relation in which only the variance differs between groups is not detected.
+The method is based on `Tsagris et al. (2018) <https://doi.org/10.1007/s41060-018-0097-y>`_.
+
+
+
+Tabu search
+=========================================
+
+Hill climbing stops at the first network that can not be improved by adding, removing or reversing a single edge. A better network can exist a few steps further. Tabu search starts with the result of hill climbing and continues: it takes the best step, even if the score decreases, and does not return to the networks that were recently visited. The best network of the entire search is returned, and its score is therefore never lower than that of hill climbing.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    df = bn.fetch('sprinkler', as_dataframe=True)
+
+    model = bn.structure_learning.fit(df, methodtype='tabu')
+
+    # Search longer
+    model = bn.structure_learning.fit(df, methodtype='tabu', tabu_length=200)
+
+``tabu_length`` is the number of recent networks that can not be visited again. The search stops after the same number of steps without a better network. All parameters of hill climbing can be used, such as ``scoretype``, ``black_list``, ``fixed_edges``, ``max_indegree``, ``prior`` and ``skeleton``.
+
+In our simulations with 10 to 37 discrete variables, tabu search returned fewer wrong edges than hill climbing in most data sets, and took about twice as long. A higher score is not a guarantee for a better network, in particular for small data sets.
+
+**References**
+
+    1. Glover, Tabu Search - Part I, ORSA Journal on Computing, 1989
+
+
+
+Hybrid: MMHC, H2PC and RSMAX2
+=========================================
+
+Hybrid methods combine both approaches. First, conditional independence tests determine which variables *can* be connected (the skeleton). Next, hill climbing selects the edges and directions within the skeleton, using a score. The search space is smaller, and the result has in general fewer false edges than hill climbing alone. This is most useful for data sets with many variables.
+
+* ``mmhc``: Max-Min Hill Climbing. The skeleton is learned with Max-Min Parents and Children (``mmpc``).
+* ``h2pc``: the skeleton is learned with Hybrid Parents and Children (``hpc``). It is designed to miss fewer edges than ``mmhc``, but requires more tests and can be much slower.
+* ``rsmax2``: choose the skeleton with ``skeleton='pc'`` (default), ``'mmpc'``, ``'hpc'`` or ``'hnet'``.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    df = bn.fetch('sprinkler', as_dataframe=True)
+
+    model = bn.structure_learning.fit(df, methodtype='mmhc')
+    model = bn.structure_learning.fit(df, methodtype='h2pc', scoretype='bdeu', params_pc={'alpha': 0.01})
+    model = bn.structure_learning.fit(df, methodtype='rsmax2', skeleton='pc')
+
+    # The undirected skeleton
+    print(model['skeleton']['edges'])
+
+These methods work for discrete, continuous and mixed data. The test and significance level are set with ``params_pc``. The parameters of hill climbing, such as ``black_list``, ``fixed_edges`` and ``max_indegree``, can be used as well. For a skeleton based on marginal associations, see :doc:`hnet_skeleton`.
+
+**References**
+
+    1. Tsamardinos, Brown and Aliferis, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006
+    2. Gasse, Aussem and Elghazel, A hybrid algorithm for Bayesian network structure learning with application to multi-label learning, Expert Systems with Applications, 2014
+
+
+
+More scores for discrete data
+=========================================
+
+* ``qnml`` and ``fnml``: normalized maximum likelihood scores. These have no hyperparameters to tune, in contrast to ``bdeu`` where the equivalent sample size can change the network. ``qnml`` gives the same score to networks that can not be distinguished (score equivalent), ``fnml`` does not.
+* ``ebic``: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where ``bic`` returns too many edges. The variant for continuous data is ``ebic-g``.
+* ``bdj``: Bayesian Dirichlet score with the Jeffreys prior (pseudo count of 1/2). It is not score equivalent.
+
+.. code-block:: python
+
+    model = bn.structure_learning.fit(df, methodtype='hc', scoretype='qnml')
+
+    # Compare scores of a network. The gamma of ebic is 0.5 by default, and 0 is the same as bic.
+    bn.structure_scores(model, df, scoring_method=['bic', 'qnml', 'ebic'])
+
+Scores that are not score equivalent (``k2``, ``bds``, ``fnml``, ``bdj``) can lead hill climbing into a local optimum with additional edges.
+
+**References**
+
+    1. Silander et al, Factorized Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, PGM, 2008
+    2. Silander et al, Quotient Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, AISTATS, 2018
+    3. Chen and Chen, Extended Bayesian information criteria for model selection with large model spaces, Biometrika, 2008
+    4. Suzuki, A theoretical analysis of the BDeu scores in Bayesian network structure learning, Behaviormetrika, 2017
+
+
+
 Continuous and hybrid structure scores
 =========================================
 
@@ -562,6 +665,7 @@ When variables are continuous, use the Gaussian scores with score-based search
 * ``loglik-g`` — multivariate Gaussian log-likelihood
 * ``aic-g`` — AIC for linear-Gaussian networks
 * ``bic-g`` — BIC for linear-Gaussian networks (recommended default for continuous data)
+* ``ebic-g`` — extended BIC for linear-Gaussian networks with many variables
 
 When the data mix discrete and continuous columns, use the Conditional Gaussian scores:
 
@@ -569,7 +673,7 @@ When the data mix discrete and continuous columns, use the Conditional Gaussian 
 
 Setting ``scoretype='auto'`` runs a simple type detector and picks ``bic``, ``bic-g``,
 or ``bic-cg``. For the constraint-based PC algorithm, the default CI test switches
-from ``chi_square`` to ``pearsonr`` on continuous data when left at the default.
+from ``chi_square`` to ``pearsonr`` on continuous data, and to ``mixed`` on mixed data, when left at the default.
 
 .. code-block:: python
 

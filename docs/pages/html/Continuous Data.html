@@ -72,8 +72,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
@@ -168,6 +174,8 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.structure_learning.html">bnlearn.structure_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -543,13 +551,19 @@ failure flag). A discrete node with continuous parents is modelled with a softma
 so discrete targets can be conditioned on continuous evidence as well.</p>
 <section id="structure-scores-for-hybrid-data">
 <h2>Structure scores for hybrid data<a class="headerlink" href="#structure-scores-for-hybrid-data" title="Link to this heading"></a></h2>
-<p>Score-based structure learning supports Conditional Gaussian scores (via pgmpy):</p>
+<p>Score-based structure learning supports Conditional Gaussian scores. The scores do not depend on the unit of the variables, and scaling the data is not required:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">loglik-cg</span></code> — Conditional Gaussian log-likelihood (no complexity penalty).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">aic-cg</span></code> — AIC for Conditional Gaussian networks.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bic-cg</span></code> — BIC for Conditional Gaussian networks (preferred default for mixed data).</p></li>
 </ul>
 <p>You can also set <code class="docutils literal notranslate"><span class="pre">scoretype='auto'</span></code>. bnlearn then detects discrete / continuous / mixed columns and selects <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>, or <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code> accordingly.</p>
+<p>Text, categorical and boolean columns are discrete, and columns with decimals (float) are continuous. An integer column is discrete if the number of distinct values is at most 10, or at most 5% of the number of rows. This means that a variable such as age in years can be handled as discrete in a large data set. Convert the column if this is not intended:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="p">[</span><span class="s1">'age'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'age'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>          <span class="c1"># continuous</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'region'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'region'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>      <span class="c1"># discrete</span>
+</pre></div>
+</div>
+<p>A complete example:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>

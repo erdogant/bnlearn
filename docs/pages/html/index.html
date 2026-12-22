@@ -70,8 +70,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
@@ -149,6 +155,8 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.structure_learning.html">bnlearn.structure_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -306,7 +314,13 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#chow-liu">Chow-liu</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
-<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="Structure%20learning.html#pc-on-mixed-data">PC on mixed data</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="hnet_skeleton.html#how-the-skeleton-is-created">How the skeleton is created</a></li>
@@ -318,6 +332,23 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l2"><a class="reference internal" href="hnet_skeleton.html#when-to-use-it">When to use it</a></li>
 <li class="toctree-l2"><a class="reference internal" href="hnet_skeleton.html#limitations">Limitations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="hnet_skeleton.html#hnet-skeleton-references">HNET skeleton references</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="Edge%20strength.html#bootstrap-edge-strength">Bootstrap edge strength</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Edge%20strength.html#averaged-network">Averaged network</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Edge%20strength.html#strength-given-the-other-parents">Strength given the other parents</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="Prior%20beliefs.html#beliefs-for-specific-edges">Beliefs for specific edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Prior%20beliefs.html#fewer-or-more-edges">Fewer or more edges</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="Cross%20validation.html#compare-methods">Compare methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Cross%20validation.html#compare-networks">Compare networks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Cross%20validation.html#loss-functions">Loss functions</a></li>
 </ul>
 </li>
 </ul>
@@ -497,6 +528,8 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 </div>

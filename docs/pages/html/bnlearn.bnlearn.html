@@ -21,7 +21,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Notebook" href="notebook.html" />
-    <link rel="prev" title="bnlearn.inference" href="bnlearn.inference.html" /> 
+    <link rel="prev" title="bnlearn.crossval" href="bnlearn.crossval.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -71,8 +71,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
@@ -150,6 +156,8 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.structure_learning.html">bnlearn.structure_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -862,8 +870,8 @@ can be found here: <code class="xref py py-func docutils literal notranslate"><s
 <li><p><strong>scoring_method</strong> (<em>str</em><em> or </em><em>list</em><em> of </em><em>str</em><em> (</em><em>default: 'auto'</em><em>)</em>) – <dl class="simple">
 <dt>Only the requested scores are computed. An unknown name raises a ValueError.</dt><dd><ul>
 <li><p>’auto’ : all scores of the model type (discrete, Gaussian or Conditional Gaussian)</p></li>
-<li><p>’k2’, ‘bic’, ‘bdeu’, ‘bds’, ‘aic’ (discrete)</p></li>
-<li><p>’loglik-g’, ‘aic-g’, ‘bic-g’ (continuous)</p></li>
+<li><p>’k2’, ‘bic’, ‘bdeu’, ‘bds’, ‘aic’, ‘ebic’, ‘bdj’, ‘fnml’, ‘qnml’ (discrete)</p></li>
+<li><p>’loglik-g’, ‘aic-g’, ‘bic-g’, ‘ebic-g’ (continuous)</p></li>
 <li><p>’loglik-cg’, ‘aic-cg’, ‘bic-cg’ (mixed)</p></li>
 </ul>
 </dd>
@@ -990,7 +998,7 @@ bn.topological_sort(DAG)</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="bnlearn.inference.html" class="btn btn-neutral float-left" title="bnlearn.inference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="bnlearn.crossval.html" class="btn btn-neutral float-left" title="bnlearn.crossval" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="notebook.html" class="btn btn-neutral float-right" title="Notebook" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

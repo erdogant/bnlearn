@@ -14,6 +14,11 @@ All notable changes to this project will be documented in this file.
 - Prior beliefs on edges in structure learning with `prior` (`'cs'`, `'vsp'`, `'marginal'`) and `prior_beta` (#106).
 - Hybrid structure learning with `methodtype='mmhc'`, `'h2pc'` and `'rsmax2'`, and `skeleton='mmpc'`, `'hpc'` and `'pc'`.
 - Tabu search with `methodtype='tabu'`: hill climbing that continues after a local optimum.
+- Documentation page for mixed data.
+- `shd`: structural Hamming distance between two networks.
+- `cpdag`: equivalence class of a network, with the edges for which the direction can be learned from data.
+- `export_model`: write a discrete network to a BIF or NET file.
+- `check_parameters`: find the parameters that the data can not support. `parameter_learning.fit` gives a warning for these.
 
 ### Changed
 - PC (`methodtype='pc'`) uses the `mixed` test by default when discrete and continuous variables are combined. It used chi-square before.
@@ -24,6 +29,7 @@ All notable changes to this project will be documented in this file.
 - The Conditional Gaussian scores (`bic-cg`, `aic-cg`, `loglik-cg`) were wrong for continuous variables with large values or outliers. They do not depend on the unit of the variables anymore.
 - The Conditional Gaussian scores handle categories that are stored as integers or booleans as discrete, in the same way as parameter learning. They were handled as continuous before.
 - The Conditional Gaussian scores do not favor parents that split the data into small groups in which a continuous variable is constant.
+- The Conditional Gaussian scores score a discrete variable with continuous parents with a logistic regression, as in parameter learning. Before, continuous variables with two or more peaks resulted in many false edges, in particular with `hc` and `tabu`.
 - `CITests.pearsonr` includes an intercept and the correct degrees of freedom when conditioning on other variables.
 - `structure_scores` returns only the scores requested with `scoring_method`. It always returned the four discrete scores before.
 - `parameter_learning.fit` stores the Gaussian structure scores for continuous data. It stored the discrete scores before.
