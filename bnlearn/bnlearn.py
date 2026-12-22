@@ -1134,9 +1134,12 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     df: pd.DataFrame instance
         The dataset against which to score the model.
 
-    scoring_method: str ( k2 | bdeu | bds | bic )
-        The following four scoring methods are supported currently: 1) K2Score
-        2) BDeuScore 3) BDsScore 4) BicScore
+    scoring_method: str or list of str (default: 'auto')
+        Only the requested scores are computed. An unknown name raises a ValueError.
+            * 'auto' : all scores of the model type (discrete, Gaussian or Conditional Gaussian)
+            * 'k2', 'bic', 'bdeu', 'bds', 'aic' (discrete)
+            * 'loglik-g', 'aic-g', 'bic-g' (continuous)
+            * 'loglik-cg', 'aic-cg', 'bic-cg' (mixed)
 
     kwargs: kwargs
         Any additional parameters parameters that needs to be passed to the
@@ -1144,8 +1147,8 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
 
     Returns
     -------
-    Model score: float
-        A score value for the model.
+    scores: dict
+        The score of the model per scoring method.
 
     Examples
     --------
@@ -1192,8 +1195,11 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
         scoring_method = g_scores
     elif scoring_method=='auto' and (method in ('cg', 'conditional-gaussian') or (selected_score in cg_scores)):
         scoring_method = cg_scores
-    else:
-        scoring_method=d_scores
+    elif scoring_method is None or scoring_method=='auto':
+        scoring_method = d_scores
+    unknown = [s for s in scoring_method if s not in d_scores + ['aic'] + g_scores + cg_scores]
+    if unknown:
+        raise ValueError('[bnlearn] >Unknown scoring_method: %s. Choose from: %s' % (unknown, ['auto', 'aic'] + d_scores + g_scores + cg_scores))
 
     logger.info('Compute structure scores [%s] for model comparison (higher is better).' % (', '.join(scoring_method)))
     # Return if method not supported

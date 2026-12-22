@@ -17,7 +17,7 @@
 >     root_node=None,           # required for cl / chow-liu
 >     class_node=None,          # required for tan
 >     fixed_edges=None,
->     params_pc={'ci_test': 'chi_square', 'alpha': 0.05},
+>     params_pc={'ci_test': 'auto', 'alpha': 0.05},
 >     params_lingam={...},
 > )
 > ```
@@ -516,10 +516,12 @@ Default:
 
 ```python
 params_pc = {
-    'ci_test': 'chi_square',
+    'ci_test': 'auto',
     'alpha': 0.05
 }
 ```
+
+`auto` uses `pearsonr` if all variables are continuous and `chi_square` otherwise.
 
 Supported tests include:
 

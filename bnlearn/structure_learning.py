@@ -146,7 +146,7 @@ def fit(df,
         fixed_edges=None,
         return_all_dags=False,
         params_lingam = {'random_state': None, 'prior_knowledge': None, 'apply_prior_knowledge_softly': False, 'measure': 'pwling'},
-        params_pc = {'ci_test': 'chi_square', 'alpha': 0.05},
+        params_pc = {'ci_test': 'auto', 'alpha': 0.05},
         skeleton=None,
         params_hnet = {'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'},
         n_jobs=-1,
@@ -243,8 +243,8 @@ def fit(df,
         measure : String: (default='pwling')
             For fast execution with GPU, 'pwling_fast' can be used (culingam is required).
             'pwling', 'kernel', 'pwling_fast'
-    params_pc : dict: {'ci_test': 'chi_square', 'alpha': 0.05}
-        * 'ci_test': 'chi_square', 'pearsonr', 'g_sq', 'log_likelihood', 'freeman_tuckey', 'modified_log_likelihood', 'neyman', 'cressie_read', 'power_divergence'
+    params_pc : dict: {'ci_test': 'auto', 'alpha': 0.05}
+        * 'ci_test': 'auto' ('pearsonr' if all variables are continuous, 'chi_square' otherwise), 'chi_square', 'pearsonr', 'g_sq', 'log_likelihood', 'freeman_tuckey', 'modified_log_likelihood', 'neyman', 'cressie_read', 'power_divergence'
         * 'alpha': 0.05
 
     skeleton : str or None, (default : None)
@@ -342,7 +342,7 @@ def fit(df,
     defaults_lingam = {'random_state': None, 'prior_knowledge': None, 'apply_prior_knowledge_softly': False, 'measure': 'pwling'}
     params_lingam = {**defaults_lingam, **params_lingam}
     # Default PC
-    defaults_pc = {'ci_test': 'chi_square', 'alpha': 0.05}
+    defaults_pc = {'ci_test': 'auto', 'alpha': 0.05}
     params_pc = {**defaults_pc, **params_pc}
     # Default HNET
     defaults_hnet = {'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'}
@@ -409,7 +409,8 @@ def fit(df,
         Identify independencies in the data set using hypothesis tests
         Construct DAG (pattern) according to identified independencies (Conditional) Independence Tests
         Independencies in the data can be identified using chi_square conditional independence tests."""
-        out = _constraintsearch(df, n_jobs=config['n_jobs'], significance_level=params_pc['alpha'], ci_test=params_pc['ci_test'])
+        ci_test = bn.utils.default_ci_test(bn.utils.infer_data_type(df)['dtype'], params_pc['ci_test'])
+        out = _constraintsearch(df, n_jobs=config['n_jobs'], significance_level=params_pc['alpha'], ci_test=ci_test)
 
     # TreeSearch-based Structure Learning
     if config['method']=='chow-liu' or config['method']=='tan':
