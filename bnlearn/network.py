@@ -20,6 +20,7 @@ import community
 import networkx as nx
 from sklearn.preprocessing import MinMaxScaler
 from ismember import ismember
+from pgmpy.base import DAG
 import bnlearn as bn
 
 # %% Make graph from adjacency matrix
@@ -262,6 +263,121 @@ def _edge_status(adjmat_diff):
     return status
 
 
+# %% Equivalence class and distance between networks
+def _structure(model):
+    """Boolean adjacency matrix of a model (dict) or adjacency matrix."""
+    adjmat = model.get('adjmat') if isinstance(model, dict) else model
+    if not isinstance(adjmat, pd.DataFrame) or set(adjmat.index) != set(adjmat.columns):
+        raise ValueError('[bnlearn] >Input must be a model with the key "adjmat", or an adjacency matrix with the same rows and columns.')
+    return adjmat.loc[adjmat.columns].astype(float) != 0
+
+
+def cpdag(model):
+    """Equivalence class of a network: which directions can be learned from observational data?
+
+    Description
+    -----------
+    Different networks can describe exactly the same (in)dependencies. A->B->C, A<-B<-C and A<-B->C are an example. Such
+    networks are equivalent, and observational data can not tell which one is correct. All networks in the equivalence class
+    have the same connections, and the edges that point in the same direction in every one of them are directed in the
+    CPDAG (completed partially directed acyclic graph). The other edges are undirected.
+
+    Parameters
+    ----------
+    model : dict or pd.DataFrame
+        Model with the key 'adjmat', or an adjacency matrix. The network must be a DAG.
+
+    Returns
+    -------
+    dict with keys:
+        'adjmat' : Adjacency matrix. An undirected edge is True in both directions.
+        'directed_edges' : List of edges (source, target) with a direction that is the same in all equivalent networks.
+        'undirected_edges' : List of edges with a direction that can not be determined.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> model = bn.fetch('sprinkler')
+    >>> out = bn.cpdag(model)
+    >>> out['directed_edges']
+    [('Sprinkler', 'Wet_Grass'), ('Rain', 'Wet_Grass')]
+    >>> out['undirected_edges']
+    [('Cloudy', 'Sprinkler'), ('Cloudy', 'Rain')]
+
+    References
+    ----------
+    * Chickering, Learning Equivalence Classes of Bayesian-Network Structures, Journal of Machine Learning Research, 2002
+
+    """
+    adjmat = _structure(model)
+    edges = [(i, j) for i in adjmat.index for j in adjmat.columns if adjmat.loc[i, j]]
+    dag = DAG()
+    dag.add_nodes_from(adjmat.columns)
+    dag.add_edges_from(edges)
+    if not nx.is_directed_acyclic_graph(dag):
+        raise ValueError('[bnlearn] >The network must be a DAG: it contains a cycle or undirected edges.')
+
+    directed = dag.to_pdag().directed_edges
+    undirected = [edge for edge in edges if edge not in directed]
+    for i, j in undirected: adjmat.loc[j, i] = True
+    return {'adjmat': adjmat, 'directed_edges': [edge for edge in edges if edge in directed], 'undirected_edges': undirected}
+
+
+def shd(model1, model2, cpdag=True):
+    """Structural Hamming distance: the number of connections that differ between two networks.
+
+    Description
+    -----------
+    Each pair of variables counts for one if the edge between them is missing in one of the networks, or has another direction.
+    The distance is 0 for the same network, and does not depend on the order of the two models.
+
+    Parameters
+    ----------
+    model1, model2 : dict or pd.DataFrame
+        Models with the key 'adjmat', or adjacency matrices. Both must have the same variables.
+    cpdag : bool, (default: True)
+        True: Compare the equivalence classes, see bn.cpdag(). A different direction only counts if observational data
+        can tell the difference.
+        False: Compare the edges as they are, and count every different direction. Use this for methods that
+        determine all directions, such as LiNGAM.
+
+    Returns
+    -------
+    int
+        Number of differences.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> true_model = bn.make_DAG([('A', 'B'), ('B', 'C')])
+    >>> model = bn.make_DAG([('B', 'A'), ('B', 'C')])
+    >>>
+    >>> bn.shd(true_model, model)
+    0
+    >>> bn.shd(true_model, model, cpdag=False)
+    1
+
+    References
+    ----------
+    * Tsamardinos et al, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006
+
+    """
+    adjmat1, adjmat2 = _structure(model1), _structure(model2)
+    different = sorted(map(str, set(adjmat1.columns) ^ set(adjmat2.columns)))
+    if different:
+        raise ValueError('[bnlearn] >Both networks must have the same variables. Only in one of them: %s' % (different))
+    if cpdag:
+        adjmat1, adjmat2 = _to_cpdag(adjmat1), _to_cpdag(adjmat2)
+    changed = (adjmat1 != adjmat2.loc[adjmat1.index, adjmat1.columns]).to_numpy()
+    return int(np.triu(changed | changed.T).sum())
+
+
+def _to_cpdag(adjmat):
+    """An adjacency matrix with undirected edges, such as the output of cpdag(), is used as it is."""
+    return adjmat if (adjmat & adjmat.T).any(axis=None) else cpdag(adjmat)['adjmat']
+
+
+# %% Compare networks
 def compare(model1, model2, pos=None, showfig=True, width=None, height=None, layout='graphviz_layout_custom',
             scale=1, title='Network comparison', node_color=None, node_size=None, side_by_side=False, params_static=None,
             output='static', params_interactive=None, params_mermaid=None, title1='DAG by model 1', title2='DAG by model 2',

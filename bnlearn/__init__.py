@@ -124,6 +124,9 @@ from bnlearn.learn_discrete_bayes_net import discretize_all
 from bnlearn.sampling import sampling
 from bnlearn.strength import boot_strength, averaged_network, arc_strength
 from bnlearn.crossval import bn_cv
+from bnlearn.network import cpdag, shd
+from bnlearn.export import export_model
+from bnlearn.parameter_learning import check_parameters
 
 
 from packaging import version

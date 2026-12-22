@@ -31,7 +31,7 @@ from pgmpy.estimators import PC as ConstraintBasedEstimator
 
 import lingam
 import bnlearn as bn
-from bnlearn.CITests import mixed
+from bnlearn.CITests import mixed, _logistic_loglik
 from bnlearn.skeleton import learn_skeleton
 
 # Hybrid methods and the skeleton that they use
@@ -236,7 +236,12 @@ class _CondGaussLikelihood:
     that small by large values (such as weight in grams) or by outliers, and the score is then wrong. The same
     log-likelihood is computed here with the log of the density, on standardized variables.
 
-    The log-likelihood of a node given its parents is the joint log-likelihood of the node and its parents, minus that of the parents.
+    The log-likelihood of a continuous node given its parents is the joint log-likelihood of the node and its parents, minus that of the parents.
+
+    A discrete node with continuous parents is scored with a logistic regression for each configuration of its discrete
+    parents, the same model as in parameter learning. pgmpy also uses the joint log-likelihood here. This compares the
+    parents with one Gaussian distribution, and when a parent has two peaks, every related discrete node gets a better
+    score than a probability can have. That resulted in many false edges.
     """
 
     def __init__(self, data, **kwargs):
@@ -279,7 +284,22 @@ class _CondGaussLikelihood:
         return -0.5 * (n * (k * np.log(2 * np.pi) + np.log(variance).sum()) + (n - 1) * (np.sum(np.maximum(eigenvalues, 0) / variance) - constant.sum()))
 
     def _log_likelihood(self, variable, parents):
-        return self._joint([variable, *parents]) - self._joint(parents)
+        continuous = [p for p in parents if p in self._standardized.columns]
+        if variable in self._standardized.columns or not continuous:
+            return self._joint([variable, *parents]) - self._joint(parents)
+        discrete = [p for p in parents if p not in continuous]
+        X = np.column_stack([np.ones(len(self.data)), self._standardized[continuous].to_numpy()])
+        y = self.data[variable].to_numpy()
+        groups = self.data.groupby(discrete, observed=True).indices.values() if discrete else [np.arange(len(X))]
+        # The log-likelihood is zero in a group with one state
+        return float(sum(_logistic_loglik(X[idx], y[idx]) for idx in groups if len(pd.unique(y[idx])) > 1))
+
+    def _get_num_parameters(self, variable, parents):
+        n_continuous = sum(p in self._standardized.columns for p in parents)
+        if variable in self._standardized.columns or n_continuous == 0:
+            return super()._get_num_parameters(variable, parents)
+        # Intercept and coefficients of the logistic regressions
+        return self._cat_parents_product(parents) * (self.data[variable].nunique() - 1) * (n_continuous + 1)
 
 
 class LogLikelihoodCG(_CondGaussLikelihood, LogLikelihoodCondGauss):

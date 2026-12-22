@@ -31,6 +31,7 @@ import bnlearn
 from bnlearn.utils import infer_data_type, edges_and_nodes_from_adjmat, verbose_scope
 from bnlearn.hybrid import fit_softmax_node
 import copy
+import math
 import numpy as np
 import pandas as pd
 import warnings
@@ -300,6 +301,9 @@ def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight
     else:
         raise ValueError("[bnlearn] >methodtype [%s] is unknown. Use one of %s." % (config['method'], list(_METHODS)))
 
+    if config['method'] != 'DBN':
+        _warn_parameters(adjmat, df, _discrete_nodes(config['method'], config['discrete_cols'], df))
+
     # Optionally update adjacency with learned continuous coefficients
     adjmat_out = adjmat
     if config.get('update_adjmat_with_params', False):
@@ -342,6 +346,114 @@ def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight
         out['structure_scores'] = None
         logger.debug('structure_scores not available for this model type.')
     return out
+
+
+# %% Parameters that the data can not support
+def check_parameters(model, df):
+    """Check whether the data contains enough information for the parameters of each node.
+
+    Description
+    -----------
+    Parameter learning always returns a complete model, also if there is no data for a part of it. A probability table
+    then contains equal probabilities or only the prior, and a regression has coefficients that are one of many
+    possible solutions. This function finds these nodes, with the structure of the model and the data.
+
+    The parameters of each node are learned for every combination of the states of its discrete parents (configuration).
+    Rows with a missing value in the node or its parents are not used.
+
+    Parameters
+    ----------
+    model : dict
+        Output of bn.structure_learning.fit(), bn.make_DAG() or bn.parameter_learning.fit().
+    df : pd.DataFrame
+        Data to learn the parameters.
+
+    Returns
+    -------
+    pd.DataFrame with one row per node:
+        'node' : Name of the node.
+        'configurations' : Number of combinations of the states of the discrete parents. 1 without discrete parents.
+        'min_rows' : Number of rows for the configuration with the fewest rows.
+        'unobserved' : Number of configurations without any rows.
+        'not_unique' : Number of configurations with rows, but not enough (different) rows to determine the
+            coefficients of the continuous parents. This also happens if a parent is a linear combination of others.
+        'singular' : Number of configurations with rows in which the node does not vary: a probability of 0 or 1, or
+            a residual standard deviation of 0. This can be correct for a node that is determined by its parents.
+        'identifiable' : True if all parameters can be determined: unobserved and not_unique are both 0.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> df = bn.fetch('asia', as_dataframe=True, n=100)
+    >>> model = bn.make_DAG([('smoke', 'lung'), ('asia', 'dysp'), ('lung', 'dysp'), ('bronc', 'dysp')])
+    >>> out = bn.check_parameters(model, df)
+    >>> print(out[~out['identifiable']])
+
+    """
+    config = model.get('config') or {}
+    if config.get('method') == 'DBN':
+        raise ValueError('[bnlearn] >check_parameters does not support Dynamic Bayesian Networks.')
+    adjmat = model['adjmat']
+    missing = [node for node in adjmat.columns if node not in df.columns]
+    if missing:
+        raise ValueError('[bnlearn] >Variables of the model are missing in the dataframe: %s' % (missing))
+    df = df[list(adjmat.columns)]
+    return _check_parameters(adjmat, df, _discrete_nodes(config.get('method'), infer_data_type(df)['discrete'], df))
+
+
+def _discrete_nodes(method, discrete_cols, df):
+    """Nodes with a probability table. The discrete methods make a table for every node, whatever the data type."""
+    if method in ('ml', 'maximumlikelihood', 'bayes'): return list(df.columns)
+    if method in ('linear-gaussian', 'lg'): return []
+    return discrete_cols
+
+
+def _check_parameters(adjmat, df, discrete_cols):
+    edges, nodes = edges_and_nodes_from_adjmat(adjmat)
+    out = []
+    for node in nodes:
+        parents = [i for i, j in edges if j == node]
+        disc_parents = [p for p in parents if p in discrete_cols]
+        cont_parents = [p for p in parents if p not in discrete_cols]
+        # Python integers do not overflow
+        n_config = math.prod(int(df[p].nunique()) for p in disc_parents)
+        data = df[[node] + parents].dropna()
+        groups = [group for _, group in data.groupby(disc_parents, observed=True)] if disc_parents else [data] * (len(data) > 0)
+
+        not_unique, singular = 0, 0
+        for group in groups:
+            X = _scaled(group[cont_parents])
+            not_unique += len(cont_parents) > 0 and np.linalg.matrix_rank(X) < len(cont_parents)
+            if node in discrete_cols:
+                singular += group[node].nunique() == 1
+            else:
+                y = _scaled(group[[node]])
+                singular += np.linalg.norm(y - X @ np.linalg.lstsq(X, y, rcond=None)[0]) <= 1e-8 * np.sqrt(len(y))
+        unobserved = n_config - len(groups)
+        out.append({'node': node, 'configurations': n_config, 'min_rows': 0 if unobserved > 0 else min(map(len, groups)),
+                    'unobserved': unobserved, 'not_unique': int(not_unique), 'singular': int(singular),
+                    'identifiable': unobserved == 0 and not_unique == 0})
+    return pd.DataFrame(out)
+
+
+def _scaled(df):
+    """Center and scale the columns. A constant column becomes zero."""
+    X = df.to_numpy(dtype=float)
+    center, sd = X.mean(axis=0), X.std(axis=0)
+    constant = sd <= 1e-12 * np.abs(center)
+    return np.where(constant, 0.0, (X - center) / np.where(constant, 1.0, sd))
+
+
+def _warn_parameters(adjmat, df, discrete_cols):
+    """Warn if parameters are learned that the data can not support."""
+    if not logger.isEnabledFor(logging.WARNING): return
+    out = _check_parameters(adjmat, df, discrete_cols)
+    out = out[~out['identifiable']]
+    if len(out) == 0: return
+    problems = ['%s (%d of %d)' % (row.node, row.unobserved + row.not_unique, row.configurations) for row in out.itertuples()]
+    more = ', and %d more' % (len(problems) - 5) if len(problems) > 5 else ''
+    logger.warning('The data does not contain enough information for all parameters of %d of %d nodes. Number of parent configurations without '
+                   'enough data: %s%s. See bn.check_parameters(model, df).' % (len(out), len(adjmat.columns), ', '.join(problems[:5]), more))
 
 
 # %% Linear-Gaussian parameter learning (pure continuous)

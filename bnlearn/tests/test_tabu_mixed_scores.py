@@ -34,9 +34,10 @@ def _undirected(edges):
 # %% Conditional Gaussian scores
 @pytest.mark.parametrize('name, reference', [('loglik-cg', LogLikelihoodCondGauss), ('aic-cg', AICCondGauss), ('bic-cg', BICCondGauss)])
 def test_cg_equals_pgmpy_on_small_values(mixed_data, name, reference):
-    """pgmpy is correct as long as the densities are not very small."""
+    """pgmpy is correct as long as the densities are not very small, except for discrete variables with continuous parents."""
     ours, pgmpy = SetScoringType(mixed_data, name)[0], reference(mixed_data)
     for variable, parents in FAMILIES:
+        if variable == 'label' and {'x', 'y'} & set(parents): continue
         assert np.isclose(ours.local_score(variable, parents), pgmpy.local_score(variable, parents))
 
 
@@ -76,9 +77,10 @@ def test_cg_true_network_with_large_values(mixed_data):
     # structure_scores uses the same score
     scorer = SetScoringType(scaled, 'bic-cg')[0]
     assert np.isclose(model['structure_scores']['bic-cg'], scorer.score(model['model']))
-    # Small values: the same as pgmpy
-    scores = bn.structure_scores(model, mixed_data)
-    assert np.isclose(scores['bic-cg'], StructureScore(scoring_method='bic-cg').evaluate(mixed_data, model['model']), rtol=1e-3)
+    # Small values: the same as pgmpy for a network without edges from continuous to discrete variables
+    dag = bn.make_DAG([('group', 'x'), ('x', 'y'), ('z', 'y'), ('label', 'w')])
+    scores = bn.structure_scores(dag, mixed_data, scoring_method='bic-cg')
+    assert np.isclose(scores['bic-cg'], StructureScore(scoring_method='bic-cg').evaluate(mixed_data, dag['model']), rtol=1e-3)
 
 
 def test_cg_difficult_data():
@@ -132,6 +134,58 @@ def test_cg_constant_groups():
     df['off'] = rng.integers(0, 2, n)
     df['x'] = np.where(df['off'] == 1, 0.0, rng.normal(loc=1, size=n))
     assert ('off', 'x') in {tuple(sorted(e)) for e in bn.structure_learning.fit(df, methodtype='tabu')['model_edges']}
+
+
+def _machine(seed, n=2000):
+    """cooling -> temperature <- load, temperature -> failure -> alarm and downtime. The downtime has two peaks."""
+    rng = np.random.default_rng(seed)
+    cooling = rng.choice(['on', 'off'], size=n, p=[0.7, 0.3])
+    load = rng.normal(50, 10, size=n)
+    temperature = 30 + np.where(cooling == 'on', 0.4, 1.0) * load + rng.normal(scale=4, size=n)
+    failure = np.where(rng.random(n) < 1 / (1 + np.exp(-(temperature - 70) / 4)), 'yes', 'no')
+    alarm = np.where(rng.random(n) < np.where(failure == 'yes', 0.9, 0.05), 1, 0)
+    downtime = np.where(failure == 'yes', rng.normal(8, 2, size=n), rng.normal(1, 0.3, size=n))
+    return pd.DataFrame({'cooling': cooling, 'load': load, 'temperature': temperature, 'failure': failure, 'alarm': alarm, 'downtime': downtime})
+
+
+def test_cg_discrete_child_is_a_probability():
+    """The log-likelihood of a discrete variable can not be above zero, and more parents do not decrease it."""
+    df = _machine(0)
+    score = SetScoringType(df, 'loglik-cg')[0]
+    for variable in ['cooling', 'failure', 'alarm']:
+        others = [c for c in df.columns if c != variable]
+        for k in range(4):
+            for parents in itertools.combinations(others, k):
+                value = score.local_score(variable, list(parents))
+                assert value <= 0
+                for parent in parents:
+                    # Up to the convergence of the regression, if the states are almost separated
+                    assert value >= score.local_score(variable, [p for p in parents if p != parent]) - 0.5
+
+
+def test_cg_equals_logistic_regression(mixed_data):
+    """A discrete variable with continuous parents: one logistic regression for each state of the discrete parents."""
+    from sklearn.linear_model import LogisticRegression
+    ll, n_params = 0, 0
+    for _, group in mixed_data.groupby('group'):
+        X = group[['x', 'y']].to_numpy()
+        P = LogisticRegression(C=1e8, max_iter=5000, tol=1e-8).fit(X, group['label']).predict_proba(X)
+        ll += np.log(np.where(group['label'] == 'high', P[:, 0], P[:, 1])).sum()
+        n_params += 3
+    score = lambda name: SetScoringType(mixed_data, name)[0].local_score('label', ['x', 'y', 'group'])
+    assert np.isclose(score('loglik-cg'), ll, atol=0.01)
+    assert np.isclose(score('aic-cg'), ll - n_params, atol=0.01)
+    assert np.isclose(score('bic-cg'), ll - n_params / 2 * np.log(len(mixed_data)), atol=0.01)
+
+
+@pytest.mark.parametrize('methodtype', ['hc', 'tabu'])
+def test_cg_no_false_edges_from_variables_with_two_peaks(methodtype):
+    """The mixed scores rewarded edges from a continuous variable with two peaks to every related discrete variable."""
+    true = _undirected([('cooling', 'temperature'), ('load', 'temperature'), ('temperature', 'failure'), ('failure', 'alarm'), ('failure', 'downtime')])
+    for seed in range(5):
+        found = _undirected(bn.structure_learning.fit(_machine(seed), methodtype=methodtype, scoretype='bic-cg')['model_edges'])
+        assert true <= found
+        assert len(found - true) <= 1
 
 
 # %% Tabu search
