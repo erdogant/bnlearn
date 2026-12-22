@@ -452,7 +452,42 @@ def default_ci_test(data_type, ci_test):
         return ci_test
     if data_type == 'continuous':
         return 'pearsonr'
+    if data_type == 'mixed':
+        return 'mixed'
     return 'chi_square'
+
+
+def tiers2blacklist(tiers):
+    """Create a black list from the order in time (or any other known order) of the variables.
+
+    Every edge from a later tier to an earlier tier is black listed. Edges within a tier are allowed in both directions.
+
+    Parameters
+    ----------
+    tiers : list
+        The first tier is the earliest.
+            * [['age', 'sex'], ['smoking'], ['cancer', 'dyspnoea']] : list of tiers, with one or more variables per tier.
+            * ['age', 'smoking', 'cancer'] : complete order; every variable is its own tier.
+
+    Returns
+    -------
+    list of tuple
+        Edges (source, target) that are not allowed.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> df = bn.fetch('sprinkler', as_dataframe=True)
+    >>> black_list = bn.tiers2blacklist([['Cloudy'], ['Rain', 'Sprinkler'], ['Wet_Grass']])
+    >>> model = bn.structure_learning.fit(df, methodtype='hc', black_list=black_list, bw_list_method='edges')
+
+    """
+    tiers = [[tier] if isinstance(tier, str) else list(tier) for tier in tiers]
+    nodes = [node for tier in tiers for node in tier]
+    duplicates = sorted({node for node in nodes if nodes.count(node) > 1})
+    if duplicates:
+        raise ValueError('[bnlearn] >Variables can only be in one tier: %s' % (duplicates))
+    return [(late, early) for i, tier in enumerate(tiers) for early in tier for later in tiers[i + 1:] for late in later]
 
 
 def edges_and_nodes_from_adjmat(adjmat):
