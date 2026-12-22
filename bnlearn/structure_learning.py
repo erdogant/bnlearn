@@ -11,13 +11,18 @@ import logging
 logger = logging.getLogger("bnlearn")
 
 import itertools
+from collections import deque
+from functools import lru_cache
+import networkx as nx
 import pandas as pd
 import numpy as np
+from scipy.special import gammaln, logsumexp
 import matplotlib.pyplot as plt
 
 # from pgmpy.estimators import LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
 from pgmpy.estimators import ExhaustiveSearch, HillClimbSearch as _PgmpyHillClimbSearch, TreeSearch
 from pgmpy.estimators import AIC, BDeu, BDs, BIC, K2, StructureScore
+from pgmpy.estimators.StructureScore import LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
 from pgmpy.base import DAG
 from pgmpy.causal_discovery import ExpertKnowledge
 from pgmpy.models import NaiveBayes
@@ -26,6 +31,11 @@ from pgmpy.estimators import PC as ConstraintBasedEstimator
 
 import lingam
 import bnlearn as bn
+from bnlearn.CITests import mixed
+from bnlearn.skeleton import learn_skeleton
+
+# Hybrid methods and the skeleton that they use
+_HYBRID_METHODS = {'mmhc': 'mmpc', 'h2pc': 'hpc', 'rsmax2': 'pc'}
 
 
 
@@ -46,6 +56,84 @@ class HillClimbSearch(_PgmpyHillClimbSearch):
         ops = list(super()._legal_operations(model, score, structure_score, tabu_list, max_indegree, forbidden_edges, required_edges))
         ops.sort(key=lambda t: (kind[t[0][0]], pos[t[0][1][0]], pos[t[0][1][1]]))
         return iter(ops)
+
+
+class TabuSearch(HillClimbSearch):
+    """Hill climbing that continues after a local optimum, by moving to the best network that was not visited recently.
+
+    The last ``tabu_length`` networks can not be visited again. The search stops after ``tabu_length`` steps in a row
+    without a better network, and returns the best network of the entire search.
+    """
+
+    def estimate(self, scoring_method, start_dag=None, tabu_length=100, max_indegree=None, expert_knowledge=None, epsilon=1e-4, max_iter=1e6, show_progress=False):
+        if expert_knowledge is None: expert_knowledge = ExpertKnowledge()
+        # Hill climbing changes the start_dag
+        if start_dag is not None: start_dag = start_dag.copy()
+        # Start with the network of hill climbing. The score can therefore not be lower than that of hill climbing.
+        current = nx.DiGraph(super().estimate(scoring_method=scoring_method, start_dag=start_dag, tabu_length=tabu_length, max_indegree=max_indegree,
+                                              expert_knowledge=expert_knowledge, epsilon=epsilon, max_iter=max_iter, show_progress=show_progress))
+        nodes = self.variables
+        forbidden, required = expert_knowledge.forbidden_edges, expert_knowledge.required_edges
+        if max_indegree is None: max_indegree = len(nodes)
+
+        @lru_cache(maxsize=None)
+        def local_score(node, parents):
+            # Always the same order of the parents, so that rounding does not depend on the order of the steps
+            return scoring_method.local_score(node, [n for n in nodes if n in parents])
+
+        def gains(node):
+            """Gain in score by adding or removing each parent of the node."""
+            parents = frozenset(current.predecessors(node))
+            return {p: local_score(node, parents ^ {p}) - local_score(node, parents) for p in nodes if p != node}
+
+        gain = {node: gains(node) for node in nodes}
+        best_edges, n_no_gain = frozenset(current.edges()), 0
+        visited = deque([best_edges], maxlen=tabu_length)
+        total = best_total = 0.0
+        for _ in range(int(max_iter)):
+            step = self._best_step(current, gain, visited, forbidden, required, max_indegree)
+            if step is None: break
+            delta, edges, changed = step
+            total += delta
+            current.clear_edges()
+            current.add_edges_from(edges)
+            for node in changed: gain[node] = gains(node)
+            visited.append(edges)
+            if total > best_total + epsilon:
+                best_total, best_edges, n_no_gain = total, edges, 0
+            else:
+                n_no_gain += 1
+                if n_no_gain >= tabu_length: break
+
+        dag = DAG()
+        dag.add_nodes_from(nodes)
+        # Always the same order of the edges
+        dag.add_edges_from([edge for edge in itertools.permutations(nodes, 2) if edge in best_edges])
+        return dag
+
+    def _best_step(self, current, gain, visited, forbidden, required, max_indegree):
+        """Best allowed step to a network that is not visited: (gain, edges, changed nodes). None if there is no step."""
+        nodes = self.variables
+        reachable = {node: nx.descendants(current, node) for node in nodes}
+        n_parents = dict(current.in_degree())
+        steps = []
+        for i, j in itertools.permutations(nodes, 2):
+            if not (current.has_edge(i, j) or i in reachable[j] or (i, j) in forbidden or n_parents[j] >= max_indegree):
+                steps.append((gain[j][i], {(i, j)}, set(), (j,)))
+        removable = [(i, j) for i in nodes for j in nodes if current.has_edge(i, j) and (i, j) not in required]
+        for i, j in removable:
+            steps.append((gain[j][i], set(), {(i, j)}, (j,)))
+        for i, j in removable:
+            # The reversed edge creates a cycle if there is another path from i to j
+            if not ((j, i) in forbidden or n_parents[i] >= max_indegree or any(j in reachable[c] for c in current.successors(i))):
+                steps.append((gain[j][i] + gain[i][j], {(j, i)}, {(i, j)}, (i, j)))
+        # Rounded, so that steps with an equal gain keep the order of the variables
+        steps.sort(key=lambda step: -round(step[0], 6))
+        edges = frozenset(current.edges())
+        for delta, add, remove, changed in steps:
+            new = (edges - remove) | add
+            if new not in visited: return delta, new, changed
+        return None
 
 
 # %% Gaussian scoring methods
@@ -129,6 +217,178 @@ class BICGauss(LogLikelihoodGauss):
         return self._local_log_likelihood(variable, parents) - 0.5 * n_parameters * np.log(self.data.shape[0])
 
 
+class EBICGauss(BICGauss):
+    """Gaussian extended BIC: the BIC minus gamma * (number of parents) * log(number of variables). gamma=0 is the BIC."""
+
+    def __init__(self, data, gamma=0.5, **kwargs):
+        super().__init__(data, **kwargs)
+        self.gamma = gamma
+
+    def local_score(self, variable, parents):
+        return super().local_score(variable, parents) - self.gamma * len(parents) * np.log(self.data.shape[1])
+
+
+# %% Conditional Gaussian scoring methods
+class _CondGaussLikelihood:
+    """Log-likelihood for the Conditional Gaussian scores of pgmpy that does not depend on the scale of the variables.
+
+    pgmpy computes densities, and replaces the densities of the continuous parents that are below 1e-8. Densities become
+    that small by large values (such as weight in grams) or by outliers, and the score is then wrong. The same
+    log-likelihood is computed here with the log of the density, on standardized variables.
+
+    The log-likelihood of a node given its parents is the joint log-likelihood of the node and its parents, minus that of the parents.
+    """
+
+    def __init__(self, data, **kwargs):
+        # pgmpy handles every numeric column as continuous, also categories that are stored as numbers
+        discrete = bn.utils.infer_data_type(data)['discrete']
+        super().__init__(data.astype({col: 'category' for col in discrete}), **kwargs)
+        continuous = [col for col in self.data.columns if self.dtypes[col] == 'N']
+        values = self.data[continuous].astype(float)
+        std = values.std().replace(0, 1.0).fillna(1.0)
+        self._standardized = (values - values.mean()) / std
+        self._log_std = np.log(std)
+        self._joint_cache = {}
+
+    def _joint(self, variables):
+        key = frozenset(variables)
+        if key in self._joint_cache: return self._joint_cache[key]
+        continuous = [v for v in self._standardized.columns if v in key]
+        discrete = [v for v in self.data.columns if v in key and v not in continuous]
+        X = self._standardized[continuous].to_numpy()
+        groups = self.data.groupby(discrete, observed=True).indices.values() if discrete else [np.arange(len(X))]
+        # The last term converts the density of the standardized values into the density of the original values
+        loglik = sum(self._group_loglik(X[idx]) + len(idx) * np.log(len(idx) / len(X)) for idx in groups) - len(X) * self._log_std[continuous].sum()
+        self._joint_cache[key] = float(loglik)
+        return self._joint_cache[key]
+
+    @staticmethod
+    def _group_loglik(X):
+        n, k = X.shape
+        if k == 0: return 0.0
+        scatter = (X - X.mean(axis=0)).T @ (X - X.mean(axis=0))
+        # As in pgmpy: the covariance can not be estimated with fewer rows than variables, and is then the identity matrix.
+        if n == 1 or n < k: return -0.5 * (n * k * np.log(2 * np.pi) + np.trace(scatter))
+        covariance = scatter / (n - 1)
+        # The same for a variable that is constant in the group. A variance close to zero has an extremely high density,
+        # and the score would then prefer parents that split the data into many small groups.
+        constant = np.ptp(X, axis=0) == 0
+        covariance[constant, constant] = 1.0
+        eigenvalues = np.linalg.eigvalsh(covariance)
+        variance = np.maximum(eigenvalues, 1e-8)
+        return -0.5 * (n * (k * np.log(2 * np.pi) + np.log(variance).sum()) + (n - 1) * (np.sum(np.maximum(eigenvalues, 0) / variance) - constant.sum()))
+
+    def _log_likelihood(self, variable, parents):
+        return self._joint([variable, *parents]) - self._joint(parents)
+
+
+class LogLikelihoodCG(_CondGaussLikelihood, LogLikelihoodCondGauss):
+    """Conditional Gaussian log-likelihood."""
+
+
+class AICCG(_CondGaussLikelihood, AICCondGauss):
+    """Conditional Gaussian AIC score."""
+
+
+class BICCG(_CondGaussLikelihood, BICCondGauss):
+    """Conditional Gaussian BIC score."""
+
+
+# %% Discrete scoring methods that are not part of pgmpy
+class EBIC(BIC):
+    """Discrete extended BIC: the BIC minus gamma * (number of parents) * log(number of variables). gamma=0 is the BIC.
+
+    References
+    ----------
+        * Chen and Chen, Extended Bayesian information criteria for model selection with large model spaces, Biometrika, 2008
+        * Foygel and Drton, Extended Bayesian Information Criteria for Gaussian Graphical Models, NIPS, 2010
+    """
+
+    def __init__(self, data, gamma=0.5, **kwargs):
+        super().__init__(data, **kwargs)
+        self.gamma = gamma
+
+    def local_score(self, variable, parents):
+        return super().local_score(variable, parents) - self.gamma * len(parents) * np.log(self.data.shape[1])
+
+
+class BDJ(StructureScore):
+    """Bayesian Dirichlet score with Jeffreys prior: every pseudo count is 1/2.
+
+    References
+    ----------
+        * Suzuki, A theoretical analysis of the BDeu scores in Bayesian network structure learning, Behaviormetrika, 2017
+    """
+
+    def local_score(self, variable, parents):
+        counts = np.asarray(self.state_counts(variable, list(parents), reindex=False), dtype=float)
+        n_states = counts.shape[0]
+        # Parent configurations that do not occur in the data contribute zero.
+        score = np.sum(gammaln(counts + 0.5)) - counts.size * gammaln(0.5)
+        score += np.sum(gammaln(n_states / 2) - gammaln(counts.sum(axis=0) + n_states / 2))
+        return float(score)
+
+
+@lru_cache(maxsize=100000)
+def _multinomial_regret(n_states, n):
+    """Log of the normalizing constant C(n_states, n) of the multinomial NML distribution.
+
+    Exact, using the recurrence C(K+2, n) = C(K+1, n) + n/K * C(K, n). The Szpankowski-Weinberger approximation
+    is used above 1000 states (many parent configurations).
+
+    References
+    ----------
+        * Kontkanen and Myllymaki, A linear-time algorithm for computing the multinomial stochastic complexity, 2007
+        * Szpankowski and Weinberger, Minimax pointwise redundancy for memoryless models over large alphabets, 2012
+    """
+    if n == 0 or n_states == 1:
+        return 0.0
+    if n_states > 1000:
+        a = n_states / n
+        ca = 0.5 + 0.5 * np.sqrt(1 + 4 / a)
+        return float(n * (np.log(a) + (a + 2) * np.log(ca) - 1 / ca) - 0.5 * np.log(ca + 2 / a))
+    # C(2, n) = sum_h binom(n, h) (h/n)^h ((n-h)/n)^(n-h), with 0^0 = 1
+    h = np.arange(n + 1)
+    xlogx = h * np.log(np.maximum(h, 1) / n)
+    previous, current = 0.0, float(logsumexp(gammaln(n + 1) - gammaln(h + 1) - gammaln(n - h + 1) + xlogx + xlogx[::-1]))
+    for k in range(1, n_states - 1):
+        previous, current = current, float(np.logaddexp(current, np.log(n / k) + previous))
+    return current
+
+
+class FNML(StructureScore):
+    """Factorized normalized maximum likelihood score. It has no hyperparameters.
+
+    References
+    ----------
+        * Silander et al, Factorized Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, PGM, 2008
+    """
+
+    def local_score(self, variable, parents):
+        counts = np.asarray(self.state_counts(variable, list(parents), reindex=False), dtype=float)
+        n_parents = counts.sum(axis=0)
+        loglik = np.sum(counts * (np.log(np.maximum(counts, 1)) - np.log(np.maximum(n_parents, 1))))
+        return float(loglik) - self._regret(variable, parents, n_parents)
+
+    def _regret(self, variable, parents, n_parents):
+        n_states = len(self.state_names[variable])
+        return sum(_multinomial_regret(n_states, int(n)) for n in n_parents)
+
+
+class QNML(FNML):
+    """Quotient normalized maximum likelihood score. It has no hyperparameters and is score equivalent.
+
+    References
+    ----------
+        * Silander et al, Quotient Normalized Maximum Likelihood Criterion for Learning Bayesian Network Structures, AISTATS, 2018
+    """
+
+    def _regret(self, variable, parents, n_parents):
+        n_configs = int(np.prod([len(self.state_names[p]) for p in parents], dtype=float))
+        n = int(n_parents.sum())
+        return _multinomial_regret(n_configs * len(self.state_names[variable]), n) - _multinomial_regret(n_configs, n)
+
+
 # %% Structure Learning
 def fit(df,
         methodtype='hc',
@@ -150,6 +410,8 @@ def fit(df,
         skeleton=None,
         params_hnet = {'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'},
         n_jobs=-1,
+        prior=None,
+        prior_beta=None,
         ):
     """Structure learning fit model.
 
@@ -187,9 +449,14 @@ def fit(df,
         # Score-Based
         'ex' or 'exhaustivesearch'
         'hc' or 'hillclimbsearch'   default
+        'tabu'                      hillclimbsearch that continues after a local optimum. See tabu_length.
         'cl' or 'chow-liu'          requires: <root_node>
         'nb' or 'naivebayes'        requires: <root_node>
         'tan'                       requires: <root_node> and <class_node>
+        # Hybrid: hillclimbsearch within a skeleton that is learned with conditional independence tests. See skeleton.
+        'mmhc'                      skeleton='mmpc'
+        'h2pc'                      skeleton='hpc'
+        'rsmax2'                    skeleton of choice (default: 'pc')
         # Score-Based: For continuous and mixed datasets
         'direct-lingam'
         'ica-lingam'
@@ -200,9 +467,14 @@ def fit(df,
             * 'bdeu'       (discrete)
             * 'bds'        (discrete)
             * 'aic'        (discrete)
+            * 'ebic'       (discrete, extended BIC: BIC with an extra penalty per edge that grows with the number of variables)
+            * 'bdj'        (discrete, Bayesian Dirichlet with Jeffreys prior)
+            * 'fnml'       (discrete, factorized normalized maximum likelihood)
+            * 'qnml'       (discrete, quotient normalized maximum likelihood)
             * 'loglik-g'   (continuous variables, Gaussian)
             * 'aic-g'      (continuous variables, Gaussian)
             * 'bic-g'      (continuous variables, Gaussian)
+            * 'ebic-g'     (continuous variables, Gaussian, extended BIC)
             * 'bic-cg'     (mixed discrete+continuous, Conditional Gaussian; only with methodtype='hc')
             * 'aic-cg'     (mixed discrete+continuous, Conditional Gaussian; only with methodtype='hc')
             * 'loglik-cg'  (mixed discrete+continuous, Conditional Gaussian; only with methodtype='hc')
@@ -222,10 +494,13 @@ def fit(df,
         The starting point for the local search. By default, a completely disconnected network is used.
     max_indegree : int, (default : None)
         If provided and unequal None, the procedure only searches among models where all nodes have at most max_indegree parents. (only in case of methodtype='hc')
+    tabu_length : int, (default : 100)
+        'tabu' : The last tabu_length networks can not be visited again, and the search stops after tabu_length steps in a row without a better network. A larger value searches longer.
+        'hc'   : The last tabu_length changes can not be reversed.
     epsilon: float (default: 1e-4)
         Defines the exit condition. If the improvement in score is less than `epsilon`, the learned model is returned. (only in case of methodtype='hc')
     max_iter: int (default: 1e6)
-        The maximum number of iterations allowed. Returns the learned model when the number of iterations is greater than `max_iter`. (only in case of methodtype='hc')
+        The maximum number of iterations allowed. Returns the learned model when the number of iterations is greater than `max_iter`. (only in case of methodtype='hc' or 'tabu')
     root_node: String. (only for "cl","tan")
         The root node for treeSearch based methods.
     class_node: String
@@ -244,8 +519,10 @@ def fit(df,
             For fast execution with GPU, 'pwling_fast' can be used (culingam is required).
             'pwling', 'kernel', 'pwling_fast'
     params_pc : dict: {'ci_test': 'auto', 'alpha': 0.05}
-        * 'ci_test': 'auto' ('pearsonr' if all variables are continuous, 'chi_square' otherwise), 'chi_square', 'pearsonr', 'g_sq', 'log_likelihood', 'freeman_tuckey', 'modified_log_likelihood', 'neyman', 'cressie_read', 'power_divergence'
+        * 'ci_test': 'auto' ('pearsonr' if all variables are continuous, 'mixed' if discrete and continuous variables are combined, 'chi_square' otherwise), 'chi_square', 'pearsonr', 'mixed', 'g_sq', 'log_likelihood', 'freeman_tuckey', 'modified_log_likelihood', 'neyman', 'cressie_read', 'power_divergence'
         * 'alpha': 0.05
+
+        Also used to learn the skeletons 'mmpc', 'hpc' and 'pc'.
 
     skeleton : str or None, (default : None)
         Restrict the search space of the score-based search to a skeleton (undirected graph).
@@ -257,12 +534,28 @@ def fit(df,
           can not be tested by HNET and are tested using the Pearson correlation test instead.
           Edges are only added to the DAG if they are part of the skeleton, and their direction is
           determined by the score. Requires: <pip install "hnet>=1.3.2">
+        * 'mmpc' : Max-Min Parents and Children. Conditional independence tests with the test and alpha in params_pc.
+        * 'hpc'  : Hybrid Parents and Children. Finds more of the true edges than 'mmpc' in general, with more tests.
+        * 'pc'   : First part of the PC algorithm.
     params_hnet : dict: {'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'}
         Only used when skeleton='hnet'. All keys are passed to ``hnet.hnet`` (e.g., 'perc_min_num', 'dtypes'), except
         that k=1 is always used because combinatoric features are not variables of the DAG.
         * 'alpha': Variable pairs are part of the skeleton if the (multiple-test corrected) p-value <= alpha.
         * 'y_min': Minimum number of samples in a group.
         * 'multtest': Multiple test correction method. The numeric-numeric tests are corrected with the same method.
+    prior : str or None, (default : None)
+        Prior beliefs about the edges, which are combined with the score. Only for the methodtypes that search with a score: 'hc', 'tabu', 'ex', 'mmhc', 'h2pc' and 'rsmax2'.
+        The effect of the prior becomes smaller with more data. The prior is not included in the output structure_scores.
+
+        * None       : No preference.
+        * 'cs'       : Beliefs for specific edges (Castelo and Siebes). Set the probabilities with prior_beta.
+        * 'vsp'      : Every variable is a parent with probability prior_beta (default: one expected parent per variable). Results in fewer edges.
+        * 'marginal' : Two variables are connected with probability prior_beta (default: 0.5). Results in fewer edges.
+    prior_beta : dict or float, (default : None)
+        * 'cs' : Dictionary with probabilities, such as {('A','B'): 0.8, ('C','D'): 0.05}. The probability that remains
+          is divided equally over the opposite direction and no edge, unless the opposite direction is also in the dictionary.
+          Without a belief, A->B, B->A and no edge have probability 1/3 each.
+        * 'vsp', 'marginal' : Probability between 0 and 1.
 
     Returns
     -------
@@ -272,7 +565,7 @@ def fit(df,
         'adjmat' : Adjacency matrix
         'config' : Configurations
         'structure_scores' : Structure scores (the lower the better)
-        'skeleton' : Only if skeleton is used. Dict with 'edges' (undirected), 'adjmat' and 'logp' (-log10(P) per variable pair).
+        'skeleton' : Only if skeleton is used. Dict with 'edges' (undirected), 'adjmat' and, only for 'hnet', 'logp' (-log10(P) per variable pair).
 
     Examples
     --------
@@ -318,6 +611,16 @@ def fit(df,
 
     Examples
     --------
+    >>> # Hybrid structure learning with MMHC
+    >>> df = bn.fetch('sprinkler', as_dataframe=True)
+    >>> model_sl = bn.structure_learning.fit(df, methodtype='mmhc')
+    >>>
+    >>> # It is likely that Rain leads to Wet_Grass, and unlikely that Cloudy and Wet_Grass are directly connected
+    >>> beta = {('Rain', 'Wet_Grass'): 0.9, ('Cloudy', 'Wet_Grass'): 0.05, ('Wet_Grass', 'Cloudy'): 0.05}
+    >>> model_sl = bn.structure_learning.fit(df, methodtype='hc', prior='cs', prior_beta=beta)
+
+    Examples
+    --------
     >>> # Model mixed data sets (both discrete and continuous variables)
     >>>
     >>> # Load DAG
@@ -336,6 +639,9 @@ def fit(df,
     ----------
         * [1] Scutari, Marco. An Empirical-Bayes Score for Discrete Bayesian Networks. Journal of Machine Learning Research, 2016, pp. 438–48
         * [2] Shimizu et al, DirectLiNGAM: A direct method for learning a linear non-Gaussian structural equation model, https://arxiv.org/abs/1101.2489v3
+        * [3] Tsamardinos et al, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006
+        * [4] Gasse et al, A hybrid algorithm for Bayesian network structure learning with application to multi-label learning, Expert Systems with Applications, 2014
+        * [5] Castelo and Siebes, Priors on network structures. Biasing the search for Bayesian networks, International Journal of Approximate Reasoning, 2000
 
     """
     # Default LiNGAM
@@ -348,9 +654,20 @@ def fit(df,
     defaults_hnet = {'alpha': 0.05, 'y_min': 10, 'multtest': 'holm'}
     params_hnet = {**defaults_hnet, **params_hnet}
 
+    # The hybrid methods are hill climbing within a skeleton
+    method_name = methodtype
+    hybrid_method = methodtype if methodtype in _HYBRID_METHODS else None
+    if hybrid_method is not None:
+        if skeleton is None: skeleton = _HYBRID_METHODS[hybrid_method]
+        elif hybrid_method != 'rsmax2': raise ValueError('[bnlearn] >methodtype="%s" has a fixed skeleton. Use methodtype="rsmax2" to choose the skeleton.' % (hybrid_method))
+        methodtype = 'hc'
+    # Tabu search has the same options as hill climbing
+    tabu = methodtype == 'tabu'
+    if tabu: methodtype = 'hc'
+
     out = []
     # Set config
-    config = {'method': methodtype, 'scoring': scoretype, 'black_list': black_list, 'white_list': white_list, 'bw_list_method': bw_list_method, 'start_dag': start_dag, 'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'root_node': root_node, 'class_node': class_node, 'fixed_edges': fixed_edges, 'return_all_dags': return_all_dags, 'skeleton': skeleton, 'params_hnet': params_hnet, 'n_jobs': n_jobs}
+    config = {'method': methodtype, 'scoring': scoretype, 'black_list': black_list, 'white_list': white_list, 'bw_list_method': bw_list_method, 'start_dag': start_dag, 'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'root_node': root_node, 'class_node': class_node, 'fixed_edges': fixed_edges, 'return_all_dags': return_all_dags, 'skeleton': skeleton, 'params_hnet': params_hnet, 'n_jobs': n_jobs, 'prior': prior, 'prior_beta': prior_beta}
     # Make some checks
     config = _make_checks(df, config)
     # Make sure columns are of type string
@@ -376,6 +693,8 @@ def fit(df,
         out = _exhaustivesearch(df,
                                 scoretype=config['scoring'],
                                 return_all_dags=config['return_all_dags'],
+                                prior=prior,
+                                prior_beta=prior_beta,
                                 n_jobs=config['n_jobs'])
 
     # HillClimbSearch
@@ -385,6 +704,10 @@ def fit(df,
         if config['skeleton']=='hnet':
             # The skeleton is computed on the remaining nodes (after optional filtering on nodes).
             skeleton_out = _hnet_skeleton(df, params_hnet)
+        elif config['skeleton'] is not None:
+            ci_test = bn.utils.default_ci_test(bn.utils.infer_data_type(df)['dtype'], params_pc['ci_test'])
+            skeleton_out = learn_skeleton(df, config['skeleton'], ci_test, alpha=params_pc['alpha'])
+        if skeleton_out is not None:
             black_list_hc, white_list_hc, bw_list_method_hc = _skeleton_to_search_space(skeleton_out['edges'], config)
         # Now run HC
         out = _hillclimbsearch(df,
@@ -394,10 +717,13 @@ def fit(df,
                                start_dag=config['start_dag'],
                                max_indegree=config['max_indegree'],
                                tabu_length=config['tabu_length'],
+                               tabu=tabu,
                                bw_list_method=bw_list_method_hc,
                                epsilon=config['epsilon'],
                                max_iter=config['max_iter'],
                                fixed_edges=config['fixed_edges'],
+                               prior=prior,
+                               prior_beta=prior_beta,
                                n_jobs=config['n_jobs'],
                                )
         if skeleton_out is not None: out['skeleton'] = skeleton_out
@@ -425,6 +751,7 @@ def fit(df,
         return out
 
     # Store
+    if hybrid_method is not None or tabu: config['method'] = method_name
     out['model_edges'] = list(out['model'].edges())
     out['adjmat'] = bn.dag2adjmat(out['model'])
     out['config'] = config
@@ -450,7 +777,7 @@ def _make_checks(df, config):
             '(df.dropna()) or impute them first (bn.impute, bn.knn_imputer, '
             'bn.mice_imputer).' % (cols)
         )
-    if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'loglik-g', 'aic-g', 'bic-g', 'bic-cg', 'aic-cg', 'loglik-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
+    if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml', 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bic-cg', 'aic-cg', 'loglik-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
     if not np.isin(config['method'], ['ica-lingam', 'direct-lingam', 'naivebayes', 'nb', 'tan', 'cl', 'chow-liu', 'hc', 'ex', 'cs', 'pc', 'exhaustivesearch', 'hillclimbsearch', 'constraintsearch']): raise Exception('"methodtype=%s" is invalid.' %(config['method']))
 
     if isinstance(config['white_list'], str):
@@ -464,7 +791,8 @@ def _make_checks(df, config):
         config['black_list'] = None
 
     if (config['method']!='hc') and (config['bw_list_method']=='edges'): raise Exception('[bnlearn] >The "bw_list_method=%s" does not work with "methodtype=%s"' %(config['bw_list_method'], config['method']))
-    if config['skeleton'] not in (None, 'hnet'): raise Exception('[bnlearn] >"skeleton=%s" is invalid. Choose from: None, "hnet".' %(str(config['skeleton'])))
+    if config['prior'] is not None and config['method'] not in ('hc', 'hillclimbsearch', 'ex', 'exhaustivesearch'): raise ValueError('[bnlearn] >"prior" does not work with "methodtype=%s", because this method does not search with a score.' %(config['method']))
+    if config['skeleton'] not in (None, 'hnet', 'mmpc', 'hpc', 'pc'): raise Exception('[bnlearn] >"skeleton=%s" is invalid. Choose from: None, "hnet", "mmpc", "hpc", "pc".' %(str(config['skeleton'])))
     if (config['skeleton'] is not None) and (config['method'] not in ('hc', 'hillclimbsearch')): raise Exception('[bnlearn] >The "skeleton=%s" only works with "methodtype=hc" and not with "methodtype=%s"' %(config['skeleton'], config['method']))
     if (config['method']=='tan') and (config['class_node'] is None): raise Exception('[bnlearn] >The treeSearch method TAN requires setting the <class_node> parameter: "%s"' %(str(config['class_node'])))
     if ((config['method']=='nb') | (config['method']=='naivebayes')) and (config['root_node'] is None): raise Exception('[bnlearn] >The <%s> method requires setting the "root_node" parameter: "%s"' %(config['method'], str(config['class_node'])))
@@ -719,11 +1047,14 @@ def _constraintsearch(df, significance_level=0.05, ci_test='chi_square', n_jobs=
         "neyman"
         "cressie_read"
         "power_divergence"
+        "mixed" (discrete and continuous variables, see bnlearn.CITests.mixed)
 
     """
     if n_jobs>0: logger.debug('n_jobs is not supported for [constraintsearch]')
     logger.info(f'Build skeleton with [{ci_test}] and alpha={significance_level}')
     out = {}
+    # The test for mixed data is not part of pgmpy, which also accepts a function.
+    if ci_test == 'mixed': ci_test = mixed
     # Set search algorithm
     model = ConstraintBasedEstimator(df)
 
@@ -758,10 +1089,13 @@ def _hillclimbsearch(df,
                      start_dag=None,
                      max_indegree=None,
                      tabu_length=100,
+                     tabu=False,
                      epsilon=1e-4,
                      max_iter=1e6,
                      bw_list_method='edges',
                      fixed_edges=set(),
+                     prior=None,
+                     prior_beta=None,
                      n_jobs=-1):
     """Heuristic hill climb searches for DAGs, to learn network structure from data. `estimate` attempts to find a model with optimal score.
 
@@ -796,9 +1130,9 @@ def _hillclimbsearch(df,
         logger.info('start_dag is set.')
 
     # Set scoring type
-    scoring_method, _ = SetScoringType(df, scoretype)
+    scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta)
     # Set search algorithm
-    model = HillClimbSearch(df)
+    model = TabuSearch(df) if tabu else HillClimbSearch(df)
 
     # Map bnlearn's black_list/white_list/fixed_edges onto pgmpy's ExpertKnowledge:
     # forbidden_edges <- black_list, search_space <- white_list, required_edges <- fixed_edges.
@@ -833,7 +1167,7 @@ def _hillclimbsearch(df,
 
 
 # %% ExhaustiveSearch
-def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, n_jobs=-1):
+def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, prior_beta=None, n_jobs=-1):
     """Exhaustivesearch.
 
     Description
@@ -866,7 +1200,7 @@ def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, n_jobs=-1):
 
     out = {}
     # Set scoring type
-    scoring_method, _ = SetScoringType(df, scoretype)
+    scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta)
     # Exhaustive search across all dags
     model = ExhaustiveSearch(df, scoring_method=scoring_method)
     # Compute best DAG
@@ -910,12 +1244,17 @@ def SetScoringType(df, scoretype, **kwargs):
             * bdeu         (discrete)
             * bds          (discrete)
             * aic          (discrete)
+            * ebic         (discrete)
+            * bdj          (discrete)
+            * fnml         (discrete)
+            * qnml         (discrete)
             * loglik-g     (continuous, Gaussian)
             * aic-g        (continuous, Gaussian)
             * bic-g        (continuous, Gaussian)
+            * ebic-g       (continuous, Gaussian)
             * bic-cg       (mixed, Conditional Gaussian)
             * aic-cg       (mixed, Conditional Gaussian)
-            * loglik-cg    (mixed, Conditional Gaussian; maps to pgmpy 'll-cg')
+            * loglik-cg    (mixed, Conditional Gaussian)
             * auto         (choose from data types automatically)
 
     Returns
@@ -950,29 +1289,80 @@ def SetScoringType(df, scoretype, **kwargs):
         scoring_method = BDs(df, equivalent_sample_size=5)
     elif scoretype == 'aic':
         scoring_method = AIC(df)
+    elif scoretype == 'ebic':
+        scoring_method = EBIC(df, **kwargs)
+    elif scoretype == 'bdj':
+        scoring_method = BDJ(df)
+    elif scoretype == 'fnml':
+        scoring_method = FNML(df)
+    elif scoretype == 'qnml':
+        scoring_method = QNML(df)
     elif scoretype == 'loglik-g':
         scoring_method = LogLikelihoodGauss(df, **kwargs)
     elif scoretype == 'aic-g':
         scoring_method = AICGauss(df, **kwargs)
     elif scoretype == 'bic-g':
         scoring_method = BICGauss(df, **kwargs)
-    # elif scoretype=='loglik-cg':
-    #     scoring_method = LogLikelihoodCondGauss(df, **kwargs)
-    # elif scoretype=='aic-cg':
-    #     scoring_method = AICCondGauss(df, **kwargs)
-    # elif scoretype=='bic-cg':
-    #     scoring_method = BICCondGauss(df, **kwargs)
-    elif scoretype in ('bic-cg', 'aic-cg', 'loglik-cg'):
-        # Conditional Gaussian scores. pgmpy's HillClimbSearch.estimate() accepts
-        # these as plain strings ('bic-cg', 'aic-cg', 'll-cg') natively, so we
-        # return the string directly rather than constructing a scorer object.
-        # ExhaustiveSearch does not support CG scores; callers should use HC.
-        # pgmpy uses 'll-cg' for the log-likelihood CG score; map our alias.
-        scoring_method = 'll-cg' if scoretype == 'loglik-cg' else scoretype
+    elif scoretype == 'ebic-g':
+        scoring_method = EBICGauss(df, **kwargs)
+    elif scoretype == 'loglik-cg':
+        scoring_method = LogLikelihoodCG(df, **kwargs)
+    elif scoretype == 'aic-cg':
+        scoring_method = AICCG(df, **kwargs)
+    elif scoretype == 'bic-cg':
+        scoring_method = BICCG(df, **kwargs)
     else:
         raise ValueError('[bnlearn] >Unknown scoretype: %s' % scoretype)
 
     return scoring_method, scoretype
+
+
+class PriorScore(StructureScore):
+    """Add the log of the prior probability of the edges to a structure score."""
+
+    def __init__(self, score, weights, data):
+        super().__init__(data)
+        self.base_score = score
+        self.weights = weights
+
+    def local_score(self, variable, parents):
+        return self.base_score.local_score(variable, list(parents)) + sum(self.weights[(p, variable)] for p in parents)
+
+
+def _prior_weights(nodes, prior, beta=None):
+    """Log prior odds of every edge versus no edge: {(source, target): weight}.
+
+    For each of the priors, the log prior of a network is the sum of these weights over its edges, plus a constant.
+    """
+    nodes = list(nodes)
+    pairs = list(itertools.permutations(nodes, 2))
+    if prior in ('vsp', 'marginal'):
+        if beta is None: beta = 0.5 if prior == 'marginal' else min(0.5, 1 / (len(nodes) - 1))
+        if not (np.isscalar(beta) and 0 < beta < 1): raise ValueError('[bnlearn] >prior="%s" requires a prior_beta between 0 and 1. Got: %s' % (prior, beta))
+        # vsp: every candidate parent has probability beta. marginal: two variables are connected with probability beta.
+        weight = np.log((beta if prior == 'vsp' else beta / 2) / (1 - beta))
+        return dict.fromkeys(pairs, weight)
+    if prior != 'cs': raise ValueError('[bnlearn] >prior="%s" is invalid. Choose from: None, "vsp", "marginal", "cs".' % (prior))
+
+    if not isinstance(beta, dict): raise ValueError('[bnlearn] >prior="cs" requires a dictionary, such as prior_beta={("A", "B"): 0.8}.')
+    unknown = [edge for edge in beta if edge not in pairs]
+    if unknown: raise ValueError('[bnlearn] >Edges in prior_beta that are not possible with the variables in the data: %s' % (unknown))
+    weights = dict.fromkeys(pairs, 0.0)
+    for i, j in beta:
+        forward, backward = beta[(i, j)], beta.get((j, i))
+        # The remaining probability is divided over the opposite direction and no edge.
+        if backward is None: backward = (1 - forward) / 2
+        no_edge = 1 - forward - backward
+        if min(forward, backward) <= 0 or no_edge <= 1e-12:
+            raise ValueError('[bnlearn] >The probabilities for %s and %s in prior_beta must be larger than 0, with a sum below 1. Use fixed_edges or black_list for edges that are certain.' % (i, j))
+        weights[(i, j)], weights[(j, i)] = np.log(forward / no_edge), np.log(backward / no_edge)
+    return weights
+
+
+def _scoring_with_prior(df, scoretype, prior=None, prior_beta=None):
+    scoring_method, _ = SetScoringType(df, scoretype)
+    if prior is None: return scoring_method
+    return PriorScore(scoring_method, _prior_weights(df.columns, prior, prior_beta), df)
 
 
 # %%
