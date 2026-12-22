@@ -6,8 +6,8 @@
 > model = bn.structure_learning.fit(
 >     df,
 >     methodtype='hc',          # NEVER use method= ; correct name is methodtype
->     scoretype='bic',          # discrete: bic|aic|k2|bdeu|bds
->                               # continuous: bic-g|aic-g|loglik-g
+>     scoretype='bic',          # discrete: bic|aic|k2|bdeu|bds|ebic|bdj|fnml|qnml
+>                               # continuous: bic-g|aic-g|loglik-g|ebic-g
 >                               # hybrid CG: bic-cg|aic-cg|loglik-cg
 >                               # auto: bic / bic-g / bic-cg from data types
 >     black_list=None,
@@ -19,6 +19,9 @@
 >     fixed_edges=None,
 >     params_pc={'ci_test': 'auto', 'alpha': 0.05},
 >     params_lingam={...},
+>     skeleton=None,            # 'hnet' | 'mmpc' | 'hpc' | 'pc' (hc within a skeleton)
+>     prior=None,               # 'cs' | 'vsp' | 'marginal' (hc, ex and hybrid methods)
+>     prior_beta=None,          # cs: {('A','B'): 0.8}; vsp and marginal: float
 > )
 > ```
 >
@@ -41,8 +44,9 @@ bn.structure_learning.fit()
 
 The implementation supports several families of structure-learning methods:
 
-* Score-based learning (`hc`, `ex`)
+* Score-based learning (`hc`, `tabu`, `ex`)
 * Constraint-based learning (`pc`, `cs`)
+* Hybrid (`mmhc`, `h2pc`, `rsmax2`)
 * Tree / classification (`cl`/`chow-liu`, `tan`, `nb`/`naivebayes`)
 * LiNGAM-based causal discovery (`direct-lingam`, `ica-lingam`)
 
@@ -145,8 +149,12 @@ Supported methods are:
 | `methodtype` (aliases)                | Method                     | Data / use case                   |
 | ------------------------------------- | -------------------------- | --------------------------------- |
 | `hc` / `hillclimbsearch`              | Hill Climbing              | General score-based learning      |
+| `tabu`                                | Tabu Search                | Better score than `hc`; slower    |
 | `ex` / `exhaustivesearch`             | Exhaustive Search          | Very small networks               |
 | `pc` / `cs` / `constraintsearch`      | PC / Constraint Search     | Constraint-based learning         |
+| `mmhc`                                | Max-Min Hill Climbing      | Hybrid; many variables            |
+| `h2pc`                                | Hybrid HPC                 | Hybrid; slower than `mmhc`        |
+| `rsmax2`                              | Skeleton + Hill Climbing   | Hybrid; choose the `skeleton`     |
 | `cl` / `chow-liu`                     | Chow-Liu                   | Tree-structured networks          |
 | `tan`                                 | Tree-Augmented Naive Bayes | Classification                    |
 | `nb` / `naivebayes`                   | Naive Bayes                | Classification                    |
@@ -169,12 +177,14 @@ What is the objective?
 │   │
 │   ├── Score-based search
 │   │      ├── hc → Hill Climbing
+│   │      ├── tabu → Tabu Search (continues after a local optimum)
 │   │      └── ex → Exhaustive Search
 │   │
 │   ├── Conditional independence
 │   │      └── pc → PC
 │   │
-│   └── Hybrid / specialized
+│   └── Hybrid (tests, then score)
+│          └── mmhc / h2pc / rsmax2
 │
 ├── Tree structure required
 │   ├── chow-liu
@@ -333,13 +343,16 @@ This can be useful for:
 * Preventing unrealistic highly connected nodes.
 * Improving computational performance.
 
-`max_indegree` is supported only for Hill Climbing.
+`max_indegree` is supported only for Hill Climbing and tabu search.
 
 ---
 
 ## `tabu_length`
 
-Controls the tabu-search memory used during Hill Climbing.
+* `methodtype='tabu'`: the last `tabu_length` networks can not be visited again,
+  and the search stops after `tabu_length` steps without a better network.
+* `methodtype='hc'`: the last `tabu_length` changes can not be reversed. Hill
+  climbing still stops at the first local optimum, so this rarely matters.
 
 Default:
 
@@ -347,7 +360,7 @@ Default:
 tabu_length=100
 ```
 
-Use this when additional control over the local search behavior is required.
+Use a larger value with `methodtype='tabu'` to search longer.
 
 ---
 
@@ -521,7 +534,8 @@ params_pc = {
 }
 ```
 
-`auto` uses `pearsonr` if all variables are continuous and `chi_square` otherwise.
+`auto` uses `pearsonr` if all variables are continuous, `mixed` if discrete and
+continuous variables are combined, and `chi_square` otherwise.
 
 Supported tests include:
 
@@ -536,9 +550,14 @@ modified_log_likelihood
 neyman
 cressie_read
 power_divergence
+mixed
 ```
 
 These are passed to the underlying pgmpy PC implementation.
+
+`mixed` compares regression models with and without the tested variable (F-test
+for a continuous response, likelihood-ratio test for a discrete response).
+It assumes linear, additive effects.
 
 Example:
 
@@ -599,6 +618,42 @@ Therefore:
 * Consider statistical power.
 * Consider whether the faithfulness assumption is plausible.
 * Treat the learned DAG as model-dependent.
+
+---
+
+# 12a. Tabu Search
+
+```python
+model = bn.structure_learning.fit(df, methodtype='tabu')
+model = bn.structure_learning.fit(df, methodtype='tabu', tabu_length=200)   # search longer
+```
+
+* Starts with the result of `hc`, then takes the best step even if the score
+  decreases, and returns the best network of the entire search.
+* The score is never lower than that of `hc`. It takes about twice as long.
+* All parameters and scores of `hc` can be used, including `prior` and `skeleton`.
+* A higher score is not a guarantee for a better network with few samples.
+
+---
+
+# 12b. Hybrid Methods: MMHC, H2PC, RSMAX2
+
+```python
+model = bn.structure_learning.fit(df, methodtype='mmhc')
+model = bn.structure_learning.fit(df, methodtype='h2pc', params_pc={'alpha': 0.01})
+model = bn.structure_learning.fit(df, methodtype='rsmax2', skeleton='pc')
+print(model['skeleton']['edges'])   # undirected
+```
+
+1. Conditional independence tests determine which variables can be connected
+   (test and alpha in `params_pc`, default `ci_test='auto'`).
+2. Hill climbing selects edges and directions within this skeleton.
+
+* Works for discrete, continuous and mixed data.
+* All parameters of `hc` can be used (`black_list`, `fixed_edges`, `prior`, ...).
+* Consider these when there are many variables or when `hc` returns too many edges.
+* `h2pc` performs many more tests and can be much slower than `mmhc`.
+* `mmhc` and `h2pc` have a fixed skeleton; only `rsmax2` accepts `skeleton`.
 
 ---
 
@@ -781,7 +836,21 @@ The implementation performs case-insensitive node matching.
 
 ---
 
-## 16.3 Constraint Selection
+## 16.3 Order in Time (Tiers)
+
+```python
+black_list = bn.tiers2blacklist([['age', 'sex'], ['smoking'], ['cancer', 'dyspnoea']])
+model = bn.structure_learning.fit(df, methodtype='hc',
+                                  black_list=black_list, bw_list_method='edges')
+```
+
+The first tier is the earliest. Edges from later to earlier tiers are black
+listed; edges within a tier are allowed in both directions. A flat list of names
+is a complete order.
+
+---
+
+## 16.4 Constraint Selection
 
 Use:
 
@@ -825,6 +894,30 @@ relationship.
 
 ---
 
+# 17b. Prior Beliefs on Edges
+
+Use a prior when an edge is likely or unlikely but not certain. The data can
+overrule a prior; it can not overrule a black list or fixed edge.
+
+```python
+beta = {('Cloudy', 'Rain'): 0.9,                                      # likely
+        ('Cloudy', 'Wet_Grass'): 0.05, ('Wet_Grass', 'Cloudy'): 0.05} # unlikely
+model = bn.structure_learning.fit(df, methodtype='hc', scoretype='bdeu',
+                                  prior='cs', prior_beta=beta)
+```
+
+* `cs`: probabilities for `A->B`, `B->A` and no edge. Without a belief: 1/3 each.
+  If only `('A','B')` is given, the rest is divided over `B->A` and no edge.
+  Probabilities must be > 0 with a sum < 1.
+* `vsp`: probability that a variable is a parent (default 1/(n-1)).
+* `marginal`: probability that two variables are connected (default 0.5).
+* Only for `hc`, `ex` and the hybrid methods. Raises a ValueError otherwise.
+* `structure_scores` in the output does not include the prior.
+
+Do not invent beliefs. Only use beliefs of the user or from the problem domain.
+
+---
+
 # 18. Scoring Methods
 
 The following `scoretype` values are supported:
@@ -835,9 +928,14 @@ k2
 bdeu
 bds
 aic
+ebic
+bdj
+fnml
+qnml
 loglik-g
 aic-g
 bic-g
+ebic-g
 ```
 
 They are mapped internally as follows:
@@ -849,9 +947,14 @@ They are mapped internally as follows:
 | `bdeu`      | BDeu                    |
 | `bds`       | BDs                     |
 | `aic`       | AIC                     |
+| `ebic`      | Extended BIC            |
+| `bdj`       | BD with Jeffreys prior  |
+| `fnml`      | Factorized NML          |
+| `qnml`      | Quotient NML            |
 | `loglik-g`  | Gaussian log-likelihood |
 | `aic-g`     | Gaussian AIC            |
 | `bic-g`     | Gaussian BIC            |
+| `ebic-g`    | Gaussian extended BIC   |
 
 The mapping is implemented in `_SetScoringType()`.
 
@@ -1319,8 +1422,43 @@ Recommended checks:
 8. Check sensitivity to algorithm settings
 ```
 
-For discrete networks, consider conditional-independence or edge-strength
-analysis after learning.
+### Stability of the edges
+
+```python
+strength = bn.boot_strength(df, n_boot=200, seed=42, methodtype='hc', scoretype='bic')
+model = bn.averaged_network(strength)            # estimated threshold
+model = bn.averaged_network(strength, threshold=0.85)
+```
+
+* All parameters of `structure_learning.fit` can be passed to `boot_strength`.
+* `strength`: fraction of bootstrap networks with the edge, in any direction.
+* `direction`: fraction of those networks with source -> target. Around 0.5 means
+  that the data can not tell the direction. Do not report it as a direction.
+* `averaged_network` returns a model dictionary for `parameter_learning.fit`.
+
+### Cross-validation
+
+```python
+bn.bn_cv(df, methodtype='hc', scoretype='bic', seed=42)['loss']         # evaluate a method
+bn.bn_cv(df, model=expert_dag, seed=42)['loss']                         # evaluate a fixed network
+bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss'] # prediction error
+```
+
+* Lower is better. Returns `loss` and `folds` (run, fold, loss, n, n_skipped).
+* `logl`: negative log-likelihood per row. Only compare on the same variables.
+* Use the same `seed` for all candidates.
+* `model` uses a fixed structure: do not pass a structure learned on the same data.
+
+### Strength given the other parents
+
+```python
+model = bn.arc_strength(model, df)                 # chi_square | pearsonr | mixed
+model = bn.arc_strength(model, df, test='bic')     # loss in score without the edge
+print(model['arc_strength'])
+```
+
+`bn.independence_test` ignores the other parents and can therefore mark a
+redundant edge as significant. Prefer `bn.arc_strength` to judge individual edges.
 
 For continuous networks, inspect:
 

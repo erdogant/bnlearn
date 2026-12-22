@@ -54,13 +54,12 @@ if 'structure_scores' in DAG:
     print(DAG['structure_scores'])
 
 
-# %% Tabu list
+# %% Tabu search: continues after a local optimum
 DAG_tabu = bn.structure_learning.fit(
     df,
-    methodtype='hc',
-    scoretype='bic',
-    tabu_length=10)
-print('\n[bnlearn] > Hill Climbing with tabu_length=10:')
+    methodtype='tabu',
+    scoretype='bic')
+print('\n[bnlearn] > Tabu search:')
 print(DAG_tabu['model_edges'])
 
 

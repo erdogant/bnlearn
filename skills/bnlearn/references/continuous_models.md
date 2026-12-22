@@ -38,6 +38,10 @@
 
    * `loglik-cg`, `aic-cg`, `bic-cg`
    * `scoretype='auto'` selects `bic` / `bic-g` / `bic-cg` from column types
+   * The scores do not depend on the unit of the variables; no scaling required
+   * Integer columns are discrete with at most max(10, 5% of the rows) distinct values.
+     Use `.astype(float)` for integers that are continuous (such as age), and
+     `.astype(str)` for category codes with more distinct values
 
 3. **Parameter learning**
 

@@ -620,19 +620,15 @@ according to the implementation.
 
 # 16. Tabu Search
 
-Hill climbing supports:
+Hill climbing stops at the first local optimum, for every `tabu_length`. To
+continue the search after a local optimum:
 
 ```python
-tabu_length=100
+model = bn.structure_learning.fit(df, methodtype='tabu', tabu_length=100)
 ```
 
-Tabu search prevents recently explored operations from immediately being
-revisited.
-
-This can help the search move away from local structures that would otherwise
-cause cycling or premature convergence.
-
-The value is passed directly to the underlying HillClimbSearch estimator.
+Networks that were recently visited can not be visited again. The best network
+is returned, with a score that is never lower than that of `hc`.
 
 ---
 
@@ -1040,11 +1036,8 @@ The general motivation is to use statistical independence information to
 reduce the search space and then use scoring to select among plausible
 structures.
 
-In the current `structure_learning.py` implementation, the main explicit
-constraint-based interface is PC and the main score-based interfaces are
-HillClimbSearch and ExhaustiveSearch. The documentation should therefore not
-claim that `bnlearn` exposes a separate generic `"hybrid"` method unless the
-installed version contains such an interface.
+Use `methodtype='mmhc'`, `'h2pc'` or `'rsmax2'`. See the hybrid methods in
+`structure_learning.md`. There is no method with the name `"hybrid"`.
 
 ---
 

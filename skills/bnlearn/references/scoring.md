@@ -5,8 +5,8 @@
 > **During structure learning** (preferred):
 > ```python
 > DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic')
-> # discrete:   bic | aic | k2 | bdeu | bds
-> # continuous: bic-g | aic-g | loglik-g
+> # discrete:   bic | aic | k2 | bdeu | bds | ebic | bdj | fnml | qnml
+> # continuous: bic-g | aic-g | loglik-g | ebic-g
 > ```
 >
 > **Score an existing model**:
@@ -60,9 +60,14 @@ aic
 k2
 bdeu
 bds
+ebic
+bdj
+fnml
+qnml
 loglik-g
 aic-g
 bic-g
+ebic-g
 ```
 
 The scores fall into two main groups:
@@ -75,12 +80,17 @@ Structure scores
 │   ├── aic
 │   ├── k2
 │   ├── bdeu
-│   └── bds
+│   ├── bds
+│   ├── ebic
+│   ├── bdj
+│   ├── fnml
+│   └── qnml
 │
 └── Continuous Gaussian
     ├── loglik-g
     ├── aic-g
-    └── bic-g
+    ├── bic-g
+    └── ebic-g
 ```
 
 The Gaussian scores are separate from the standard discrete Bayesian Network
@@ -484,6 +494,18 @@ network structures.
 | K2    | Discrete | Bayesian score                       | Prior-based    |
 | BDeu  | Discrete | Bayesian Dirichlet, score-equivalent | Prior-based    |
 | BDs   | Discrete | Bayesian Dirichlet variant           | Prior-based    |
+| BDJ   | Discrete | Bayesian Dirichlet, Jeffreys prior   | Prior-based    |
+| eBIC  | Discrete | BIC + gamma * edges * log(variables) | Strongest      |
+| fNML  | Discrete | Normalized maximum likelihood        | No parameters  |
+| qNML  | Discrete | NML, score-equivalent                | No parameters  |
+
+Choose between the additional scores:
+
+* `qnml`: no equivalent sample size to choose; prefer it over `fnml` with `hc`.
+* `ebic` (continuous: `ebic-g`): many variables compared to the number of samples.
+  gamma is 0.5. `bn.structure_scores(model, df, 'ebic', gamma=1)` for another value.
+* `k2`, `bds`, `bdj` and `fnml` are not score-equivalent. With `hc` they can end in a
+  local optimum with additional edges.
 
 The score should be selected based on the statistical objective rather than
 the name of the algorithm alone.
@@ -993,6 +1015,8 @@ If an edge appears consistently, it provides stronger evidence of structural
 stability than an edge appearing in only one fitted network.
 
 Score optimization and structural stability are different concepts.
+
+This is implemented in `bn.boot_strength` and `bn.averaged_network`.
 
 ---
 

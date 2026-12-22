@@ -566,7 +566,7 @@ Try:
 ```python
 model = bn.structure_learning.fit(
     df,
-    methodtype='hc',
+    methodtype='tabu',
     scoretype='bic',
     tabu_length=100
 )

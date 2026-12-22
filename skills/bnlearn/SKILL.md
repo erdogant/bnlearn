@@ -117,6 +117,10 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | Discover relationships          | Structure learning              |
 | Find a DAG                      | Structure learning              |
 | Test conditional independence   | Independence testing            |
+| How certain is each edge        | `bn.boot_strength`              |
+| Is an edge redundant given the other parents | `bn.arc_strength`  |
+| Which network or method describes new data best | `bn.bn_cv`     |
+| Include beliefs that an edge is likely or unlikely | `structure_learning.fit(prior='cs', prior_beta={...})` |
 | Estimate probabilities          | Parameter learning              |
 | Ask probability questions       | Inference                       |
 | Probability of a range or event | `bn.inference.probability`      |
@@ -321,8 +325,8 @@ Typical approaches:
 
 Typical scores:
 
-* Discrete: `bic`, `aic`, `k2`, `bdeu`, `bds`
-* Continuous (Gaussian): `bic-g`, `aic-g`, `loglik-g`
+* Discrete: `bic`, `aic`, `k2`, `bdeu`, `bds`, `ebic`, `bdj`, `fnml`, `qnml`
+* Continuous (Gaussian): `bic-g`, `aic-g`, `loglik-g`, `ebic-g`
 * Hybrid / Conditional Gaussian: `bic-cg`, `aic-cg`, `loglik-cg`
 * `auto` — detect data type and select `bic` / `bic-g` / `bic-cg`
 
@@ -345,7 +349,8 @@ relationships.
 model = bn.structure_learning.fit(
     df,
     methodtype='pc',                 # or 'cs'
-    params_pc={'ci_test': 'chi_square', 'alpha': 0.05})
+    params_pc={'ci_test': 'auto', 'alpha': 0.05})
+# auto: chi_square (discrete) | pearsonr (continuous) | mixed (discrete + continuous columns)
 ```
 
 Use this approach when conditional independence testing is central to the
@@ -401,6 +406,12 @@ Is the network structure already known?
     │      ├── methodtype='tan'              (need root_node + class_node)
     │      └── methodtype='nb' / 'naivebayes'
     │
+    ├── Many variables, or hc returns too many edges?
+    │      └── methodtype='mmhc' ('h2pc' and 'rsmax2' are alternatives)
+    │
+    ├── hc stuck in a local optimum, or a better score is worth twice the time?
+    │      └── methodtype='tabu'
+    │
     ├── Very small number of variables (≤ ~6) and exhaustive OK?
     │      └── methodtype='ex'
     │
@@ -450,10 +461,20 @@ Possible constraints:
 * `max_indegree`
 * `fixed_edges`
 * Starting structure via `start_dag` (full variable set)
-* Temporal / domain ordering encoded as black/white lists
+* Temporal / domain ordering: `black_list=bn.tiers2blacklist([['age'], ['smoking'], ['cancer']])` (early to late) with `bw_list_method='edges'`
 
 Constraints can substantially improve both computational efficiency and
 interpretability.
+
+**Beliefs that are not certain:** use a prior instead of a constraint. The data can overrule it.
+
+```python
+model = bn.structure_learning.fit(
+    df, methodtype='hc', scoretype='bdeu',
+    prior='cs', prior_beta={('A', 'B'): 0.8,                       # A->B is likely
+                            ('C', 'D'): 0.05, ('D', 'C'): 0.05})   # C and D are probably not connected
+# Fewer edges in general: prior='vsp' or prior='marginal', prior_beta=<float>
+```
 
 Do not invent domain constraints.
 
@@ -786,7 +807,18 @@ Evaluate:
 * Sensitivity to algorithm settings.
 * Sensitivity to sample variation.
 
-Where possible, assess whether important edges are stable under resampling.
+Where possible, assess whether important edges are stable under resampling
+(`bn.boot_strength`), and compare candidates on rows that were left out:
+
+```python
+# Lower is better. Use the same seed for each candidate (same folds).
+bn.bn_cv(df, methodtype='hc', scoretype='bic', k=10, seed=42)['loss']      # structure + parameters per fold
+bn.bn_cv(df, model=expert_dag, k=10, seed=42)['loss']                      # fixed structure
+bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss']    # prediction error of Y
+```
+
+Do not pass a structure that was learned on the same `df` as `model`: the loss is
+then too optimistic. Pass the `methodtype` instead.
 
 ---
 
@@ -828,7 +860,7 @@ model = bn.structure_learning.fit(
     white_list=None,             # list of edges or nodes to allow
     bw_list_method=None,         # 'edges' | 'nodes' | None
     max_indegree=None,           # int, limit number of parents
-    tabu_length=100,             # Hill-Climbing tabu list length
+    tabu_length=100,             # 'tabu': larger searches longer
     epsilon=1e-4,
     max_iter=1e6,
     root_node=None,              # required for 'cl' / 'chow-liu'
@@ -846,8 +878,12 @@ model = bn.structure_learning.fit(
 | methodtype (aliases)              | Family              | Typical data          | Notes |
 |-----------------------------------|---------------------|-----------------------|-------|
 | `hc` / `hillclimbsearch`          | Score-based         | Discrete / continuous | Default. Hill Climbing |
+| `tabu`                            | Score-based         | All                   | hc that continues after a local optimum. Score never lower than hc, about 2x slower |
 | `ex` / `exhaustivesearch`         | Score-based         | Discrete (tiny nets)  | Exhaustive search |
 | `pc` / `cs` / `constraintsearch`  | Constraint-based    | Discrete / continuous | PC algorithm |
+| `mmhc`                            | Hybrid              | All                   | hc within an MMPC skeleton. Good for many variables |
+| `h2pc`                            | Hybrid              | All                   | hc within an HPC skeleton. Slower than `mmhc` |
+| `rsmax2`                          | Hybrid              | All                   | hc within a chosen `skeleton`: `pc` (default), `mmpc`, `hpc`, `hnet` |
 | `cl` / `chow-liu`                 | Tree                | Discrete              | Requires `root_node` |
 | `tan`                             | Tree-Augmented NB   | Discrete              | Requires `root_node` + `class_node` |
 | `nb` / `naivebayes`               | Naive Bayes         | Discrete              | Classification |
@@ -866,9 +902,14 @@ are accepted by bnlearn and appear in older examples/blogs.
 | `k2`        | Discrete    | Dirichlet prior |
 | `bdeu`      | Discrete    | BDeu score |
 | `bds`       | Discrete    | BDs score |
+| `qnml`      | Discrete    | No hyperparameters, score equivalent |
+| `fnml`      | Discrete    | No hyperparameters, not score equivalent |
+| `ebic`      | Discrete    | BIC with extra penalty per edge; for many variables |
+| `bdj`       | Discrete    | Dirichlet with Jeffreys prior |
 | `bic-g`     | Continuous  | Gaussian BIC |
 | `aic-g`     | Continuous  | Gaussian AIC |
 | `loglik-g`  | Continuous  | Gaussian log-likelihood |
+| `ebic-g`    | Continuous  | Gaussian extended BIC; for many variables |
 
 **Never** pass a discrete score to continuous data (or vice-versa) without
 explicit conversion/discretization.
@@ -1063,6 +1104,15 @@ model = bn.independence_test(
     test='chi_square',   # also: 'pearsonr', 'g_sq', 'log_likelihood', ...
     alpha=0.05,
     prune=True)
+
+# Strength of each edge GIVEN the other parents of the target (independence_test ignores these)
+model = bn.arc_strength(model, df)              # test='auto'; result in model['arc_strength'], used by bn.plot
+model = bn.arc_strength(model, df, test='bic')  # decrease in score when the edge is removed (> 0: edge helps)
+
+# Bootstrap: how often is each edge found again?
+strength = bn.boot_strength(df, n_boot=200, seed=42, methodtype='hc', scoretype='bic')
+# DataFrame: source, target, strength (0..1), direction (0..1; ~0.5 = direction can not be determined)
+model = bn.averaged_network(strength)           # only the stable edges; or threshold=0.85
 
 # Discretize continuous columns given a structure
 # continuous_columns must be a list of column names that are continuous
@@ -1354,8 +1404,9 @@ Structure learning is sensitive to:
 * Sampling variation
 * Model assumptions
 
-Consider stability (bootstrap / resampling) and uncertainty when the user
-asks for confidence in the structure.
+Use `bn.boot_strength` and `bn.averaged_network` when the user asks for
+confidence in the structure. Report edges with a `direction` around 0.5 as
+associations without a known direction.
 
 ---
 
