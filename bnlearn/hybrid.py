@@ -321,6 +321,57 @@ def likelihood_weighting(model, n=10000, evidence=None, do=None, seed=None):
     return WeightedSamples(df, logw, states)
 
 
+# %% Counterfactuals
+def counterfactual_samples(model, n=10000, evidence=None, do=None, seed=None):
+    """Sample the world as it would have been under ``do``, for cases that match the evidence.
+
+    Every sample is a complete world drawn with likelihood_weighting() given the evidence. The noise that
+    produced this world is recovered per node, and the network is then computed again with ``do`` applied
+    and the same noise:
+
+    * continuous node : the noise is the standardized residual, which is known exactly.
+    * discrete node   : Gumbel-max model, state = argmax(log p + g) with g independent standard Gumbel noise.
+      The noise is drawn from its distribution given that the state in the sampled world was the maximum.
+
+    Returns
+    -------
+    WeightedSamples with the counterfactual values and the weights of the evidence.
+    """
+    do = dict(do or {})
+    ws = likelihood_weighting(model, n=n, evidence=evidence, seed=seed)
+    nodes, order = _build_nodes(model)
+    rng = np.random.default_rng(None if seed is None else [seed, 1])  # independent of the draws above
+    factual = {name: ws.df[name].to_numpy() for name in order}
+    values = {}
+    for name in order:
+        node = nodes[name]
+        if node['kind'] == 'continuous':
+            if name in do:
+                values[name] = np.full(n, float(do[name]))
+                continue
+            mean, std = continuous_mean_std(node['local'], factual, n)
+            noise = (factual[name] - mean) / std
+            mean, std = continuous_mean_std(node['local'], values, n)
+            values[name] = mean + std * noise
+        else:
+            states = np.asarray(node['states'])
+            if name in do:
+                values[name] = np.full(n, states[_state_index(node['states'], do[name], name)])
+                continue
+            # A zero probability gives log p = -inf. Samples with an impossible observation have weight 0.
+            with np.errstate(divide='ignore', invalid='ignore'):
+                logp = np.log(_probs(node, factual, n))
+                observed = _state_index(node['states'], factual[name], name)
+                rows = np.arange(n)
+                top = rng.gumbel(size=n)  # the maximum of log p + g is standard Gumbel, whichever state has it
+                noise = -np.log(np.exp(logp - top[:, None]) + np.exp(-rng.gumbel(size=logp.shape)))
+                noise[rows, observed] = top - logp[rows, observed]
+                values[name] = states[np.argmax(np.log(_probs(node, values, n)) + noise, axis=1)]
+
+    df = pd.DataFrame({name: values[name] for name in ws.df.columns})
+    return WeightedSamples(df, ws.logw, ws.states)
+
+
 # %% Summaries of weighted samples
 def weighted_table(ws, variables):
     """Joint probability table of discrete variables: (list of states per variable, flat probabilities in C order)."""
@@ -339,6 +390,18 @@ def weighted_moments(ws, variables):
         means[v] = float(np.sum(ws.weights * x))
         stds[v] = float(np.sqrt(np.sum(ws.weights * (x - means[v]) ** 2)))
     return means, stds
+
+
+def weighted_quantiles(ws, variables, q):
+    """Weighted quantiles of continuous variables: one dict {variable: value} per quantile in q."""
+    out = [{} for _ in q]
+    for v in variables:
+        x = ws.df[v].to_numpy(dtype=float)
+        order = np.argsort(x)
+        pos = np.searchsorted(np.cumsum(ws.weights[order]), q)
+        for res, i in zip(out, pos):
+            res[v] = float(x[order[min(i, len(x) - 1)]])
+    return out
 
 
 def resample(ws, n, seed=None):

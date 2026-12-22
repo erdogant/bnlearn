@@ -13,17 +13,27 @@ import matplotlib.pyplot as plt
 from pgmpy.inference import VariableElimination
 from pgmpy.factors.discrete import DiscreteFactor
 from pgmpy.models import LinearGaussianBayesianNetwork
+from pgmpy.base import DAG
+from scipy.stats import norm, multivariate_normal
+import numbers
+import operator
+import networkx as nx
 import numpy as np
 import pandas as pd
 import bnlearn
 import warnings
 from bnlearn.utils import model_kind, verbose_scope, is_verbose
-from bnlearn.hybrid import likelihood_weighting, weighted_table, weighted_moments
+from bnlearn.hybrid import (likelihood_weighting, weighted_table, weighted_moments, weighted_quantiles,
+                            counterfactual_samples, _build_nodes, _config_rows, _config_params)
 
 warnings.filterwarnings("ignore")
 
 # Likelihood weighting: warn when the effective sample size drops below this value.
 _MIN_ESS = 100
+# Coverage of the interval (lower, upper) that is reported for continuous query variables.
+_INTERVAL = 0.95
+# Comparison operators that are allowed in the events of probability().
+_OPERATORS = {'>': operator.gt, '>=': operator.ge, '<': operator.lt, '<=': operator.le}
 
 
 # %% Exact inference using Variable Elimination
@@ -246,11 +256,24 @@ def _fit_discrete(model, variables, evidence, to_df, elimination_order, joint, g
 
 # %% Continuous / Conditional-Gaussian inference
 class ContinuousQueryResult:
-    """Container for continuous (and CG continuous) query results."""
+    """Container for continuous (and CG continuous) query results.
 
-    def __init__(self, means, variables, evidence=None, do=None, variances=None):
+    Attributes
+    ----------
+    means, stds : dict
+        Mean and standard deviation of every query variable, given the evidence and do.
+    lower, upper : dict
+        Bounds of the central 95% interval of every query variable.
+    df : pd.DataFrame
+        The same numbers with columns variable, mean, std, lower and upper (when to_df=True).
+    """
+
+    def __init__(self, means, variables, evidence=None, do=None, variances=None, stds=None, lower=None, upper=None):
         self.means = means
         self.variances = variances
+        self.stds = stds
+        self.lower = lower
+        self.upper = upper
         self.variables = list(variables)
         self.evidence = evidence or {}
         self.do = do or {}
@@ -258,8 +281,22 @@ class ContinuousQueryResult:
         self.text = None
 
     def __repr__(self):
-        parts = ['%s: mean=%.4f' % (k, v) for k, v in self.means.items()]
+        parts = ['%s: mean=%.4f, std=%.4f' % (k, v, self.stds[k]) for k, v in self.means.items()]
         return 'ContinuousQueryResult(%s)' % ', '.join(parts)
+
+
+def _summarize_continuous(result, title, to_df):
+    """Attach the dataframe and the readable summary to a ContinuousQueryResult."""
+    if to_df:
+        result.df = pd.DataFrame([{'variable': k, 'mean': result.means[k], 'std': result.stds[k], 'lower': result.lower[k], 'upper': result.upper[k]}
+                                  for k in result.variables])
+        given = {**{f'do({k})': v for k, v in result.do.items()}, **result.evidence}
+        lines = ['%s: %s' % (title, result.variables), 'Given: %s' % given]
+        for k in result.variables:
+            lines.append('  %s -> mean = %.6f, std = %.6f, %.0f%% interval = [%.6f, %.6f]' % (k, result.means[k], result.stds[k], 100 * _INTERVAL, result.lower[k], result.upper[k]))
+        result.text = '\n'.join(lines)
+        logger.info(result.text)
+    return result
 
 
 def fit_continuous(model,
@@ -310,9 +347,22 @@ def fit_continuous(model,
     -------
     ContinuousQueryResult, discrete query object, or dict with keys
     'discrete' / 'continuous' for mixed CG queries.
+    A ContinuousQueryResult holds the mean, the standard deviation and the central 95% interval of every
+    variable (``means``, ``stds``, ``lower``, ``upper``, and together in ``df``). These describe the spread of
+    the variable itself under the fitted model. The uncertainty of the learned parameters is not included.
     """
     with verbose_scope(verbose):
         return _fit_continuous(model, variables, evidence, do, to_df, plot, elimination_order, joint, groupby, n_samples, seed)
+
+
+def _check_names(model, variables, evidence=None, do=None):
+    """Raise when a name does not occur in the model."""
+    adjmat = model.get('adjmat')
+    if adjmat is not None:
+        cols = list(adjmat.columns.astype(str))
+        for label, names in (('variables', variables), ('evidence', evidence or {}), ('do', do or {})):
+            if not np.all(np.isin([*names], cols)):
+                raise Exception('[bnlearn] >Error: [%s] should match names in the model (Case sensitive!)' % label)
 
 
 def _fit_continuous(model, variables, evidence, do, to_df, plot, elimination_order, joint, groupby, n_samples, seed):
@@ -323,15 +373,7 @@ def _fit_continuous(model, variables, evidence, do, to_df, plot, elimination_ord
     if isinstance(variables, str):
         variables = [variables]
 
-    adjmat = model.get('adjmat')
-    if adjmat is not None:
-        cols = list(adjmat.columns.astype(str))
-        if not np.all(np.isin(variables, cols)):
-            raise Exception('[bnlearn] >Error: [variables] should match names in the model (Case sensitive!)')
-        if evidence is not None and not np.all(np.isin([*evidence.keys()], cols)):
-            raise Exception('[bnlearn] >Error: [evidence] should match names in the model (Case sensitive!)')
-        if do is not None and not np.all(np.isin([*do.keys()], cols)):
-            raise Exception('[bnlearn] >Error: [do] should match names in the model (Case sensitive!)')
+    _check_names(model, variables, evidence, do)
     if do is not None and evidence is not None and (set(do.keys()) & set(evidence.keys())):
         raise Exception('[bnlearn] >Error: A variable can not be in both [do] and [evidence]: %s' % (set(do.keys()) & set(evidence.keys())))
 
@@ -354,52 +396,72 @@ def _fit_continuous(model, variables, evidence, do, to_df, plot, elimination_ord
     )
 
 
-def _linear_gaussian_means(lg, variables, evidence, do):
-    """Conditional means of a LinearGaussianBayesianNetwork under do(...) and evidence.
+def _linear_gaussian_nodes(lg):
+    """Parameters of a LinearGaussianBayesianNetwork in topological order: {node: (intercept, {parent: coefficient}, std)}."""
+    nodes = {}
+    for v in nx.topological_sort(lg):
+        cpd = lg.get_cpds(v)
+        beta = np.atleast_1d(np.asarray(cpd.beta, dtype=float))
+        nodes[v] = (beta[0], dict(zip(list(cpd.evidence or []), beta[1:])), float(cpd.std))
+    return nodes
 
-    The do-operator is applied to the model before conditioning: every node in ``do`` loses its incoming
-    edges and is fixed to the given value (mean = value, variance = 0). Evidence is then handled by ordinary
-    Gaussian conditioning on the mutilated model. Observing a variable and setting it therefore differ for
-    its ancestors: the mean of an ancestor is unchanged by do, but shifts under evidence.
+
+def _gaussian_system(nodes, do=None):
+    """Write every node as mu + W @ e, with e independent standard normal noise terms (one per node).
+
+    Every node in ``do`` loses its incoming edges and its noise, and is fixed to the given value.
+    Returns ({node: row}, mu, W).
     """
-    import networkx as nx
-    order = list(nx.topological_sort(lg))
-    idx = {v: i for i, v in enumerate(order)}
-    n = len(order)
-    mu = np.zeros(n)
-    W = np.zeros((n, n))  # every node is mu + W @ e, with e independent standard normal noise terms
-    for v in order:
+    do = do or {}
+    idx = {v: i for i, v in enumerate(nodes)}
+    mu = np.zeros(len(nodes))
+    W = np.zeros((len(nodes), len(nodes)))
+    for v, (intercept, coefs, std) in nodes.items():
         i = idx[v]
         if v in do:
             mu[i] = float(do[v])
-            continue  # incoming edges cut: no parents, no noise
-        cpd = lg.get_cpds(v)
-        beta = np.atleast_1d(np.asarray(cpd.beta, dtype=float))
-        mu[i] = beta[0]
-        for b, p in zip(beta[1:], list(cpd.evidence or [])):
-            j = idx[p]
-            mu[i] += b * mu[j]
-            W[i] += b * W[j]
-        W[i, i] += float(cpd.std)
-    cov = W @ W.T
-    obs = [v for v in evidence if v not in do]
-    out = {}
-    for v in variables:
-        i = idx[v]
-        if v in do:
-            out[v] = float(do[v])
-        elif not obs:
-            out[v] = float(mu[i])
-        else:
-            o = [idx[x] for x in obs]
-            x_o = np.array([float(evidence[x]) for x in obs])
-            gain = cov[i, o] @ np.linalg.pinv(cov[np.ix_(o, o)])
-            out[v] = float(mu[i] + gain @ (x_o - mu[o]))
-    return out
+            continue
+        mu[i] = intercept
+        for p, b in coefs.items():
+            mu[i] += b * mu[idx[p]]
+            W[i] += b * W[idx[p]]
+        W[i, i] += std
+    return idx, mu, W
 
 
-def _query_linear_gaussian(model_dict, variables, evidence=None, do=None, to_df=True):
-    """Conditional means for a LinearGaussianBayesianNetwork (step 7 + 8)."""
+def _gaussian_condition(mu_q, W_q, mu_o, W_o, x_o):
+    """Mean (one row per row of x_o) and covariance of the query nodes given the observed nodes.
+
+    Query and observed nodes are both described by the same noise terms, see _gaussian_system. They may come
+    from different systems: a counterfactual query comes from the system after do, its evidence from the one before.
+    """
+    # Standardize the observed nodes, so that variables on very different scales do not cause rounding problems.
+    scale = np.sqrt(np.sum(W_o ** 2, axis=1))
+    scale[scale == 0] = 1.0
+    Z_o = W_o / scale[:, None]
+    gain = W_q @ Z_o.T @ np.linalg.pinv(Z_o @ Z_o.T, hermitian=True)
+    mean = mu_q + ((np.atleast_2d(x_o) - mu_o) / scale) @ gain.T
+    resid = W_q - gain @ Z_o
+    return mean, resid @ resid.T
+
+
+def _linear_gaussian_posterior(lg, variables, evidence, do, counterfactual=False):
+    """Mean vector and covariance matrix of the variables in a LinearGaussianBayesianNetwork.
+
+    By default the evidence is observed after do (P(variables | do, evidence)). With counterfactual=True the
+    evidence is observed before do: it informs the noise terms, which are then kept when do is applied.
+    """
+    nodes = _linear_gaussian_nodes(lg)
+    idx, mu, W = _gaussian_system(nodes, do)
+    mu_obs, W_obs = (mu, W) if not counterfactual else _gaussian_system(nodes)[1:]
+    q = [idx[v] for v in variables]
+    o = [idx[v] for v in evidence]
+    mean, cov = _gaussian_condition(mu[q], W[q], mu_obs[o], W_obs[o], [[float(v) for v in evidence.values()]])
+    return mean[0], cov
+
+
+def _query_linear_gaussian(model_dict, variables, evidence=None, do=None, to_df=True, counterfactual=False):
+    """Exact mean, standard deviation and interval for a LinearGaussianBayesianNetwork."""
     lg = model_dict['model']
     if lg is None or not isinstance(lg, LinearGaussianBayesianNetwork):
         logger.error('Warning: linear-gaussian inference requires a LinearGaussianBayesianNetwork.')
@@ -407,70 +469,14 @@ def _query_linear_gaussian(model_dict, variables, evidence=None, do=None, to_df=
 
     evidence = dict(evidence or {})
     do = dict(do or {})
-    known = {**do, **evidence}
-
-    if do:
-        # do() cuts the incoming edges of the intervened nodes. It must not be merged with the evidence and
-        # passed to a conditional predictor, because that conditions on the value instead of setting it.
-        means = _linear_gaussian_means(lg, variables, evidence, do)
-        result = ContinuousQueryResult(means=means, variables=variables, evidence=evidence, do=do)
-        if to_df:
-            result.df = pd.DataFrame([{'variable': k, 'mean': v} for k, v in means.items()])
-            given = {**{f'do({k})': v for k, v in do.items()}, **evidence}
-            lines = ['Continuous query: %s' % variables, 'Given: %s' % given]
-            for k, v in means.items():
-                lines.append('  %s -> mean = %.6f' % (k, v))
-            result.text = '\n'.join(lines)
-            logger.info(result.text)
-        return result
-
-    means = {}
-    predict_vars = [v for v in variables if v not in known]
-    for v in variables:
-        if v in known:
-            means[v] = float(known[v])
-
-    if predict_vars:
-        all_nodes = list(lg.nodes())
-        row = {n: known[n] for n in all_nodes if n in known}
-        if not row:
-            # Without evidence or do the answer is the marginal mean of each variable, computed exactly from
-            # the coefficients (earlier versions returned one simulated draw, which is not the mean).
-            marginal = _linear_gaussian_means(lg, predict_vars, {}, {})
-            means.update(marginal)
-        else:
-            evidence_df = pd.DataFrame([row])
-            try:
-                pred = lg.predict(evidence_df)
-                if isinstance(pred, pd.DataFrame):
-                    for v in predict_vars:
-                        if v in pred.columns:
-                            means[v] = float(pred[v].iloc[0])
-                elif isinstance(pred, tuple) and len(pred) >= 2:
-                    order, mean_arr = pred[0], np.atleast_2d(pred[1])
-                    for i, name in enumerate(order):
-                        if name in predict_vars:
-                            means[name] = float(mean_arr[0, i])
-                else:
-                    for v in predict_vars:
-                        means[v] = np.nan
-            except Exception as err:
-                logger.warning('Warning: Linear-Gaussian predict failed (%s); using simulate.' % err)
-                samp = lg.simulate(n_samples=200, do=do or None, evidence=evidence or None, seed=0)
-                for v in predict_vars:
-                    if v in samp.columns:
-                        means[v] = float(samp[v].mean())
-
-    result = ContinuousQueryResult(means=means, variables=variables, evidence=evidence, do=do)
-    if to_df:
-        result.df = pd.DataFrame([{'variable': k, 'mean': v} for k, v in means.items()])
-        given = {**{f'do({k})': v for k, v in do.items()}, **evidence}
-        lines = ['Continuous query: %s' % variables, 'Given: %s' % given]
-        for k, v in means.items():
-            lines.append('  %s -> mean = %.6f' % (k, v))
-        result.text = '\n'.join(lines)
-        logger.info(result.text)
-    return result
+    mean, cov = _linear_gaussian_posterior(lg, variables, evidence, do, counterfactual=counterfactual)
+    means = dict(zip(variables, mean.tolist()))
+    stds = dict(zip(variables, np.sqrt(np.diag(cov)).tolist()))
+    z = norm.ppf(0.5 + _INTERVAL / 2)
+    result = ContinuousQueryResult(means=means, variables=variables, evidence=evidence, do=do, stds=stds,
+                                   lower={v: means[v] - z * stds[v] for v in variables},
+                                   upper={v: means[v] + z * stds[v] for v in variables})
+    return _summarize_continuous(result, 'Counterfactual query' if counterfactual else 'Continuous query', to_df)
 
 
 def _weighted_factor(ws, variables):
@@ -496,6 +502,12 @@ def _weighted_discrete_query(ws, variables, evidence, do, to_df, joint, groupby,
     return query
 
 
+def _is_exact_discrete(model_dict, names):
+    """True when a query on these nodes can be answered with Variable Elimination on the discrete (sub-)network."""
+    continuous = {c['variable'] for c in (model_dict.get('continuous_cpds') or [])}
+    return not (set(names) & continuous) and not model_dict.get('softmax_cpds') and model_dict.get('model') is not None
+
+
 def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
               elimination_order='greedy', joint=True, groupby=None, plot=False,
               n_samples=10000, seed=None):
@@ -503,9 +515,7 @@ def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
     evidence = dict(evidence or {})
     do = dict(do or {})
 
-    continuous = {c['variable'] for c in (model_dict.get('continuous_cpds') or [])}
-    discrete_only = not ((set(variables) | set(evidence) | set(do)) & continuous)
-    if discrete_only and not model_dict.get('softmax_cpds') and model_dict.get('model') is not None:
+    if _is_exact_discrete(model_dict, set(variables) | set(evidence) | set(do)):
         # Continuous nodes are never parents of discrete nodes here, so they drop out of a discrete query.
         return fit_discrete(
             model_dict,
@@ -520,10 +530,18 @@ def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
         )
 
     ws = likelihood_weighting(model_dict, n=n_samples, evidence=evidence, do=do, seed=seed)
+    _report_ess(ws, n_samples)
+    return _query_weighted_samples(ws, variables, evidence, do, to_df, joint, groupby, plot, title='CG continuous query')
+
+
+def _report_ess(ws, n_samples):
     logger.info('Likelihood weighting with %d samples. Effective sample size: %.0f' % (n_samples, ws.ess))
     if ws.ess < _MIN_ESS:
         logger.warning('Warning: effective sample size is only %.0f of %d samples; the evidence is unlikely under the model. Increase n_samples.' % (ws.ess, n_samples))
 
+
+def _query_weighted_samples(ws, variables, evidence, do, to_df, joint, groupby, plot, title):
+    """Summarize weighted samples: probability tables for discrete variables, moments and interval for continuous ones."""
     disc_query = [v for v in variables if ws.is_discrete(v)]
     cont_query = [v for v in variables if not ws.is_discrete(v)]
 
@@ -534,16 +552,10 @@ def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
     cont_result = None
     if cont_query:
         means, stds = weighted_moments(ws, cont_query)
-        cont_result = ContinuousQueryResult(means=means, variables=cont_query, evidence=evidence, do=do, variances=stds)
+        lower, upper = weighted_quantiles(ws, cont_query, [0.5 - _INTERVAL / 2, 0.5 + _INTERVAL / 2])
+        cont_result = ContinuousQueryResult(means=means, variables=cont_query, evidence=evidence, do=do, variances=stds, stds=stds, lower=lower, upper=upper)
         cont_result.ess = ws.ess
-        if to_df:
-            cont_result.df = pd.DataFrame([{'variable': k, 'mean': means[k], 'std': stds[k]} for k in cont_query])
-            given = {**{f'do({k})': v for k, v in do.items()}, **evidence}
-            lines = ['CG continuous query: %s' % cont_query, 'Given: %s' % given]
-            for k in cont_query:
-                lines.append('  %s -> mean = %.6f, std = %.6f' % (k, means[k], stds[k]))
-            cont_result.text = '\n'.join(lines)
-            logger.info(cont_result.text)
+        _summarize_continuous(cont_result, title, to_df)
 
     if cont_result is None:
         return disc_result
@@ -557,6 +569,303 @@ def _query_cg(model_dict, variables, evidence=None, do=None, to_df=True,
         'do': do,
         'ess': ws.ess,
     }
+
+
+# %% Prediction of continuous variables for many rows
+def _predict_gaussian(model, variables, df):
+    """Exact mean and std of continuous variables for every row of df, or None when there is no closed form.
+
+    Given all discrete nodes, a conditional Gaussian model is a linear Gaussian model. The closed form
+    therefore needs every discrete node in df, and also the continuous parents of discrete nodes.
+    """
+    observed = list(df.columns)
+    if model_kind(model) == 'linear-gaussian':
+        groups = [(_linear_gaussian_nodes(model['model']), np.arange(len(df)))]
+    else:
+        nodes, order = _build_nodes(model)
+        continuous = [v for v in order if nodes[v]['kind'] == 'continuous']
+        discrete = [v for v in order if v not in continuous]
+        required = set(discrete).union(*[nodes[v]['parents'] for v in discrete])
+        if not set(variables) <= set(continuous) or not required <= set(observed):
+            return None
+        groups = []
+        for key, rows in _config_rows(df, discrete, len(df)).items():
+            state = dict(zip(discrete, key))
+            regime = {}
+            for v in continuous:
+                local = nodes[v]['local']
+                cfg = _config_params(local, tuple(state[p] for p in local['disc_parents']))
+                regime[v] = (cfg['beta'][0], dict(zip(local['cont_parents'], cfg['beta'][1:])), cfg['std'])
+            groups.append((regime, rows))
+
+    means = np.empty((len(df), len(variables)))
+    stds = np.empty((len(df), len(variables)))
+    for nodes, rows in groups:
+        idx, mu, W = _gaussian_system(nodes)
+        names = [v for v in observed if v in idx]
+        o = [idx[v] for v in names]
+        q = [idx[v] for v in variables]
+        x_o = df[names].iloc[rows].to_numpy(dtype=float)
+        means[rows], cov = _gaussian_condition(mu[q], W[q], mu[o], W[o], x_o)
+        stds[rows] = np.sqrt(np.diag(cov))
+    return means, stds
+
+
+# %% Probability of an event
+def probability(model, event, evidence=None, do=None, n_samples=10000, seed=None, verbose=None):
+    """Probability of an event or range, P(event | evidence, do).
+
+    Works for discrete, linear-Gaussian and conditional Gaussian (mixed) models.
+
+    Parameters
+    ----------
+    model : dict
+        bnlearn model after parameter learning.
+    event : dict
+        One condition per variable. The event occurs when all conditions hold.
+            * {'X': ('>', 5)}       : comparison, one of '>', '>=', '<', '<='
+            * {'X': (2, 5)}         : range, 2 <= X <= 5
+            * {'Rain': 1}           : state of a discrete variable
+            * {'Season': ['summer', 'autumn']} : one of these states
+            * {'X': ('>', 5), 'Rain': 1}       : both
+    evidence : dict, optional
+        Observed values, as in :func:`fit`.
+    do : dict, optional
+        Interventions, as in :func:`fit`.
+    n_samples : int, (default: 10000)
+        Mixed models: number of samples for likelihood weighting.
+    seed : int, optional
+        Random seed for the sampling and for the numerical integration.
+    verbose : None, int or str, (default: None)
+        Messages of this call only. See :func:`fit`.
+
+    Returns
+    -------
+    float
+        The probability of the event.
+
+    Notes
+    -----
+    Discrete models are answered exactly with Variable Elimination. Linear-Gaussian models use the normal
+    distribution: exact for one variable, and numerical integration for an event on several variables. Mixed models use
+    likelihood weighting, unless the query only involves discrete nodes that have no continuous parents.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> model = bn.fetch('sprinkler')
+    >>> bn.inference.probability(model, event={'Wet_Grass': 1, 'Rain': 0}, evidence={'Sprinkler': 1})
+    >>> # 0.63
+
+    """
+    with verbose_scope(verbose):
+        return _probability(model, event, dict(evidence or {}), dict(do or {}), n_samples, seed)
+
+
+def _probability(model, event, evidence, do, n_samples, seed):
+    if not event:
+        raise ValueError('[bnlearn] >[event] must contain at least one condition, such as {"X": (">", 5)}.')
+    variables = list(event)
+    _check_names(model, variables, evidence, do)
+    fixed = set(event) & (set(evidence) | set(do))
+    if fixed:
+        raise ValueError('[bnlearn] >A variable can not be in both [event] and [evidence] or [do]: %s' % fixed)
+    if set(evidence) & set(do):
+        raise ValueError('[bnlearn] >A variable can not be in both [do] and [evidence]: %s' % (set(evidence) & set(do)))
+
+    if model_kind(model) == 'linear-gaussian':
+        mean, cov = _linear_gaussian_posterior(model['model'], variables, evidence, do)
+        bounds = np.array([_event_bounds(v, event[v]) for v in variables])
+        return _gaussian_box(mean, cov, bounds[:, 0], bounds[:, 1], seed)
+
+    if _is_exact_discrete(model, set(variables) | set(evidence) | set(do)):
+        query = fit_discrete(model, variables=variables, evidence=evidence or None, do=do or None, to_df=False)
+        masks = [_event_mask(v, np.asarray(query.state_names[v]), event[v], query.state_names[v]) for v in query.variables]
+        return float(query.values[np.ix_(*masks)].sum())
+
+    ws = likelihood_weighting(model, n=n_samples, evidence=evidence, do=do, seed=seed)
+    _report_ess(ws, n_samples)
+    hit = np.ones(n_samples, dtype=bool)
+    for v in variables:
+        hit &= _event_mask(v, ws.df[v].to_numpy(), event[v], ws.states.get(v))
+    return float(min(np.sum(ws.weights[hit]), 1.0))
+
+
+def _event_comparisons(variable, condition):
+    """Write ('>', 5) or (2, 5) as a list of (operator, value)."""
+    if len(condition) == 2 and isinstance(condition[1], numbers.Real):
+        low, high = condition
+        if isinstance(low, str) and low in _OPERATORS:
+            return [(low, high)]
+        if isinstance(low, numbers.Real) and low <= high:
+            return [('>=', low), ('<=', high)]
+    raise ValueError("[bnlearn] >Condition %s for [%s] is not valid. Use a comparison such as ('>', 5), or a range (low, high)." % (condition, variable))
+
+
+def _event_bounds(variable, condition):
+    """Lower and upper bound of the condition on a continuous variable."""
+    if not isinstance(condition, tuple):
+        raise ValueError("[bnlearn] >[%s] is continuous, so a single value has probability 0. Use a comparison such as ('>', 5), or a range (low, high)." % variable)
+    low, high = -np.inf, np.inf
+    for op, value in _event_comparisons(variable, condition):
+        if op in ('>', '>='):
+            low = value
+        else:
+            high = value
+    return low, high
+
+
+def _event_mask(variable, values, condition, states=None):
+    """Boolean array: which values satisfy the condition. ``states`` is None for a continuous variable."""
+    if isinstance(condition, tuple) or states is None:
+        _event_bounds(variable, condition)  # validates
+        return np.all([_OPERATORS[op](values, x) for op, x in _event_comparisons(variable, condition)], axis=0)
+    wanted = condition if isinstance(condition, list) else [condition]
+    unknown = [x for x in wanted if x not in states]
+    if unknown:
+        raise ValueError('[bnlearn] >%s not valid for variable [%s]. Valid states: %s' % (unknown, variable, list(states)))
+    return np.isin(values, wanted)
+
+
+def _gaussian_box(mean, cov, low, high, seed):
+    """P(low <= X <= high) for a multivariate normal X."""
+    std = np.sqrt(np.diag(cov))
+    known = std == 0
+    if np.any((mean[known] < low[known]) | (mean[known] > high[known])):
+        return 0.0
+    if np.all(known):
+        return 1.0
+    std = std[~known]
+    low = (low[~known] - mean[~known]) / std
+    high = (high[~known] - mean[~known]) / std
+    if len(std) == 1:
+        # Use the smaller tail: 1 - cdf loses all digits far to the right.
+        return float(norm.cdf(high[0]) - norm.cdf(low[0]) if low[0] < 0 else norm.sf(low[0]) - norm.sf(high[0]))
+    corr = cov[np.ix_(~known, ~known)] / np.outer(std, std)
+    p = multivariate_normal(cov=corr, allow_singular=True, seed=seed).cdf(high, lower_limit=low)
+    return float(np.clip(p, 0.0, 1.0))
+
+
+# %% Counterfactuals
+def counterfactual(model, variables, evidence, do, to_df=True, n_samples=10000, seed=None, verbose=None):
+    """Counterfactual query: given what was observed, what would have happened under do?
+
+    ``evidence`` is what happened in reality. ``do`` is what is changed afterwards, for the same case. This differs
+    from :func:`fit` with both arguments, where the evidence is observed after the intervention. The same
+    variable may therefore be in both: observed X=0, but what if X had been 1?
+
+    The computation follows Pearl's three steps:
+        1. Abduction: the evidence informs the noise terms of the case (everything not explained by the parents).
+        2. Action: the incoming edges of the nodes in ``do`` are cut and the nodes are set.
+        3. Prediction: the network is computed again with the same noise terms.
+
+    Parameters
+    ----------
+    model : dict
+        bnlearn model after parameter learning (discrete, linear-gaussian or cg).
+    variables : str or list of str
+        Query variables.
+    evidence : dict
+        Observed values in the real world. Give all values that are known for the case.
+    do : dict
+        Values that are set in the counterfactual world.
+    to_df : bool, (default: True)
+        Store the results as a dataframe in .df and a summary in .text.
+    n_samples : int, (default: 10000)
+        Discrete and mixed models: number of samples.
+    seed : int, optional
+        Discrete and mixed models: random seed.
+    verbose : None, int or str, (default: None)
+        Messages of this call only. See :func:`fit`.
+
+    Returns
+    -------
+    The same types as :func:`fit`, for the variables in the counterfactual world.
+
+    Notes
+    -----
+    * The edges must be causal, and there must be no hidden common causes. A counterfactual depends more
+      strongly on these assumptions than a prediction does.
+    * Linear-Gaussian models are answered exactly.
+    * For discrete nodes the probability tables do not determine the counterfactual: different mechanisms can
+      give the same tables. The Gumbel-max model [1]_ is used, which assumes that an outcome does not
+      change to another state when do made the observed state relatively more likely. For nodes with two states
+      this is the usual monotonicity assumption. The results for discrete nodes are approximate (sampling).
+
+    References
+    ----------
+    .. [1] Oberst, M., & Sontag, D. (2019). Counterfactual Off-Policy Evaluation with Gumbel-Max Structural
+       Causal Models. ICML.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> model = bn.fetch('sprinkler')
+    >>> # The sprinkler was on and the grass was wet. Would it have been wet with the sprinkler off?
+    >>> q = bn.inference.counterfactual(model, variables=['Wet_Grass'], evidence={'Sprinkler': 1, 'Wet_Grass': 1}, do={'Sprinkler': 0}, seed=0)
+    >>> q.df
+
+    """
+    with verbose_scope(verbose):
+        if isinstance(variables, str):
+            variables = [variables]
+        if not do:
+            raise ValueError('[bnlearn] >[do] is required: it describes what is different in the counterfactual world.')
+        evidence, do = dict(evidence or {}), dict(do)
+        _check_names(model, variables, evidence, do)
+        if model_kind(model) == 'linear-gaussian':
+            return _query_linear_gaussian(model, variables, evidence, do, to_df, counterfactual=True)
+        ws = counterfactual_samples(model, n=n_samples, evidence=evidence, do=do, seed=seed)
+        _report_ess(ws, n_samples)
+        return _query_weighted_samples(ws, variables, evidence, do, to_df, joint=True, groupby=None, plot=False, title='Counterfactual query')
+
+
+# %% d-separation
+def dsep(model, x, y, evidence=None):
+    """Is x independent of y given the evidence, according to the graph (d-separation)?
+
+    Only the edges are used, so the model does not need parameters. To test independence in data, use
+    :func:`bnlearn.independence_test`.
+
+    Parameters
+    ----------
+    model : dict
+        bnlearn model with a directed acyclic graph.
+    x, y : str
+        Names of the two nodes.
+    evidence : str or list of str, optional
+        Names of the nodes that are observed.
+
+    Returns
+    -------
+    bool
+        True: x and y are d-separated, so they are independent given the evidence.
+        False: there is an open path between x and y, so they can be dependent.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> model = bn.fetch('sprinkler')
+    >>> bn.inference.dsep(model, 'Sprinkler', 'Rain')
+    >>> # False: Cloudy is a common cause
+    >>> bn.inference.dsep(model, 'Sprinkler', 'Rain', evidence='Cloudy')
+    >>> # True
+    >>> bn.inference.dsep(model, 'Sprinkler', 'Rain', evidence=['Cloudy', 'Wet_Grass'])
+    >>> # False: observing the common effect Wet_Grass opens a path
+
+    """
+    evidence = [evidence] if isinstance(evidence, str) else list(evidence or [])
+    adjmat = model['adjmat']
+    unknown = [v for v in [x, y] + evidence if v not in adjmat.columns]
+    if unknown:
+        raise ValueError('[bnlearn] >%s not in the model (case sensitive!). Available nodes: %s' % (unknown, list(adjmat.columns)))
+    if x == y or x in evidence or y in evidence:
+        raise ValueError('[bnlearn] >[x], [y] and [evidence] must be different nodes.')
+    dag = DAG()
+    dag.add_nodes_from(adjmat.columns)
+    # Weights can be negative (regression coefficients), so test for non-zero.
+    dag.add_edges_from([(u, v) for u in adjmat.index for v in adjmat.columns if adjmat.loc[u, v] != 0])
+    return not dag.is_dconnected(x, y, observed=evidence)
 
 
 #%%

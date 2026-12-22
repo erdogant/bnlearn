@@ -6,14 +6,14 @@
 > query = bn.inference.fit(
 >     model,                       # discrete CPDs, LinearGaussian, or CG model
 >     variables=['Target'],        # list of query variables
->     evidence={'A': 1, 'B': 0},   # type must match the supported CG combinations
+>     evidence={'A': 1, 'B': 0},   # discrete states and/or continuous values
 >     to_df=True,
 >     elimination_order='greedy',
 >     joint=True,
 >     do=None,                     # interventional assignment, e.g. {'X': 1}
 > )
 > # Discrete: query.df → columns = variables + 'p'
-> # Continuous/CG continuous: ContinuousQueryResult with .means / .df / .text
+> # Continuous/CG continuous: ContinuousQueryResult with .means / .stds / .lower / .upper / .df / .text
 > ```
 >
 > `fit()` routes to `fit_discrete` (Variable Elimination) or `fit_continuous`
@@ -25,8 +25,12 @@
 > - `evidence={'X': x}` → observational `P(Y | X = x)` when types are compatible
 > - `do={'X': x}` → interventional `P(Y | do(X = x))` (Pearl's do-operator)
 > - Linear-Gaussian: continuous evidence → continuous query (conditional mean)
-> - CG: continuous←discrete/continuous evidence works; **discrete←continuous does not**
->   (returns the discrete marginal; see Continuous and hybrid inference below)
+> - CG: discrete and continuous evidence can be combined for each query variable
+>
+> Other questions (see the last sections of this file):
+> - `bn.inference.probability(model, event={'X': ('>', 5)}, evidence=...)` → probability of an event or range
+> - `bn.inference.counterfactual(model, variables, evidence, do)` → what would have happened in an observed case
+> - `bn.inference.dsep(model, 'X', 'Y', evidence=['Z'])` → independence according to the graph
 
 ---
 
@@ -1888,26 +1892,86 @@ q = bn.inference.fit_discrete(model_disc, variables=['Wet_Grass'], evidence={'Ra
 q = bn.inference.fit_continuous(model_lg, variables=['Y'], evidence={'X': 0.5})
 ```
 
-## CG structural limitation
+## Mixed evidence in CG models
 
-The CG engine keeps discrete and continuous inference separate:
+CG models combine discrete and continuous nodes freely in `variables`, `evidence` and `do`:
 
-* Discrete targets → Variable Elimination on TabularCPDs only.
-* Continuous targets → local Gaussian CPDs (`continuous_cpds`).
-* **No bridge** evaluates continuous evidence and injects it into a discrete CPT.
+* Only discrete nodes involved, and no discrete node with a continuous parent → exact Variable Elimination.
+* Everything else, such as `P(Machine failure | Torque [Nm] = 40)` → likelihood weighting. The result is
+  approximate: set `n_samples` and `seed`, and check the effective sample size in `.ess`.
 
-Therefore:
+* `P(torque | fail=1)` — likelihood weighting.
+* `P(fail | torque=40)` — likelihood weighting, conditioned on the torque.
+* `P(fail | discrete parents)` — exact, when no discrete node has a continuous parent.
 
-* `P(torque | fail=1)` — OK (continuous query, discrete evidence).
-* `P(fail | fail parents discrete)` — OK.
-* `P(fail | torque=40)` — **not** conditional on torque; you get the **marginal**
-  of `fail`. Continuous evidence is not applied to discrete queries.
+---
 
-This constraint is informative for modelling choices:
+# Uncertainty of continuous queries
 
-* Use **CG** when the question is about continuous sensor behaviour (including
-  under discrete regimes).
-* Use a **discretized discrete BN** when the decision target is binary/categorical
-  and must be conditioned on sensor thresholds (e.g. machine failure given torque).
-* Do not treat discretization as a mere simplification of CG for that class of
-  questions — it is the appropriate inference path given the architecture.
+A continuous query variable has a mean, a standard deviation and a central 95% interval:
+
+```python
+q = bn.inference.fit(model_lg, variables=['Y'], evidence={'X': 0.5})
+q.means['Y'], q.stds['Y'], q.lower['Y'], q.upper['Y']
+q.df   # columns: variable, mean, std, lower, upper
+```
+
+* Linear-Gaussian: exact. CG: weighted samples, so set `seed` for reproducible results.
+* The interval describes the spread of the variable, not the uncertainty of the learned parameters. Mention this for small datasets.
+* Use `.stds`. In CG results `.variances` also holds standard deviations, in spite of its name.
+
+---
+
+# Probability of an event or range
+
+```python
+bn.inference.probability(model, event, evidence=None, do=None, n_samples=10000, seed=None)  # → float
+```
+
+| Question | `event` |
+| -------- | ------- |
+| X above 5 | `{'X': ('>', 5)}` (also `>=`, `<`, `<=`) |
+| X from 2 to 5 | `{'X': (2, 5)}` |
+| Rain is 1 | `{'Rain': 1}` |
+| Season is summer or autumn | `{'Season': ['summer', 'autumn']}` |
+| X above 5 and Rain is 1 | `{'X': ('>', 5), 'Rain': 1}` |
+
+* Works for discrete (exact), linear-Gaussian (normal distribution) and CG models (mostly likelihood weighting).
+* A single value of a continuous variable has probability 0 and raises `ValueError`. Use a range.
+* A variable cannot be in both `event` and `evidence` or `do`.
+
+---
+
+# Counterfactuals
+
+```python
+q = bn.inference.counterfactual(
+    model,
+    variables=['wear'],
+    evidence={'load': 70, 'temperature': 80, 'wear': 31},  # what happened
+    do={'load': 50},                                       # what if
+    n_samples=10000, seed=0)
+q.df
+```
+
+* Use it for a specific, already observed case. Use `fit(..., do=...)` for the effect on an average or future case.
+* `evidence` is observed **before** `do`. In `fit` it is observed after. A variable may be in both here.
+* Give all known values of the case as evidence, including the outcome. More evidence gives less uncertainty.
+* Results have the same types as `fit`.
+* Linear-Gaussian models are exact. Discrete and CG models are sampled.
+* The DAG must be causal without hidden common causes. State this assumption in the answer.
+* For discrete nodes the CPTs do not determine the counterfactual. bnlearn uses the Gumbel-max model
+  (Oberst and Sontag, 2019), which equals monotonicity for nodes with two states. For nodes with more states, report
+  that the result depends on this assumption.
+
+---
+
+# d-separation
+
+```python
+bn.inference.dsep(model, 'X', 'Y', evidence=['Z'])  # True: independent given Z according to the graph
+```
+
+* `evidence` holds node names, not values. No parameters are needed.
+* `False` means that dependence is possible, not that it is proven.
+* It says nothing about the data. Use `bn.independence_test` for a statistical test.

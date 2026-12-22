@@ -119,6 +119,9 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | Test conditional independence   | Independence testing            |
 | Estimate probabilities          | Parameter learning              |
 | Ask probability questions       | Inference                       |
+| Probability of a range or event | `bn.inference.probability`      |
+| "What would have happened if"   | `bn.inference.counterfactual`   |
+| Is X independent of Y given Z in the graph | `bn.inference.dsep`  |
 | Predict a variable              | Prediction                      |
 | Generate synthetic observations | Sampling                        |
 | Compare networks                | Structure scoring               |
@@ -248,8 +251,7 @@ See:
 When variables contain a mixture of discrete and continuous values:
 
 1. Identify the variable types (`utils.infer_data_type` / automatic detection).
-2. Choose the model from the **query target**, not only from the data types
-   (see CG inference limitation below).
+2. Choose the model from the **query target**, not only from the data types.
 3. Structure: `scoretype='bic-cg'` (or `'auto'`) for a Conditional Gaussian graph.
 4. Parameters: `methodtype='cg'` (or `'auto'`).
 
@@ -261,36 +263,15 @@ q = bn.inference.fit(model, variables=['torque'], evidence={'fail': 1})
 df_s = bn.sampling(model, n=200, methodtype='cg')
 ```
 
-### CG inference limitation (important)
+### CG inference
 
-The CG engine is a **hybrid** that does not fully couple the two sides:
+CG models combine discrete and continuous nodes freely in `variables`, `evidence` and `do`:
 
-* Discrete nodes → Variable Elimination on the discrete sub-network (TabularCPDs).
-* Continuous nodes → local Gaussian CPDs (`continuous_cpds`).
-* There is **no bridge** that takes a continuous parent value, evaluates a
-  Gaussian CPD, and propagates that result into a **discrete** target.
+* Only discrete nodes involved, and no discrete node with a continuous parent → exact Variable Elimination.
+* Everything else, such as `P(Machine failure | Torque [Nm] = 40)` → likelihood weighting. The result is
+  approximate: set `n_samples` and `seed`, and check the effective sample size in `.ess`.
 
-| Query | Evidence | Result |
-| ----- | -------- | ------ |
-| Continuous | Discrete and/or continuous | Conditional mean / local Gaussian (correct) |
-| Discrete | Discrete only | CPT / VE (correct) |
-| Discrete | Continuous | **Marginal** of the discrete node — **not** conditioned on the continuous value |
-
-Example of what is **not** supported:
-`P(Machine failure | Torque [Nm] = 40)` in a CG model where failure is discrete
-and torque is continuous. The continuous evidence is ignored for the discrete
-query; you get the marginal failure distribution.
-
-This is an **architectural constraint**, not a temporary bug. It is also an
-argument for discretization when the decision target is discrete (e.g. binary
-failure driven by operational thresholds):
-
-* **CG** — right tool when you need continuous sensor dynamics and continuous
-  queries (how torque / temperature propagate given discrete regimes).
-* **Discrete BN** (after `bn.discretize`) — right tool when the target is a
-  binary / categorical event and you must condition on sensor-like evidence.
-* The **target of the analysis** decides the approach; discretization is not
-  merely a weaker version of CG for failure-prediction questions.
+Discretize instead (`bn.discretize`) when relations are clearly not linear, or when the user wants fixed thresholds.
 
 Do not silently convert variables without explaining the consequences.
 
@@ -595,6 +576,12 @@ Before prediction:
 4. Determine whether the target is discrete or continuous.
 5. Report uncertainty where available.
 
+```python
+bn.predict(model, df, variables=['Y'])
+# Discrete Y   → columns Y (most likely state) and p
+# Continuous Y → columns Y (mean) and Y_std (standard deviation)
+```
+
 Do not describe prediction as causal intervention.
 
 ---
@@ -729,6 +716,26 @@ When the user asks:
 > What happens if I force / set / change X to a particular value?
 
 interpret this as an intervention problem and use `do=`.
+
+### Counterfactuals
+
+When the user asks about a **specific case that was already observed** ("this machine failed at load 70, would it have
+failed at load 50?"), use a counterfactual instead of `do` alone:
+
+```python
+q = bn.inference.counterfactual(
+    model,
+    variables=['wear'],
+    evidence={'load': 70, 'temperature': 80, 'wear': 31},  # what happened
+    do={'load': 50},                                       # what if
+    seed=0)
+```
+
+| Question | Call |
+| -------- | ---- |
+| What do we see when X = x? | `fit(..., evidence={'X': x})` |
+| What happens when we set X = x? | `fit(..., do={'X': x})` |
+| What would have happened in this case with X = x? | `counterfactual(..., evidence=observed_case, do={'X': x})` |
 
 Causal interpretation of the underlying DAG still requires the usual
 assumptions (no hidden confounding, correct causal graph, etc.). See
@@ -947,6 +954,21 @@ bn.inference.fit(model, variables=['Wet_Grass'], evidence={'Sprinkler': 1})
 bn.inference.fit(model, variables=['Wet_Grass'], do={'Sprinkler': 1})
 ```
 
+**Continuous query variables** return `.means`, `.stds`, `.lower`, `.upper` (95% interval), and the same in `.df`.
+
+**Event or range, counterfactual, d-separation**
+
+```python
+# P(event | evidence, do) as a float. Conditions: ('>', 5), (low, high), state, [state, state]
+bn.inference.probability(model, event={'X': ('>', 5)}, evidence={'Y': 1}, do=None, n_samples=10000, seed=None)
+
+# What would have happened in the observed case. A variable may be in both evidence and do.
+bn.inference.counterfactual(model, variables=['Y'], evidence={'X': 0, 'Y': 1}, do={'X': 1}, n_samples=10000, seed=None)
+
+# True when x and y are d-separated given the evidence (names only). Uses the graph, not the data.
+bn.inference.dsep(model, 'X', 'Y', evidence=['Z'])
+```
+
 **Pattern: inference on a hand-built DAG with placeholder CPDs**
 
 ```python
@@ -997,8 +1019,13 @@ yhat = bn.predict(
     variables,       # target variable name(s) but must be in of df.columns
     to_df=True,
     method='max',    # 'max' (MAP) or probability
+    n_samples=10000, # mixed models only: samples per unique row when there is no closed form
+    seed=None,       # mixed models only
 )
 ```
+
+- Discrete target: columns `target` and `p`. Continuous target: columns `target` (mean) and `target_std`.
+- With a continuous or mixed model, all columns must be nodes of the model, and missing values raise `ValueError`.
 
 ---
 

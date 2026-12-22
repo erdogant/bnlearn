@@ -201,11 +201,11 @@ Continuous and hybrid inference
 ``bn.inference.fit`` detects the fitted model type and routes accordingly:
 
 * **Discrete** Bayesian networks → ``fit_discrete`` (Variable Elimination; original behaviour).
-* **Linear-Gaussian** networks → ``fit_continuous`` (conditional means via predict / simulate).
-* **Conditional-Gaussian** (mixed) networks → discrete queries via Variable Elimination and continuous queries via the fitted CG local regressions.
+* **Linear-Gaussian** networks → ``fit_continuous`` (exact conditional mean, standard deviation and interval).
+* **Conditional-Gaussian** (mixed) networks → Variable Elimination when only discrete nodes are involved, otherwise likelihood weighting.
 
 You can also call ``fit_discrete`` or ``fit_continuous`` directly. The do-operator works
-for discrete, continuous, and CG interventions within the type combinations below.
+for discrete, continuous, and CG models.
 
 .. code-block:: python
 
@@ -232,31 +232,188 @@ for discrete, continuous, and CG interventions within the type combinations belo
     print(q_do.means)
 
 Continuous results are returned as a ``ContinuousQueryResult`` with attributes
-``.means``, ``.variances`` (when available), ``.df``, and ``.text``.
+``.means``, ``.stds``, ``.lower``, ``.upper``, ``.df``, and ``.text``.
 
-For Conditional-Gaussian models, continuous query variables produce means (and local
-residual std) given discrete configurations and continuous parents in the evidence.
-Discrete query variables produce probability tables from the discrete sub-model.
-
-.. _cg-inference-limitation-inference:
-
-CG limits for discrete targets
+Mixed evidence in CG models
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The CG engine keeps discrete and continuous inference separate. There is **no bridge**
-that evaluates continuous evidence and injects it into a discrete CPT.
+Discrete and continuous nodes can be combined freely in ``variables``, ``evidence`` and ``do``. For example,
+``P(Machine failure | Torque = 40)`` with a binary failure and a continuous torque is conditioned on the torque.
 
-* Continuous query + discrete/continuous evidence → conditional local Gaussian (correct).
-* Discrete query + discrete evidence → Variable Elimination (correct).
-* Discrete query + continuous evidence → **marginal** of the discrete node; continuous
-  evidence is not applied.
-
-Example: ``P(Machine failure | Torque = 40)`` in a CG model with binary failure and
-continuous torque is **not** conditioned on torque. Use a discretized discrete BN when
-the target is a failure-style event that must depend on sensor thresholds
-(see :doc:`Discretizing` and :doc:`Continuous Data`).
+* Queries that only involve discrete nodes, in a model where no discrete node has a continuous parent, are
+  answered exactly with Variable Elimination.
+* All other queries use likelihood weighting. These results are approximate. Set ``n_samples`` and ``seed``, and check
+  the effective sample size in the attribute ``ess``.
 
 See :doc:`Continuous Data` for more hybrid examples.
+
+
+Uncertainty of continuous queries
+=========================================
+
+A query on a continuous variable returns the mean, the standard deviation, and the range that contains the variable with
+95% probability. The numbers are in ``.means``, ``.stds``, ``.lower`` and ``.upper``, and together in ``.df``.
+
+The example below is used in the next sections as well. The load of a machine influences its temperature, and both
+influence the wear.
+
+.. code-block:: python
+
+    import bnlearn as bn
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(1)
+    n = 2000
+    load = rng.normal(50, 10, size=n)
+    temperature = 20 + 0.8 * load + rng.normal(scale=4, size=n)
+    wear = 5 + 0.1 * load + 0.2 * temperature + rng.normal(scale=2, size=n)
+    df = pd.DataFrame({'load': load, 'temperature': temperature, 'wear': wear})
+
+    DAG = bn.make_DAG([('load', 'temperature'), ('load', 'wear'), ('temperature', 'wear')])
+    model = bn.parameter_learning.fit(DAG, df, methodtype='linear-gaussian')
+
+    # Which wear do we expect at a load of 70?
+    q = bn.inference.fit(model, variables=['wear'], evidence={'load': 70})
+    print(q.df)
+
+    #   variable   mean   std  lower  upper
+    # 0     wear  27.11  2.16  22.88  31.34
+
+The expected wear is 27.1, and 95% of the machines with this load have a wear between 22.9 and 31.3.
+The spread describes the variable itself. It does not include the uncertainty of the learned parameters, which matters
+for small datasets.
+
+
+Probability of an event or range
+=========================================
+
+``bn.inference.probability`` answers questions such as ``P(X > 5 | Y)``. It works for discrete, continuous and mixed models.
+The event is a dictionary with one condition per variable:
+
+* ``{'X': ('>', 5)}``: a comparison with ``>``, ``>=``, ``<`` or ``<=``.
+* ``{'X': (2, 5)}``: a range, from 2 up to and including 5.
+* ``{'Rain': 1}``: a state of a discrete variable.
+* ``{'Season': ['summer', 'autumn']}``: one of several states.
+
+With more than one variable, all conditions must hold.
+
+.. code-block:: python
+
+    # Continuous: probability that the wear exceeds 30 at a load of 70
+    bn.inference.probability(model, event={'wear': ('>', 30)}, evidence={'load': 70})
+    # 0.090
+
+    # Probability of a range
+    bn.inference.probability(model, event={'wear': (25, 30)}, evidence={'load': 70})
+    # 0.746
+
+    # Discrete: wet grass and no rain, given that the sprinkler is on
+    sprinkler = bn.fetch('sprinkler')
+    bn.inference.probability(sprinkler, event={'Wet_Grass': 1, 'Rain': 0}, evidence={'Sprinkler': 1})
+    # 0.63
+
+``do`` can be used in the same way as in ``bn.inference.fit``.
+
+In a mixed model, a discrete outcome can depend on a continuous measurement:
+
+.. code-block:: python
+
+    torque = rng.normal(40, 10, size=n)
+    failure = (rng.random(n) < 1 / (1 + np.exp(-(torque - 55) / 4))).astype(int)
+    df_mix = pd.DataFrame({'torque': torque, 'failure': failure})
+    model_mix = bn.parameter_learning.fit(bn.make_DAG([('torque', 'failure')]), df_mix, methodtype='cg')
+
+    bn.inference.probability(model_mix, event={'failure': 1}, evidence={'torque': 40}, seed=0)
+    # 0.02
+    bn.inference.probability(model_mix, event={'failure': 1}, evidence={'torque': 60}, seed=0)
+    # 0.83
+
+
+Counterfactuals
+=========================================
+
+A counterfactual asks what would have happened in a case that was already observed, if something had been different.
+
+* ``evidence`` only: what do we expect for machines with a load of 50?
+* ``do``: what do we expect when we set the load of a machine to 50?
+* counterfactual: **this** machine had a load of 70 and a wear of 31. What would its wear have been at a load of 50?
+
+The observation tells us something about this specific machine, such as that it wears faster than average. The
+counterfactual keeps that information. The steps are those of Pearl: estimate the noise of the case from the evidence, apply the
+intervention, and compute the network again with the same noise.
+
+.. code-block:: python
+
+    q = bn.inference.counterfactual(
+        model,
+        variables=['temperature', 'wear'],
+        evidence={'load': 70, 'temperature': 80, 'wear': 31},   # what happened
+        do={'load': 50},                                        # what if
+    )
+    print(q.df)
+
+    #       variable   mean  std  lower  upper
+    # 0  temperature  64.23  0.0  64.23  64.23
+    # 1         wear  25.88  0.0  25.88  25.88
+
+The wear would have been 25.9. The average machine at a load of 50 has a wear of 22.0, so this machine remains worse than
+average. The standard deviation is 0 because all variables of this machine were observed. With partial evidence, the
+standard deviation shows the uncertainty that remains.
+
+A variable can be in both ``evidence`` and ``do``, as the load is here. In ``bn.inference.fit`` that is not possible, because
+there the evidence is observed after the intervention.
+
+It also works for discrete and mixed models:
+
+.. code-block:: python
+
+    # The sprinkler was on, there was no rain, and the grass was dry. Would rain have made it wet?
+    q = bn.inference.counterfactual(
+        sprinkler,
+        variables=['Wet_Grass'],
+        evidence={'Rain': 0, 'Sprinkler': 1, 'Wet_Grass': 0},
+        do={'Rain': 1},
+        seed=0,
+    )
+    print(q.df)
+
+    #    Wet_Grass         p
+    # 0          0  0.097844
+    # 1          1  0.902156
+
+The probability is 0.90. Without the observed dry grass it would be 0.99, so the dry grass is a sign that this case is less easily wet.
+
+.. note::
+
+    * The edges must represent causes, without hidden common causes. A structure that is learned from data does not guarantee this.
+    * For discrete nodes, probability tables alone do not determine a counterfactual. ``bnlearn`` uses the Gumbel-max model
+      (Oberst and Sontag, 2019). For nodes with two states, this is the common assumption that an intervention that makes the
+      observed state more likely never changes it. For nodes with more states, the result depends on this choice of model.
+    * Linear-Gaussian models are exact. Discrete and mixed models use sampling, see ``n_samples`` and ``seed``.
+
+
+Independence in the graph (d-separation)
+=========================================
+
+``bn.inference.dsep`` tells whether two nodes are independent given other nodes, according to the graph. Only the edges
+are used, so parameters are not needed and it works for each data type.
+
+.. code-block:: python
+
+    # Cloudy is a common cause of Sprinkler and Rain, so they are dependent
+    bn.inference.dsep(sprinkler, 'Sprinkler', 'Rain')
+    # False
+
+    # Independent when Cloudy is known
+    bn.inference.dsep(sprinkler, 'Sprinkler', 'Rain', evidence='Cloudy')
+    # True
+
+    # Dependent again when their common effect Wet_Grass is also known
+    bn.inference.dsep(sprinkler, 'Sprinkler', 'Rain', evidence=['Cloudy', 'Wet_Grass'])
+    # False
+
+This is a property of the graph. To test the dependence in the data, use ``bn.independence_test``.
 
 
 

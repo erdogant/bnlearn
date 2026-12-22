@@ -89,6 +89,36 @@ q_c = bn.inference.fit(model_c, variables=['Y'], evidence={'X': 0.0})
 print('\nContinuous P-mean(Y | X=0):', getattr(q_c, 'means', q_c))
 q_do = bn.inference.fit(model_c, variables=['Y'], do={'X': 1.0})
 print('Continuous P-mean(Y | do(X=1)):', getattr(q_do, 'means', q_do))
+print('Mean, std and 95% interval of Y | X=0:')
+print(q_c.df)
+
+
+# %% Probability of a range: P(Y > 1 | X=0.5)
+p = bn.inference.probability(model_c, event={'Y': ('>', 1)}, evidence={'X': 0.5})
+print('\nP(Y > 1 | X=0.5): %.3f' % p)
+
+
+# %% Predict a continuous variable for every row: columns Y (mean) and Y_std
+print('\nPredictions of Y:')
+print(bn.predict(model_c, df_c, variables=['Y']).head())
+
+
+# %% Counterfactual on the sprinkler network
+# The sprinkler was on without rain and the grass was dry. Would rain have made it wet?
+sprinkler = bn.fetch('sprinkler')
+q_cf = bn.inference.counterfactual(
+    sprinkler,
+    variables=['Wet_Grass'],
+    evidence={'Rain': 0, 'Sprinkler': 1, 'Wet_Grass': 0},
+    do={'Rain': 1},
+    seed=0)
+print('\nCounterfactual Wet_Grass:')
+print(q_cf.df)
+
+
+# %% d-separation: independence according to the graph
+print('\nSprinkler independent of Rain:', bn.inference.dsep(sprinkler, 'Sprinkler', 'Rain'))
+print('Sprinkler independent of Rain given Cloudy:', bn.inference.dsep(sprinkler, 'Sprinkler', 'Rain', evidence='Cloudy'))
 
 
 print('\n' + '=' * 70)

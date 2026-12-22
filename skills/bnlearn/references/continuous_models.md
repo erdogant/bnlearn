@@ -1849,32 +1849,26 @@ Discrete-only fits do **not** include that key (stable result keys for existing 
 `bn.inference.fit` routes by model type:
 
 * Discrete → `fit_discrete` (Variable Elimination; original behaviour)
-* Linear-Gaussian → `fit_continuous` (conditional means)
-* CG → discrete VE for discrete queries; CG local means/std for continuous queries
+* Linear-Gaussian → `fit_continuous` (conditional mean, std and 95% interval)
+* CG → Variable Elimination when only discrete nodes are involved, otherwise likelihood weighting
 
 ```python
 q = bn.inference.fit(model, variables=['Y'], evidence={'X': 0.5})
 q = bn.inference.fit(model, variables=['Y'], do={'X': 1.0})
-print(q.means)  # ContinuousQueryResult
+print(q.means, q.stds, q.lower, q.upper)  # ContinuousQueryResult
+p = bn.inference.probability(model, event={'Y': ('>', 1)}, evidence={'X': 0.5})
+P = bn.predict(model, df, variables=['Y'])  # columns Y and Y_std
 ```
 
-### CG mixed-evidence limitation
+### CG mixed evidence
 
-CG inference is hybrid: discrete VE and continuous local Gaussians **do not
-fully communicate**. Supported combinations:
+CG models combine discrete and continuous nodes freely in `variables`, `evidence` and `do`:
 
-| Query type | Evidence type | Behaviour |
-| ---------- | ------------- | --------- |
-| Continuous | Discrete and/or continuous | Conditional local Gaussian (correct) |
-| Discrete | Discrete only | VE on discrete sub-model (correct) |
-| Discrete | Continuous | Returns the **marginal** discrete distribution; continuous evidence is not applied |
+* Only discrete nodes involved, and no discrete node with a continuous parent → exact Variable Elimination.
+* Everything else, such as `P(Machine failure | Torque [Nm] = 40)` → likelihood weighting. The result is
+  approximate: set `n_samples` and `seed`, and check the effective sample size in `.ess`.
 
-There is no built-in step that evaluates a continuous parent against a Gaussian
-CPD and feeds that into a discrete CPT. Queries such as
-`P(Machine failure | Torque = 40)` are therefore **not** conditional on torque
-in the CG architecture.
-
-Use `do={...}` for interventions within the supported type combinations above.
+Use `do={...}` for interventions.
 
 ---
 
@@ -1899,11 +1893,8 @@ A CG network models mixed data as:
 
 **When to use CG vs discretize**
 
-* **CG** — continuous sensor dynamics; continuous queries; discrete parents as
-  regimes for continuous children (e.g. torque distribution given failure flag).
-* **Discretize then discrete BN** — binary / categorical decision targets that
-  must be conditioned on sensor-like evidence (e.g. failure probability given
-  torque/temperature thresholds). Discretization is the appropriate tool for
-  that question, not a downgrade of CG.
+* **CG** — mixed data with approximately linear relations. Handles continuous targets, and discrete targets given
+  continuous evidence (e.g. failure probability given torque).
+* **Discretize then discrete BN** — clearly non-linear relations, or when the user wants fixed thresholds.
 
 Choose from the **analytical target**, not only from column dtypes.

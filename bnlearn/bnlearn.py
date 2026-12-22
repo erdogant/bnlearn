@@ -39,13 +39,13 @@ try:
     from bnlearn.CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     # from bnlearn.plot import plot, get_node_properties, get_edge_properties, hierarchical_layout
     from bnlearn.plot import normalize_independence_frame
-    from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, verbose_scope
+    from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
 except:
     import load_examples
     from sampling import sampling as bn_sampling
     from CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     from plot import normalize_independence_frame
-    from utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, verbose_scope
+    from utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
 
 
 # %%  Convert adjmat to bayesian model
@@ -797,13 +797,14 @@ def topological_sort(adjmat, start=None):
     return stack + order[::-1]
 
 # %% Make prediction in inference model
-def predict(model, df, variables, to_df=True, method='max', verbose=None):
+def predict(model, df, variables, to_df=True, method='max', verbose=None, n_samples=10000, seed=None):
     """Predict on data from a Bayesian network.
 
     Predict overview
     ----------------
     The inference on the dataset is performed sample-wise by using all the available nodes as evidence (obviously, with the exception of the node whose values we are predicting).
     The states with highest probability are returned.
+    For continuous variables, the mean and the standard deviation are returned.
 
     Parameters
     ----------
@@ -819,13 +820,19 @@ def predict(model, df, variables, to_df=True, method='max', verbose=None):
         The method that is used to select the for the inferences.
         'max' : Return the variable values based on the maximum probability.
         None : Returns all Probabilities
+        Continuous variables are not affected.
     verbose : None, int or str, (default: None)
         Messages of this call only. None follows the global level of bn.set_logger(), 0 or 'silent' prints nothing.
+    n_samples : int, (default: 10000)
+        Mixed (cg) models: number of samples per unique row, for predictions that have no closed form.
+    seed : int, optional
+        Mixed (cg) models: random seed for these samples.
 
     Returns
     -------
     P : dict or DataFrame
         Predict() returns a dict with the evidence and states that resulted in the highest probability for the input variable.
+        A continuous variable X gives the columns X (mean) and X_std (standard deviation).
 
     Examples
     --------
@@ -850,19 +857,36 @@ def predict(model, df, variables, to_df=True, method='max', verbose=None):
     >>> # ..     ...   ...       ...
     >>> # 998      0     0  0.604230
     >>> # 999      1     1  0.878049
+    >>>
+    >>> # Continuous variable: mean and standard deviation for every row
+    >>> df = bn.fetch('auto_mpg', as_dataframe=True)
+    >>> model = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')
+    >>> model = bn.parameter_learning.fit(model, df, methodtype='linear-gaussian')
+    >>> Pout = bn.predict(model, df, variables='mpg')
+    >>> print(Pout[['mpg', 'mpg_std']])
 
     """
     with verbose_scope(verbose):
-        return _predict(model, df, variables, to_df, method)
+        return _predict(model, df, variables, to_df, method, n_samples, seed)
 
 
-def _predict(model, df, variables, to_df, method):
+def _predict(model, df, variables, to_df, method, n_samples, seed):
     if not isinstance(df, pd.DataFrame): raise Exception('[bnlearn] >Error: Input requires a pd.DataFrame.')
     if not isinstance(model, dict): raise Exception('[bnlearn] >Error: Input requires a dict that contains the key: model.')
     if isinstance(variables, str): variables=[variables]
     # Remove columns that are used as priors
     dfX = df.loc[:, ~np.isin(df.columns.values, variables)]
     logger.info('Remaining columns for inference: %d' %(dfX.shape[1]))
+    # Continuous variables: all rows at once when there is a closed form
+    if model_kind(model) != 'discrete':
+        bn.inference._check_names(model, variables, evidence=list(dfX.columns))
+        if dfX.isna().any(axis=None):
+            raise ValueError('[bnlearn] >predict does not support missing values: %s' % list(dfX.columns[dfX.isna().any()]))
+        gaussian = bn.inference._predict_gaussian(model, variables, dfX)
+        if gaussian is not None:
+            means, stds = gaussian
+            P = pd.DataFrame({name: col for i, v in enumerate(variables) for name, col in ((v, means[:, i]), (v + '_std', stds[:, i]))})
+            return P if to_df else P.to_dict('records')
     # Group identical rows: one inference per unique row (faster). Grouping on the cells themselves keeps the
     # types intact, also for tables that mix integer and text columns (comparing against a list converted every
     # cell to text before and returned None for each row).
@@ -872,7 +896,7 @@ def _predict(model, df, variables, to_df, method):
     desc = f'{log_prefix()} Make predictions'
     for code, row in tqdm(first.items(), total=len(first), disable=disable_tqdm(), desc=desc):
         evidence = dfX.iloc[row, :].to_dict()
-        query = bn.inference.fit(model, variables=variables, evidence=evidence, to_df=False, verbose=None)
+        query = bn.inference.fit(model, variables=variables, evidence=evidence, to_df=False, n_samples=n_samples, seed=seed, verbose=None)
         P[codes == code] = [_get_prob(query, method=method)] * int(np.sum(codes == code))
     if any(p is None for p in P):
         raise ValueError('[bnlearn] >predict could not match every row to a prediction. Check the column types of the input.')
@@ -885,6 +909,11 @@ def _predict(model, df, variables, to_df, method):
 
 # %%
 def _get_prob(query, method='max'):
+    if isinstance(query, dict):
+        # Mixed query with discrete and continuous variables
+        return {**_get_prob(query['discrete'], method=method), **_get_prob(query['continuous'])}
+    if isinstance(query, bn.inference.ContinuousQueryResult):
+        return {name: val for v in query.variables for name, val in ((v, query.means[v]), (v + '_std', query.stds[v]))}
     if method=='max':
         # Setup all combinations
         possible_values = query.state_names.values()

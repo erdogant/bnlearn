@@ -354,8 +354,8 @@ A **Conditional Gaussian (CG)** network models this hybrid setting:
 
 This is the natural model when you want coefficient-level insight among continuous
 variables, including under discrete regimes (e.g. sensor distributions given a
-failure flag). Discrete targets conditioned on continuous evidence are a different
-question — see the CG inference limitation below.
+failure flag). A discrete node with continuous parents is modelled with a softmax regression,
+so discrete targets can be conditioned on continuous evidence as well.
 
 Structure scores for hybrid data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -429,8 +429,8 @@ Inference on continuous and hybrid models
 ``bn.inference.fit`` routes automatically:
 
 * Discrete Bayesian networks → Variable Elimination (``fit_discrete``).
-* Linear-Gaussian models → conditional means (``fit_continuous``).
-* Conditional-Gaussian models → discrete VE for discrete query nodes and CG local regressions for continuous query nodes.
+* Linear-Gaussian models → conditional means, standard deviations and intervals (``fit_continuous``).
+* Conditional-Gaussian models → Variable Elimination when only discrete nodes are involved, otherwise likelihood weighting.
 
 .. code-block:: python
 
@@ -445,38 +445,22 @@ Inference on continuous and hybrid models
     q_cg = bn.inference.fit(model_mix, variables=['torque'], evidence={'fail': 1})
 
 
-CG inference limitation
+Discrete targets with continuous evidence
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The CG engine is a **hybrid**: discrete nodes use Variable Elimination on
-TabularCPDs; continuous nodes use local Gaussian CPDs. The two sides do **not**
-fully communicate. There is no built-in step that evaluates a continuous parent
-value against a Gaussian CPD and then propagates that result into a **discrete**
-target.
+A CG model can answer questions such as ``P(Machine failure | Torque [Nm] = 40)``, where failure is discrete and torque
+is continuous. These queries use likelihood weighting, so the result is approximate. Set ``n_samples`` and ``seed``.
 
-Supported combinations:
+.. code-block:: python
 
-* Continuous query with discrete and/or continuous evidence → conditional local Gaussian (correct).
-* Discrete query with discrete evidence → CPT / Variable Elimination (correct).
-* Discrete query with continuous evidence → **marginal** of the discrete node;
-  continuous evidence is **not** applied.
+    # Probability table of failure at a torque of 1.0
+    q = bn.inference.fit(model_mix, variables=['fail'], evidence={'torque': 1.0}, seed=0)
 
-Example of what is **not** a true conditional in CG:
-``P(Machine failure | Torque [Nm] = 40)`` when failure is discrete and torque is
-continuous. You obtain the marginal failure distribution, not the probability
-conditioned on that torque value.
+    # Probability of an event or range
+    p = bn.inference.probability(model_mix, event={'torque': ('>', 2)}, evidence={'fail': 1}, seed=0)
 
-This is an architectural constraint, not a temporary bug. It is also an argument
-for discretization when the decision target is discrete (e.g. binary failure driven
-by operational thresholds):
-
-* **CG** — continuous sensor dynamics and continuous queries (including under discrete regimes).
-* **Discretized discrete BN** (``bn.discretize``) — binary / categorical targets that must
-  be conditioned on sensor-like evidence.
-
-The **target of the analysis** decides the approach. For failure-style questions,
-the discretized pipeline is not a weaker CG model; it is the appropriate inference path.
-See :doc:`Discretizing` and :doc:`Inference`.
+Discretizing (``bn.discretize``) is an alternative when the relation is not linear, or when fixed
+thresholds are easier to explain. See :doc:`Discretizing` and :doc:`Inference`.
 
 
 Sampling from continuous and hybrid models
