@@ -79,11 +79,13 @@
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -105,6 +107,19 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#structure-learning-on-mixed-data">Structure learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#inference-on-mixed-data">Inference on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#example-predictive-maintenance">Example: predictive maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#which-method-should-i-use">Which method should I use?</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Predict</span></p>
 <ul>
@@ -161,6 +176,9 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -217,6 +235,60 @@ i.e. for seperately for each parent configuration</p>
 </dd>
 </dl>
 </section>
+<dl class="py function">
+<dt class="sig sig-object py">
+<span class="sig-prename descclassname"><span class="pre">bnlearn.parameter_learning.</span></span><span class="sig-name descname"><span class="pre">check_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Check whether the data contains enough information for the parameters of each node.</p>
+<section id="description">
+<h2>Description<a class="headerlink" href="#description" title="Link to this heading"></a></h2>
+<p>Parameter learning always returns a complete model, also if there is no data for a part of it. A probability table
+then contains equal probabilities or only the prior, and a regression has coefficients that are one of many
+possible solutions. This function finds these nodes, with the structure of the model and the data.</p>
+<p>The parameters of each node are learned for every combination of the states of its discrete parents (configuration).
+Rows with a missing value in the node or its parents are not used.</p>
+<dl class="field-list">
+<dt class="field-odd">param model<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Output of bn.structure_learning.fit(), bn.make_DAG() or bn.parameter_learning.fit().</p>
+</dd>
+<dt class="field-even">type model<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict</p>
+</dd>
+<dt class="field-odd">param df<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Data to learn the parameters.</p>
+</dd>
+<dt class="field-even">type df<span class="colon">:</span></dt>
+<dd class="field-even"><p>pd.DataFrame</p>
+</dd>
+<dt class="field-odd">returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>‘node’ : Name of the node.
+‘configurations’ : Number of combinations of the states of the discrete parents. 1 without discrete parents.
+‘min_rows’ : Number of rows for the configuration with the fewest rows.
+‘unobserved’ : Number of configurations without any rows.
+‘not_unique’ : Number of configurations with rows, but not enough (different) rows to determine the</p>
+<blockquote>
+<div><p>coefficients of the continuous parents. This also happens if a parent is a linear combination of others.</p>
+</div></blockquote>
+<dl class="simple">
+<dt>‘singular’<span class="classifier">Number of configurations with rows in which the node does not vary: a probability of 0 or 1, or</span></dt><dd><p>a residual standard deviation of 0. This can be correct for a node that is determined by its parents.</p>
+</dd>
+</dl>
+<p>‘identifiable’ : True if all parameters can be determined: unobserved and not_unique are both 0.</p>
+</dd>
+<dt class="field-even">rtype<span class="colon">:</span></dt>
+<dd class="field-even"><p>pd.DataFrame with one row per node</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'asia'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'smoke'</span><span class="p">,</span> <span class="s1">'lung'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'asia'</span><span class="p">,</span> <span class="s1">'dysp'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'lung'</span><span class="p">,</span> <span class="s1">'dysp'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'bronc'</span><span class="p">,</span> <span class="s1">'dysp'</span><span class="p">)])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">check_parameters</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="o">~</span><span class="n">out</span><span class="p">[</span><span class="s1">'identifiable'</span><span class="p">]])</span>
+</pre></div>
+</div>
+</section>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py">
 <span class="sig-prename descclassname"><span class="pre">bnlearn.parameter_learning.</span></span><span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">methodtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scoretype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bdeu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cg_weight_agg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_abs_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discrete_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bayes'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inplace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>

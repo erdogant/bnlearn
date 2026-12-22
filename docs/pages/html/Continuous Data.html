@@ -21,7 +21,7 @@
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Predict" href="Predict.html" />
+    <link rel="next" title="Modelling Mixed Datasets" href="Mixed%20data.html" />
     <link rel="prev" title="Inference" href="Inference.html" /> 
 </head>
 
@@ -80,11 +80,13 @@
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -123,6 +125,19 @@
 <li class="toctree-l2"><a class="reference internal" href="#sampling-from-continuous-and-hybrid-models">Sampling from continuous and hybrid models</a></li>
 </ul>
 </li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#structure-learning-on-mixed-data">Structure learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#inference-on-mixed-data">Inference on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#example-predictive-maintenance">Example: predictive maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#which-method-should-i-use">Which method should I use?</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Predict</span></p>
 <ul>
@@ -176,6 +191,9 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -549,6 +567,7 @@ A <strong>Conditional Gaussian (CG)</strong> network models this hybrid setting:
 variables, including under discrete regimes (e.g. sensor distributions given a
 failure flag). A discrete node with continuous parents is modelled with a softmax regression,
 so discrete targets can be conditioned on continuous evidence as well.</p>
+<p>See <a class="reference internal" href="Mixed%20data.html"><span class="doc">Modelling Mixed Datasets</span></a> for a complete example, and a comparison of the structure learning methods for mixed data.</p>
 <section id="structure-scores-for-hybrid-data">
 <h2>Structure scores for hybrid data<a class="headerlink" href="#structure-scores-for-hybrid-data" title="Link to this heading"></a></h2>
 <p>Score-based structure learning supports Conditional Gaussian scores. The scores do not depend on the unit of the variables, and scaling the data is not required:</p>
@@ -557,6 +576,7 @@ so discrete targets can be conditioned on continuous evidence as well.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">aic-cg</span></code> — AIC for Conditional Gaussian networks.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bic-cg</span></code> — BIC for Conditional Gaussian networks (preferred default for mixed data).</p></li>
 </ul>
+<p>A discrete node with continuous parents is scored with a logistic regression, the same model as in parameter learning.</p>
 <p>You can also set <code class="docutils literal notranslate"><span class="pre">scoretype='auto'</span></code>. bnlearn then detects discrete / continuous / mixed columns and selects <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>, or <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code> accordingly.</p>
 <p>Text, categorical and boolean columns are discrete, and columns with decimals (float) are continuous. An integer column is discrete if the number of distinct values is at most 10, or at most 5% of the number of rows. This means that a variable such as age in years can be handled as discrete in a large data set. Convert the column if this is not intended:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="p">[</span><span class="s1">'age'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'age'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>          <span class="c1"># continuous</span>
@@ -684,7 +704,7 @@ thresholds are easier to explain. See <a class="reference internal" href="Discre
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="Inference.html" class="btn btn-neutral float-left" title="Inference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="Predict.html" class="btn btn-neutral float-right" title="Predict" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="Mixed%20data.html" class="btn btn-neutral float-right" title="Modelling Mixed Datasets" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

@@ -79,11 +79,13 @@
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -105,6 +107,19 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#structure-learning-on-mixed-data">Structure learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#inference-on-mixed-data">Inference on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#example-predictive-maintenance">Example: predictive maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#which-method-should-i-use">Which method should I use?</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Predict</span></p>
 <ul>
@@ -137,7 +152,10 @@
 <li class="toctree-l1"><a class="reference internal" href="topological_sort.html">Topological sort</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dataframe%20conversions.html">Data Conversions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure_scores.html">Structure Scores</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Saving and Loading</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Saving and Loading</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#export-to-other-programs-bif-and-net">Export to other programs (BIF and NET)</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul>
@@ -158,6 +176,9 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -212,6 +233,31 @@
 <span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">filepath</span><span class="o">=</span><span class="s1">'bnlearn_model'</span><span class="p">)</span>
 </pre></div>
 </div>
+<section id="export-to-other-programs-bif-and-net">
+<h2>Export to other programs (BIF and NET)<a class="headerlink" href="#export-to-other-programs-bif-and-net" title="Link to this heading"></a></h2>
+<p>A saved model can only be used in Python. With <code class="xref py py-func docutils literal notranslate"><span class="pre">bnlearn.export.export_model()</span></code>, a discrete network and its probability tables are written to a text file that other programs can read. The extension sets the format:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">.bif</span></code>: Interchange format for Bayesian networks. Used by the R package bnlearn, among others.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.net</span></code>: Hugin format. Used by Hugin and GeNIe, among others.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Learn a discrete network with probability tables</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+
+<span class="c1"># Write to file</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">export_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s1">'sprinkler.bif'</span><span class="p">)</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">export_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s1">'sprinkler.net'</span><span class="p">)</span>
+
+<span class="c1"># A BIF file can be loaded again</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'sprinkler.bif'</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Characters that have a meaning in these formats, such as spaces, commas and brackets, are replaced by an underscore with a warning. For example, the state <code class="docutils literal notranslate"><span class="pre">(1.5,</span> <span class="pre">3.0]</span></code> becomes <code class="docutils literal notranslate"><span class="pre">1.5_3.0</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code class="docutils literal notranslate"><span class="pre">bn.fetch</span></code> numbers the states of a BIF file (0, 1, 2, …) in the order of the file, and does not keep their names. NET files can not be loaded with <code class="docutils literal notranslate"><span class="pre">bn.fetch</span></code>. Use <code class="docutils literal notranslate"><span class="pre">bn.save</span></code> to continue with a model in Python.</p>
+</div>
 <hr>
 <center>
         <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
@@ -220,6 +266,7 @@
         <div data-ea-publisher="erdogantgithubio" data-ea-type="image" data-ea-style="stickybox"></div>
 </center>
 <hr></section>
+</section>
 
 
            </div>

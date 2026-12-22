@@ -21,7 +21,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Inference" href="Inference.html" />
-    <link rel="prev" title="Cross-validation" href="Cross%20validation.html" /> 
+    <link rel="prev" title="Compare networks" href="Compare%20networks.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -79,6 +79,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul class="current">
@@ -92,6 +93,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#example-2-asia-dataset">Example 2: Asia Dataset</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -113,6 +115,19 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#structure-learning-on-mixed-data">Structure learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#inference-on-mixed-data">Inference on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#example-predictive-maintenance">Example: predictive maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#which-method-should-i-use">Which method should I use?</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Predict</span></p>
 <ul>
@@ -166,6 +181,9 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -685,6 +703,44 @@
 </dl>
 </section>
 </section>
+<section id="parameters-that-the-data-can-not-support">
+<h1>Parameters that the data can not support<a class="headerlink" href="#parameters-that-the-data-can-not-support" title="Link to this heading"></a></h1>
+<p>Parameter learning always returns a complete model, also if there is no data for a part of it. The number of parameters grows quickly with the number of parents, and some combinations of parent states may not be in the data at all. A probability table then contains equal probabilities for this combination, which look like a result but are not learned from the data.</p>
+<p><code class="docutils literal notranslate"><span class="pre">bn.parameter_learning.fit</span></code> gives a warning if this happens. Use <code class="docutils literal notranslate"><span class="pre">bn.check_parameters</span></code> for the details.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Machine C is only used twice, and never at night. Machine B is never used at night.</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'machine'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'A'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">50</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'B'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">48</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'C'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span>
+                   <span class="s1">'shift'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'day'</span><span class="p">,</span> <span class="s1">'night'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">25</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'day'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">50</span><span class="p">,</span>
+                   <span class="s1">'failure'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.2</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="s1">'no'</span><span class="p">)})</span>
+<span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">98</span><span class="p">:,</span> <span class="s1">'failure'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'no'</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'machine'</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'shift'</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">)])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+<span class="c1"># The data does not contain enough information for all parameters of 1 of 3 nodes.</span>
+<span class="c1"># Number of parent configurations without enough data: failure (2 of 6).</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">bn</span><span class="o">.</span><span class="n">check_parameters</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">))</span>
+<span class="c1">#       node  configurations  min_rows  unobserved  not_unique  singular  identifiable</span>
+<span class="c1"># 0  machine               1       100           0           0         0          True</span>
+<span class="c1"># 1  failure               6         0           2           0         1         False</span>
+<span class="c1"># 2    shift               1       100           0           0         0          True</span>
+</pre></div>
+</div>
+<p>The columns are:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">configurations</span></code>: number of combinations of the states of the discrete parents.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">min_rows</span></code>: number of rows for the combination with the fewest rows. A low number means that the parameters are uncertain.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unobserved</span></code>: combinations without any rows. In the example, machine B and C at night.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">not_unique</span></code>: combinations with too few (different) rows for the coefficients of the continuous parents. This also happens if a parent is a linear combination of other parents.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">singular</span></code>: combinations in which the node does not vary, which results in a probability of 0 or 1 with maximum likelihood, or a standard deviation of 0. In the example, the two rows of machine C without a failure. This can be correct if the node is fully determined by its parents.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">identifiable</span></code>: <code class="docutils literal notranslate"><span class="pre">True</span></code> if all parameters can be determined from the data.</p></li>
+</ul>
+<p>What to do about it: remove parents (<code class="docutils literal notranslate"><span class="pre">max_indegree</span></code> in structure learning), combine states that are rare, or collect more data. The check works for discrete, continuous and mixed data.</p>
+</section>
 <section id="conditional-probability-distributions-cpd">
 <h1>Conditional Probability Distributions (CPD)<a class="headerlink" href="#conditional-probability-distributions-cpd" title="Link to this heading"></a></h1>
 <p>The <strong>Conditional Probabilistic Tables (CPTs)</strong> or Conditional Probability Distributions (CPD) quantitatively describe the statistical relationship between each node and its parents, and can be computed using Parameter learning as shown in the examples. In the following example I will show how to extract the CPDs from a model.</p>
@@ -721,7 +777,7 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="Cross%20validation.html" class="btn btn-neutral float-left" title="Cross-validation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="Compare%20networks.html" class="btn btn-neutral float-left" title="Compare networks" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="Inference.html" class="btn btn-neutral float-right" title="Inference" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

@@ -79,11 +79,13 @@
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -105,6 +107,19 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#structure-learning-on-mixed-data">Structure learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#inference-on-mixed-data">Inference on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#example-predictive-maintenance">Example: predictive maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#which-method-should-i-use">Which method should I use?</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Predict</span></p>
 <ul>
@@ -132,6 +147,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Impute</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#knn-imputer">KNN Imputer</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#mice-imputer">MICE Imputer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#impute-with-the-network">Impute with the network</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html">DataFrames</a></li>
@@ -162,6 +178,9 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -201,7 +220,12 @@
              
   <section id="impute">
 <h1>Impute<a class="headerlink" href="#impute" title="Link to this heading"></a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">bnlearn</span></code> library provides two different imputation methods for handling missing data. In both methods, categorical columns are excluded first, and missing numerical values are imputed using either the KNN or MICE approach. Once the numerical values are imputed, the resulting DataFrame is used to build a Nearest Neighbors (NN) model. Finally, missing categorical values are imputed using the 1-NN model based on the imputed numerical data.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">bnlearn</span></code> library provides three imputation methods for handling missing data:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">bn.impute.network</span></code> uses a learned Bayesian network. It can be used for discrete, continuous and mixed data.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bn.impute.knn</span></code> and <code class="docutils literal notranslate"><span class="pre">bn.impute.mice</span></code> do not require a network.</p></li>
+</ul>
+<p>In the KNN and MICE methods, categorical columns are excluded first, and missing numerical values are imputed using either the KNN or MICE approach. Once the numerical values are imputed, the resulting DataFrame is used to build a Nearest Neighbors (NN) model. Finally, missing categorical values are imputed using the 1-NN model based on the imputed numerical data.</p>
 <section id="knn-imputer">
 <h2>KNN Imputer<a class="headerlink" href="#knn-imputer" title="Link to this heading"></a></h2>
 <p>Impute missing values in a DataFrame using K-Nearest Neighbors (KNN) imputation. This method finds the k-nearest neighbors for each missing value and imputes the value based on the neighbors’ values.</p>
@@ -275,6 +299,90 @@
 <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dfnew</span><span class="p">[</span><span class="s1">'car name'</span><span class="p">]</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">index_nan</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">==</span> <span class="n">carnames</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
 </pre></div>
 </div>
+</section>
+<section id="impute-with-the-network">
+<h2>Impute with the network<a class="headerlink" href="#impute-with-the-network" title="Link to this heading"></a></h2>
+<p>A Bayesian network describes how the variables depend on each other, and can therefore tell what a missing value most likely was. <code class="docutils literal notranslate"><span class="pre">bn.impute.network</span></code> replaces every missing value by its most likely state (discrete) or its expected value (continuous), given all values that are observed in the same row. A row can have any number of missing values.</p>
+<p>Structure learning requires complete data. The network is therefore learned on the complete rows first, and is then used to impute the other rows.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Initialize libraries</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Machines of three types. The temperature depends on the type, the wear on both, and the failure on the temperature.</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">2000</span>
+<span class="n">kind</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="s1">'L'</span><span class="p">,</span> <span class="s1">'M'</span><span class="p">,</span> <span class="s1">'H'</span><span class="p">],</span> <span class="n">n</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">])</span>
+<span class="n">temp</span> <span class="o">=</span> <span class="mi">60</span> <span class="o">+</span> <span class="mi">10</span> <span class="o">*</span> <span class="p">(</span><span class="n">kind</span> <span class="o">==</span> <span class="s1">'M'</span><span class="p">)</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">*</span> <span class="p">(</span><span class="n">kind</span> <span class="o">==</span> <span class="s1">'H'</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">wear</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">kind</span> <span class="o">==</span> <span class="s1">'H'</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">temp</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">failure</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">temp</span> <span class="o">-</span> <span class="mi">75</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)),</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="s1">'no'</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'type'</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span> <span class="s1">'temp'</span><span class="p">:</span> <span class="n">temp</span><span class="p">,</span> <span class="s1">'wear'</span><span class="p">:</span> <span class="n">wear</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">:</span> <span class="n">failure</span><span class="p">})</span>
+
+<span class="c1"># Remove 10% of the values</span>
+<span class="n">df_missing</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">mask</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.1</span><span class="p">)</span>
+
+<span class="c1"># Learn the network on the complete rows</span>
+<span class="n">complete</span> <span class="o">=</span> <span class="n">df_missing</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">complete</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">complete</span><span class="p">)</span>
+
+<span class="c1"># Impute with the network</span>
+<span class="n">df_imputed</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">impute</span><span class="o">.</span><span class="n">network</span><span class="p">(</span><span class="n">df_missing</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+
+<span class="c1"># Compare with the values that were removed</span>
+<span class="n">missing</span> <span class="o">=</span> <span class="n">df_missing</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">((</span><span class="n">df_imputed</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="n">df</span><span class="p">[</span><span class="s1">'type'</span><span class="p">])[</span><span class="n">missing</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="c1"># 0.92</span>
+<span class="nb">print</span><span class="p">((</span><span class="n">df_imputed</span><span class="p">[</span><span class="s1">'temp'</span><span class="p">]</span> <span class="o">-</span> <span class="n">df</span><span class="p">[</span><span class="s1">'temp'</span><span class="p">])[</span><span class="n">missing</span><span class="p">[</span><span class="s1">'temp'</span><span class="p">]]</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="c1"># 2.2</span>
+</pre></div>
+</div>
+<p>The type of the machine is correct in 92% of the cases, while always choosing the most common type would be correct in 50%. The temperature is on average 2.2 degrees off.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Pandas stores whole numbers as decimals if values are missing. States such as 0 and 1 then become 0.0 and 1.0, and are seen as continuous. Convert these back after removing the incomplete rows: <code class="docutils literal notranslate"><span class="pre">complete</span> <span class="pre">=</span> <span class="pre">df_missing.dropna().astype({'column':</span> <span class="pre">int})</span></code>.</p>
+</div>
+<p><strong>Comparison with KNN and MICE</strong></p>
+<p>The table shows the averages on simulated data with 2000 rows, of which 10% of the values were removed (2% for the alarm network, which has 37 variables). The network was learned on the complete rows with hill climbing. For discrete variables, higher is better (fraction of correct values). For continuous variables, lower is better (root mean squared error, divided by the standard deviation of the variable).</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Data</p></th>
+<th class="head"><p>network</p></th>
+<th class="head"><p>KNN</p></th>
+<th class="head"><p>MICE</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Mixed, discrete variables (correct)</p></td>
+<td><p>0.88</p></td>
+<td><p>0.78</p></td>
+<td><p>0.79</p></td>
+</tr>
+<tr class="row-odd"><td><p>Mixed, continuous variables (error)</p></td>
+<td><p>0.28</p></td>
+<td><p>0.68</p></td>
+<td><p>0.93</p></td>
+</tr>
+<tr class="row-even"><td><p>Discrete, alarm network (correct)</p></td>
+<td><p>0.95</p></td>
+<td><p>0.91</p></td>
+<td><p>0.91</p></td>
+</tr>
+<tr class="row-odd"><td><p>Continuous (error)</p></td>
+<td><p>0.49</p></td>
+<td><p>0.67</p></td>
+<td><p>0.49</p></td>
+</tr>
+</tbody>
+</table>
+<p>The difference is large for mixed data, because KNN and MICE do not use the categories to impute the numbers. For continuous data with linear relations, MICE is just as good. These data sets are sampled from a Bayesian network, which is favorable for the network method.</p>
+<p><strong>When to be careful</strong></p>
+<ul class="simple">
+<li><p>The network is learned on complete rows only. If many rows are incomplete, or if the incomplete rows are different from the others, then the network does not represent all data.</p></li>
+<li><p>Every missing value gets the best single estimate. The imputed values vary less than real values, and relations between variables look stronger than they are. Avoid conclusions about the uncertainty that are based on imputed data.</p></li>
+<li><p>A value remains missing, with a warning, if the observed values in the row are not possible according to the model. An example is a state that does not occur in the training data.</p></li>
+<li><p>The result is exact, except for a missing continuous value with a discrete child. This is computed with samples: use <code class="docutils literal notranslate"><span class="pre">n_samples</span></code> for the number of samples and <code class="docutils literal notranslate"><span class="pre">seed</span></code> for the same result every time.</p></li>
+</ul>
 <hr>
 <center>
         <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>

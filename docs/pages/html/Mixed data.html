@@ -1,0 +1,870 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modelling Mixed Datasets &mdash; bnlearn bnlearn documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=e0179649" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=441dd29d"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Predict" href="Predict.html" />
+    <link rel="prev" title="Modelling Continuous Datasets" href="Continuous%20Data.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            bnlearn
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+    
+              <p class="caption" role="heading"><span class="caption-text">Quickstart</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Quickstart.html">Installation (Quickstart)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Quickstart.html#quick-examples">Quick Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Quickstart.html#comparison-between-bayesian-libraries">Comparison between Bayesian Libraries</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Installation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Installation.html">Installation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Discretizing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html">Discretizing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html">Causation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#exhaustivesearch">Exhaustivesearch</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hillclimbsearch">Hillclimbsearch</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#chow-liu">Chow-liu</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Inference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html">Inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#inference-algorithms">Inference Algorithms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html">Modelling Continuous Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#structure-learning-on-mixed-data">Structure learning on mixed data</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#hill-climbing-and-mmhc">Hill climbing and MMHC</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#pc">PC</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#conditional-gaussian-scores">Conditional Gaussian scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#comparison-of-the-methods">Comparison of the methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#use-what-you-know-about-the-data">Use what you know about the data</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#inference-on-mixed-data">Inference on mixed data</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#probability-of-an-event">Probability of an event</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#interventions-and-counterfactuals">Interventions and counterfactuals</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#example-predictive-maintenance">Example: predictive maintenance</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#discretizing-as-alternative">Discretizing as alternative</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="#which-method-should-i-use">Which method should I use?</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Predict</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Predict.html">Predict</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Synthetic Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html">Forward Sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html#gibbs-sampling">Gibbs Sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html#conditional-sampling">Conditional Sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html#sampling-continuous-and-hybrid-models">Sampling continuous and hybrid models</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plot</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html">Interactive Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#static-plotting">Static Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#network-comparison">Network Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#structure-stability-across-repeated-runs">Structure Stability Across Repeated Runs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#advanced-customization">Advanced Customization</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Other functionalities</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="independence_test.html">Independence test (guide)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Create%20DAG.html">Directed Acyclic Graphs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="impute.html">Impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html">DataFrames</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html#import-dag-bif">Import DAG/BIF</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html#export-dag-bif">Export DAG/BIF</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whitelist_blacklist.html">Black and white lists</a></li>
+<li class="toctree-l1"><a class="reference internal" href="topological_sort.html">Topological sort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe%20conversions.html">Data Conversions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure_scores.html">Structure Scores</a></li>
+<li class="toctree-l1"><a class="reference internal" href="saving%20and%20loading.html">Saving and Loading</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Examples.html">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Examples.html#working-with-raw-data">Working with Raw Data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Examples.html#create-a-bayesian-network-learn-its-parameters-from-data-and-perform-the-inference">Create a Bayesian Network, learn its parameters from data and perform the inference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use Cases</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="UseCases.html">Titanic Dataset Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="UseCases.html#medical-domain-analysis">Medical Domain Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="UseCases.html#use-case-continuous-datasets">Use Case Continuous Datasets</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Parameters and attributes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structure_learning.html">bnlearn.structure_learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="notebook.html">Notebook</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Documentation.html">Documentation</a></li>
+</ul>
+
+    <a href= "genindex.html">Index</a>
+  
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">bnlearn</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Modelling Mixed Datasets</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/Mixed data.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="modelling-mixed-datasets">
+<h1>Modelling Mixed Datasets<a class="headerlink" href="#modelling-mixed-datasets" title="Link to this heading"></a></h1>
+<p>Many real datasets are mixed: they contain discrete variables, such as a machine type or a failure (yes/no), together with continuous variables, such as a temperature or a torque.
+Methods for discrete data can not use the continuous measurements directly, and methods for continuous data can not use the categories. In <code class="docutils literal notranslate"><span class="pre">bnlearn</span></code>, the following options are available to work with mixed datasets:</p>
+<ol class="arabic simple">
+<li><dl class="simple">
+<dt>Conditional Gaussian Bayesian Networks.</dt><dd><ul class="simple">
+<li><p>Model the discrete and continuous variables together, without discretizing. This is the only option that keeps the measurements and also supports parameter learning, inference, prediction and sampling.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>Constraint-based and hybrid structure learning.</dt><dd><ul class="simple">
+<li><p>Learn the network with conditional independence tests for mixed data (<code class="docutils literal notranslate"><span class="pre">pc</span></code>), or combine the tests with a score (<code class="docutils literal notranslate"><span class="pre">mmhc</span></code>, <code class="docutils literal notranslate"><span class="pre">h2pc</span></code>, <code class="docutils literal notranslate"><span class="pre">rsmax2</span></code>). The result can be used as the structure of a Conditional Gaussian network.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>Discretizing.</dt><dd><ul class="simple">
+<li><p>Convert the continuous variables into categories, and continue with a discrete Bayesian network. See <a class="reference internal" href="Discretizing.html"><span class="doc">Discretizing</span></a>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>LiNGAM.</dt><dd><ul class="simple">
+<li><p>Encode the categories as numbers and use <code class="docutils literal notranslate"><span class="pre">direct-lingam</span></code>. The method assumes that all variables are continuous, and does not support parameter learning or inference. See <a class="reference internal" href="Continuous%20Data.html"><span class="doc">Modelling Continuous Datasets</span></a>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+</ol>
+<p>This page uses two datasets: a simulated machine, for which the true network is known, and the predictive maintenance dataset. A quick start:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Mixed data is detected automatically</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'mmhc'</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'failure'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'temperature'</span><span class="p">:</span> <span class="mi">75</span><span class="p">})</span>
+</pre></div>
+</div>
+</section>
+<section id="discrete-or-continuous">
+<h1>Discrete or continuous?<a class="headerlink" href="#discrete-or-continuous" title="Link to this heading"></a></h1>
+<p>The type of each column determines how it is modelled, so check this first. The rules are:</p>
+<ul class="simple">
+<li><p>Text, categorical and boolean columns are <strong>discrete</strong>.</p></li>
+<li><p>Columns with decimals (float) are <strong>continuous</strong>.</p></li>
+<li><p>Integer columns are <strong>discrete</strong> if the number of distinct values is at most 10, or at most 5% of the number of rows. Otherwise they are continuous.</p></li>
+</ul>
+<p>The last rule depends on the size of the dataset. A count or a duration that is stored as integer can therefore become discrete in a large dataset. Use <code class="docutils literal notranslate"><span class="pre">infer_data_type</span></code> to see the result, and convert the column if this is not intended:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">bn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">infer_data_type</span><span class="p">(</span><span class="n">df</span><span class="p">))</span>
+
+<span class="n">df</span><span class="p">[</span><span class="s1">'age'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'age'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>          <span class="c1"># continuous</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'region'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'region'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>      <span class="c1"># discrete</span>
+</pre></div>
+</div>
+<p>Missing values are not allowed. Remove these rows, or see <a class="reference internal" href="impute.html"><span class="doc">Impute</span></a>. Scaling is not required.</p>
+</section>
+<section id="conditional-gaussian-bayesian-networks">
+<h1>Conditional Gaussian Bayesian Networks<a class="headerlink" href="#conditional-gaussian-bayesian-networks" title="Link to this heading"></a></h1>
+<p>In a Conditional Gaussian network, the model of each node depends on its own type and on the type of its parents <a class="footnote-reference brackets" href="#id6" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>:</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Node</p></th>
+<th class="head"><p>Parents</p></th>
+<th class="head"><p>Model</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Discrete</p></td>
+<td><p>Discrete</p></td>
+<td><p>Conditional probability table</p></td>
+</tr>
+<tr class="row-odd"><td><p>Continuous</p></td>
+<td><p>Continuous</p></td>
+<td><p>Linear regression with Gaussian noise</p></td>
+</tr>
+<tr class="row-even"><td><p>Continuous</p></td>
+<td><p>Discrete, or both</p></td>
+<td><p>One linear regression per combination of the discrete parents</p></td>
+</tr>
+<tr class="row-odd"><td><p>Discrete</p></td>
+<td><p>Continuous, or both</p></td>
+<td><p>Softmax (logistic) regression, one per combination of the
+discrete parents</p></td>
+</tr>
+</tbody>
+</table>
+<p>For a continuous variable <span class="math notranslate nohighlight">\(X_i\)</span> with continuous parents <span class="math notranslate nohighlight">\(C\)</span> and discrete parents in state <span class="math notranslate nohighlight">\(d\)</span>, the model is</p>
+<div class="math notranslate nohighlight">
+\[X_i = \beta_{0,d} + \sum_{j \in C} \beta_{j,d} X_j + \epsilon_d, \qquad \epsilon_d \sim \mathcal{N}(0,\sigma_d^2).\]</div>
+<p>The intercept, the slopes and the noise can all be different for each state <span class="math notranslate nohighlight">\(d\)</span>. For a discrete variable <span class="math notranslate nohighlight">\(Y\)</span> with continuous parents, the probability of state <span class="math notranslate nohighlight">\(k\)</span> is</p>
+<div class="math notranslate nohighlight">
+\[P(Y=k \mid C, d) = \frac{\exp(\alpha_{k,d} + \sum_{j \in C} \gamma_{jk,d} X_j)}{\sum_{l} \exp(\alpha_{l,d} + \sum_{j \in C} \gamma_{jl,d} X_j)}.\]</div>
+</section>
+<section id="toy-example-with-a-known-network">
+<h1>Toy example with a known network<a class="headerlink" href="#toy-example-with-a-known-network" title="Link to this heading"></a></h1>
+<p>To see whether the methods work, we simulate a machine with three discrete and three continuous variables. It contains each of the combinations in the table above.</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cooling</span></code> (on/off) and <code class="docutils literal notranslate"><span class="pre">load</span></code> are the root nodes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">temperature</span></code> depends on both. With the cooling on, each unit of load adds 0.4 degrees. With the cooling off, it adds 1.0 degree.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failure</span></code> depends on the temperature. The probability is 50% at 70 degrees.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">alarm</span></code> and <code class="docutils literal notranslate"><span class="pre">downtime</span></code> depend on the failure. The alarm also goes off in 5% of the cases without failure, and is stored as 0/1.</p></li>
+</ol>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Import libraries</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Reproducible data</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">2000</span>
+
+<span class="c1"># Step 1: root nodes</span>
+<span class="n">cooling</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="s1">'on'</span><span class="p">,</span> <span class="s1">'off'</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="p">[</span><span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">])</span>
+<span class="n">load</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+
+<span class="c1"># Step 2: the effect of load depends on cooling</span>
+<span class="n">slope</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">cooling</span> <span class="o">==</span> <span class="s1">'on'</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="n">temperature</span> <span class="o">=</span> <span class="mi">30</span> <span class="o">+</span> <span class="n">slope</span> <span class="o">*</span> <span class="n">load</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+
+<span class="c1"># Step 3: a discrete variable with a continuous parent</span>
+<span class="n">p_failure</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">temperature</span> <span class="o">-</span> <span class="mi">70</span><span class="p">)</span> <span class="o">/</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">failure</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">p_failure</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="s1">'no'</span><span class="p">)</span>
+
+<span class="c1"># Step 4: effects of the failure</span>
+<span class="n">alarm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">failure</span> <span class="o">==</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="n">downtime</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">failure</span> <span class="o">==</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">),</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">))</span>
+
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'cooling'</span><span class="p">:</span> <span class="n">cooling</span><span class="p">,</span> <span class="s1">'load'</span><span class="p">:</span> <span class="n">load</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">:</span> <span class="n">temperature</span><span class="p">,</span>
+                   <span class="s1">'failure'</span><span class="p">:</span> <span class="n">failure</span><span class="p">,</span> <span class="s1">'alarm'</span><span class="p">:</span> <span class="n">alarm</span><span class="p">,</span> <span class="s1">'downtime'</span><span class="p">:</span> <span class="n">downtime</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+<span class="c1">#   cooling       load  temperature failure  alarm  downtime</span>
+<span class="c1"># 0     off  39.754711    61.743456      no      0  1.309718</span>
+<span class="c1"># 1      on  59.080628    50.592780      no      0  0.912211</span>
+<span class="c1"># 2     off  37.973034    71.905994     yes      1  8.822045</span>
+<span class="c1"># 3      on  47.136339    46.338754      no      0  0.906655</span>
+<span class="c1"># 4      on  44.139484    44.340293      no      0  1.138527</span>
+
+<span class="c1"># Check the data types</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">bn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">infer_data_type</span><span class="p">(</span><span class="n">df</span><span class="p">))</span>
+<span class="c1"># {'dtype': 'mixed', 'discrete': ['cooling', 'failure', 'alarm'], 'continuous': ['load',</span>
+<span class="c1">#  'temperature', 'downtime']}</span>
+
+<span class="c1"># The true network</span>
+<span class="n">edges</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'cooling'</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'load'</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'temperature'</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">),</span>
+         <span class="p">(</span><span class="s1">'failure'</span><span class="p">,</span> <span class="s1">'alarm'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'failure'</span><span class="p">,</span> <span class="s1">'downtime'</span><span class="p">)]</span>
+</pre></div>
+</div>
+</section>
+<section id="structure-learning-on-mixed-data">
+<h1>Structure learning on mixed data<a class="headerlink" href="#structure-learning-on-mixed-data" title="Link to this heading"></a></h1>
+<section id="hill-climbing-and-mmhc">
+<h2>Hill climbing and MMHC<a class="headerlink" href="#hill-climbing-and-mmhc" title="Link to this heading"></a></h2>
+<p>Hill climbing (<code class="docutils literal notranslate"><span class="pre">hc</span></code>, the default) searches for the network with the best score. MMHC (<code class="docutils literal notranslate"><span class="pre">mmhc</span></code>) first uses conditional independence tests to determine which variables can be connected, and then searches with the same score.
+For mixed data, the test (<code class="docutils literal notranslate"><span class="pre">mixed</span></code>) and the score (<code class="docutils literal notranslate"><span class="pre">bic-cg</span></code>) are selected automatically.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Structure learning</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'mmhc'</span><span class="p">)</span>
+<span class="c1"># model = bn.structure_learning.fit(df, methodtype='hc')</span>
+<span class="c1"># model = bn.structure_learning.fit(df, methodtype='tabu')</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('cooling', 'temperature'), ('load', 'temperature'), ('temperature', 'failure'), ('failure',</span>
+<span class="c1">#  'downtime'), ('failure', 'alarm')]</span>
+
+<span class="c1"># Compare with the true network</span>
+<span class="n">true_model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">(</span><span class="n">edges</span><span class="p">)</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span><span class="n">true_model</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+
+<span class="c1"># Strength of each edge, given the other parents</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">arc_strength</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'arc_strength'</span><span class="p">][[</span><span class="s1">'source'</span><span class="p">,</span> <span class="s1">'target'</span><span class="p">,</span> <span class="s1">'p_value'</span><span class="p">]])</span>
+<span class="c1">#         source       target        p_value</span>
+<span class="c1"># 0      cooling  temperature   0.000000e+00</span>
+<span class="c1"># 1         load  temperature   0.000000e+00</span>
+<span class="c1"># 2  temperature      failure   0.000000e+00</span>
+<span class="c1"># 3      failure     downtime   0.000000e+00</span>
+<span class="c1"># 4      failure        alarm  1.483928e-299</span>
+
+<span class="c1"># Create visualizations</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+<span class="n">dotgraph</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s1">'graphviz'</span><span class="p">)</span>
+<span class="n">dotgraph</span>
+</pre></div>
+</div>
+<table class="docutils align-center">
+<tbody>
+<tr class="row-odd"><td><p><img alt="figmix1" src="_images/mixed_data_true_vs_learned.png" /></p></td>
+</tr>
+</tbody>
+</table>
+<p>The learned network is equal to the true network. All five edges are found, in the correct direction. The methods <code class="docutils literal notranslate"><span class="pre">hc</span></code> and <code class="docutils literal notranslate"><span class="pre">tabu</span></code> give the same network.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">bn.arc_strength</span></code> for mixed data, and not <code class="docutils literal notranslate"><span class="pre">bn.independence_test</span></code>. The latter uses a chi-square test, which handles each distinct value of a continuous variable as a separate category.</p>
+</div>
+</section>
+<section id="pc">
+<h2>PC<a class="headerlink" href="#pc" title="Link to this heading"></a></h2>
+<p>PC only uses the conditional independence tests <a class="footnote-reference brackets" href="#id8" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a>. The test is selected based on the types of the variables that are involved, see <a class="reference internal" href="Structure%20learning.html"><span class="doc">Causation</span></a>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model_pc</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'pc'</span><span class="p">,</span> <span class="n">params_pc</span><span class="o">=</span><span class="p">{</span><span class="s1">'alpha'</span><span class="p">:</span> <span class="mf">0.01</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model_pc</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('cooling', 'temperature'), ('temperature', 'failure'), ('failure', 'alarm'), ('failure',</span>
+<span class="c1">#  'downtime'), ('load', 'failure'), ('load', 'temperature')]</span>
+</pre></div>
+</div>
+<p>Here, PC returns one extra edge between load and failure. The test assumes that effects are linear and additive, while the effect of load on temperature depends on the cooling.</p>
+</section>
+<section id="conditional-gaussian-scores">
+<h2>Conditional Gaussian scores<a class="headerlink" href="#conditional-gaussian-scores" title="Link to this heading"></a></h2>
+<p>The scores for mixed data <a class="footnote-reference brackets" href="#id7" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> are:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">loglik-cg</span></code> — Conditional Gaussian log-likelihood. There is no penalty for complexity, so it returns dense networks.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">aic-cg</span></code> — Akaike Information Criterion (AIC) for Conditional Gaussian networks.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bic-cg</span></code> — Bayesian Information Criterion (BIC) for Conditional Gaussian networks. It has the strongest penalty and is the default for mixed data.</p></li>
+</ul>
+<p>These can be used with <code class="docutils literal notranslate"><span class="pre">hc</span></code>, <code class="docutils literal notranslate"><span class="pre">tabu</span></code>, <code class="docutils literal notranslate"><span class="pre">ex</span></code>, and with the hybrid methods:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model_hc</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bic-cg'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model_hc</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('cooling', 'temperature'), ('load', 'temperature'), ('temperature', 'failure'), ('failure',</span>
+<span class="c1">#  'downtime'), ('failure', 'alarm')]</span>
+</pre></div>
+</div>
+<p>The score of a network is the sum of the scores of its nodes, and each node is scored with a model from the table above. A discrete variable with continuous parents is scored with a logistic regression for each combination of its discrete parents, as in parameter learning.</p>
+</section>
+<section id="comparison-of-the-methods">
+<h2>Comparison of the methods<a class="headerlink" href="#comparison-of-the-methods" title="Link to this heading"></a></h2>
+<p>One dataset can be a lucky or an unlucky case. We therefore repeated the simulation 20 times, with 2000 rows each. The true network has 5 edges. The table shows the average per dataset.</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Edges found</p></th>
+<th class="head"><p>Correct direction</p></th>
+<th class="head"><p>False edges</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hc</span></code></p></td>
+<td><p>5.00</p></td>
+<td><p>5.00</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tabu</span></code></p></td>
+<td><p>5.00</p></td>
+<td><p>5.00</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mmhc</span></code></p></td>
+<td><p>5.00</p></td>
+<td><p>5.00</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rsmax2</span></code></p></td>
+<td><p>5.00</p></td>
+<td><p>5.00</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">h2pc</span></code></p></td>
+<td><p>5.00</p></td>
+<td><p>5.00</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pc</span></code> (alpha=0.01)</p></td>
+<td><p>5.00</p></td>
+<td><p>3.70 to 4.60</p></td>
+<td><p>0.75</p></td>
+</tr>
+<tr class="row-even"><td><p>Discretized in 4 bins, <code class="docutils literal notranslate"><span class="pre">hc</span></code></p></td>
+<td><p>4.90</p></td>
+<td><p>1.85</p></td>
+<td><p>1.40</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">direct-lingam</span></code>, categories as 0/1</p></td>
+<td><p>5.00</p></td>
+<td><p>2.95</p></td>
+<td><p>2.70</p></td>
+</tr>
+</tbody>
+</table>
+<p>All methods that use the Conditional Gaussian score return the true network in each dataset. PC finds all connections, but some directions are wrong. If a direction can not be determined, PC chooses one, and this choice can differ between Python sessions. That is why a range is shown.
+Discretizing finds the connections too, but more than half of the directions are lost.</p>
+<p>The next table shows larger networks: the average of 10 random networks with 20 variables (half of them discrete), 20 edges and 1000 rows.</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Edges found</p></th>
+<th class="head"><p>Correct direction</p></th>
+<th class="head"><p>False edges</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hc</span></code></p></td>
+<td><p>19.9</p></td>
+<td><p>17.2</p></td>
+<td><p>4.9</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tabu</span></code></p></td>
+<td><p>20.1</p></td>
+<td><p>18.2</p></td>
+<td><p>2.5</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mmhc</span></code></p></td>
+<td><p>19.0</p></td>
+<td><p>16.8</p></td>
+<td><p>0.5</p></td>
+</tr>
+</tbody>
+</table>
+<p>Here is a trade-off: <code class="docutils literal notranslate"><span class="pre">hc</span></code> and <code class="docutils literal notranslate"><span class="pre">tabu</span></code> find nearly all edges, and <code class="docutils literal notranslate"><span class="pre">mmhc</span></code> misses one but has far fewer false edges. These numbers are for simulated data that fits the model. The results on other data can be different.</p>
+</section>
+<section id="use-what-you-know-about-the-data">
+<h2>Use what you know about the data<a class="headerlink" href="#use-what-you-know-about-the-data" title="Link to this heading"></a></h2>
+<p>Structure learning improves if you add what is already known. With <code class="docutils literal notranslate"><span class="pre">tiers2blacklist</span></code> you specify the order in time: a variable can not cause a variable in an earlier tier.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">black_list</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">tiers2blacklist</span><span class="p">([[</span><span class="s1">'cooling'</span><span class="p">,</span> <span class="s1">'load'</span><span class="p">],</span> <span class="p">[</span><span class="s1">'temperature'</span><span class="p">],</span> <span class="p">[</span><span class="s1">'failure'</span><span class="p">],</span> <span class="p">[</span><span class="s1">'alarm'</span><span class="p">,</span> <span class="s1">'downtime'</span><span class="p">]])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'mmhc'</span><span class="p">,</span> <span class="n">black_list</span><span class="o">=</span><span class="n">black_list</span><span class="p">,</span> <span class="n">bw_list_method</span><span class="o">=</span><span class="s1">'edges'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('cooling', 'temperature'), ('load', 'temperature'), ('temperature', 'failure'), ('failure',</span>
+<span class="c1">#  'downtime'), ('failure', 'alarm')]</span>
+</pre></div>
+</div>
+<p>The order was not required for this dataset, but it is for the <a class="reference internal" href="#example-predictive-maintenance">Example: predictive maintenance</a> below. See also <a class="reference internal" href="whitelist_blacklist.html"><span class="doc">Black and white lists</span></a>, <a class="reference internal" href="Prior%20beliefs.html"><span class="doc">Prior beliefs on edges</span></a>, and <a class="reference internal" href="Edge%20strength.html"><span class="doc">Edge strength</span></a> for the stability of the edges.</p>
+</section>
+</section>
+<section id="parameter-learning-on-mixed-data">
+<h1>Parameter learning on mixed data<a class="headerlink" href="#parameter-learning-on-mixed-data" title="Link to this heading"></a></h1>
+<p>The method is detected from the data. You can also set <code class="docutils literal notranslate"><span class="pre">methodtype='cg'</span></code> (alias <code class="docutils literal notranslate"><span class="pre">'conditional-gaussian'</span></code>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'cg'</span><span class="p">,</span> <span class="n">discrete_method</span><span class="o">=</span><span class="s1">'ml'</span><span class="p">)</span>
+
+<span class="c1"># Continuous nodes: intercept, slopes and standard deviation per combination of the discrete parents</span>
+<span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">model</span><span class="p">[</span><span class="s1">'continuous_cpds'</span><span class="p">]:</span>
+    <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">params</span> <span class="ow">in</span> <span class="n">node</span><span class="p">[</span><span class="s1">'configs'</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="p">[</span><span class="s1">'variable'</span><span class="p">],</span> <span class="n">node</span><span class="p">[</span><span class="s1">'disc_parents'</span><span class="p">],</span> <span class="n">state</span><span class="p">,</span> <span class="n">node</span><span class="p">[</span><span class="s1">'cont_parents'</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s1">'beta'</span><span class="p">],</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s1">'std'</span><span class="p">],</span> <span class="mi">2</span><span class="p">))</span>
+<span class="c1"># load [] () [] [50.2] 9.95</span>
+<span class="c1"># temperature ['cooling'] ('off',) ['load'] [28.7   1.03] 4.08</span>
+<span class="c1"># temperature ['cooling'] ('on',) ['load'] [29.24  0.42] 3.99</span>
+<span class="c1"># downtime ['failure'] ('no',) [] [1.] 0.3</span>
+<span class="c1"># downtime ['failure'] ('yes',) [] [7.99] 2.01</span>
+</pre></div>
+</div>
+<p>The regressions of temperature are close to the values in the simulation. The slope of load is 0.42 with the cooling on (0.4 in the simulation) and 1.03 with the cooling off (1.0 in the simulation), and the noise is 4 in both cases.</p>
+<table class="docutils align-center">
+<tbody>
+<tr class="row-odd"><td><p><img alt="figmix2" src="_images/mixed_data_regression.png" /></p></td>
+</tr>
+</tbody>
+</table>
+<p>The other nodes are stored in two places. The probability tables are in <code class="docutils literal notranslate"><span class="pre">model['model']</span></code>. The discrete nodes with continuous parents are in <code class="docutils literal notranslate"><span class="pre">model['softmax_cpds']</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'model'</span><span class="p">]</span><span class="o">.</span><span class="n">get_cpds</span><span class="p">(</span><span class="s1">'alarm'</span><span class="p">))</span>
+<span class="c1"># +----------+----------------------+---------------------+</span>
+<span class="c1"># | failure  | failure(no)          | failure(yes)        |</span>
+<span class="c1"># +----------+----------------------+---------------------+</span>
+<span class="c1"># | alarm(0) | 0.9492656875834445   | 0.10956175298804781 |</span>
+<span class="c1"># +----------+----------------------+---------------------+</span>
+<span class="c1"># | alarm(1) | 0.050734312416555405 | 0.8904382470119522  |</span>
+<span class="c1"># +----------+----------------------+---------------------+</span>
+
+<span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">model</span><span class="p">[</span><span class="s1">'softmax_cpds'</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="p">[</span><span class="s1">'variable'</span><span class="p">],</span> <span class="n">node</span><span class="p">[</span><span class="s1">'states'</span><span class="p">],</span> <span class="n">node</span><span class="p">[</span><span class="s1">'cont_parents'</span><span class="p">],</span> <span class="n">node</span><span class="p">[</span><span class="s1">'configs'</span><span class="p">][()][</span><span class="s1">'coef'</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+<span class="c1"># failure ['no', 'yes'] ['temperature'] [[-0.125], [0.125]]</span>
+</pre></div>
+</div>
+<p>The difference between the two coefficients is 0.25: each degree multiplies the odds of a failure by exp(0.25) = 1.28. This is also the value in the simulation (1/4).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>We used <code class="docutils literal notranslate"><span class="pre">discrete_method='ml'</span></code> (maximum likelihood). The default is <code class="docutils literal notranslate"><span class="pre">'bayes'</span></code>, which adds a strong prior to the probability tables, equal to 1000 extra rows. In this dataset that changes the probability of a false alarm from 0.05 to 0.16. The regressions are not affected.
+With few rows per state, the prior prevents probabilities of exactly 0 or 1.</p>
+</div>
+</section>
+<section id="inference-on-mixed-data">
+<h1>Inference on mixed data<a class="headerlink" href="#inference-on-mixed-data" title="Link to this heading"></a></h1>
+<p>Discrete and continuous variables can be combined freely in <code class="docutils literal notranslate"><span class="pre">variables</span></code>, <code class="docutils literal notranslate"><span class="pre">evidence</span></code> and <code class="docutils literal notranslate"><span class="pre">do</span></code>.
+A continuous variable returns the mean, the standard deviation, and the range with 95% probability. A discrete variable returns a probability table.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Continuous variable, given a discrete and a continuous variable</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'temperature'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'cooling'</span><span class="p">:</span> <span class="s1">'off'</span><span class="p">,</span> <span class="s1">'load'</span><span class="p">:</span> <span class="mi">60</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+<span class="c1">#       variable       mean       std      lower      upper</span>
+<span class="c1"># 0  temperature  90.396359  4.077126  82.365245  98.363157</span>
+
+<span class="c1"># Discrete variable, given a continuous variable</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'failure'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'temperature'</span><span class="p">:</span> <span class="mi">75</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+<span class="c1">#   failure         p</span>
+<span class="c1"># 0      no  0.229567</span>
+<span class="c1"># 1     yes  0.770433</span>
+
+<span class="c1"># From effect to cause: was the cooling on when the machine failed?</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'cooling'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'failure'</span><span class="p">:</span> <span class="s1">'yes'</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+<span class="c1">#   cooling         p</span>
+<span class="c1"># 0     off  0.953609</span>
+<span class="c1"># 1      on  0.046391</span>
+</pre></div>
+</div>
+<p>These queries are answered with likelihood weighting: samples are drawn from the network and weighted by how well they match the evidence. The results are approximate. Set <code class="docutils literal notranslate"><span class="pre">seed</span></code> for reproducible results, and increase <code class="docutils literal notranslate"><span class="pre">n_samples</span></code> for more accuracy. A warning is given if the evidence is so rare that few samples contribute.</p>
+<section id="probability-of-an-event">
+<h2>Probability of an event<a class="headerlink" href="#probability-of-an-event" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Probability of a downtime above 5 at a load of 65</span>
+<span class="n">p_on</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'downtime'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'&gt;'</span><span class="p">,</span> <span class="mi">5</span><span class="p">)},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">65</span><span class="p">,</span> <span class="s1">'cooling'</span><span class="p">:</span> <span class="s1">'on'</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">p_off</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'downtime'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'&gt;'</span><span class="p">,</span> <span class="mi">5</span><span class="p">)},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'load'</span><span class="p">:</span> <span class="mi">65</span><span class="p">,</span> <span class="s1">'cooling'</span><span class="p">:</span> <span class="s1">'off'</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">p_on</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">p_off</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+<span class="c1"># 0.04 0.92</span>
+</pre></div>
+</div>
+</section>
+<section id="interventions-and-counterfactuals">
+<h2>Interventions and counterfactuals<a class="headerlink" href="#interventions-and-counterfactuals" title="Link to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">do</span></code> we ask what happens if we <em>set</em> a variable. A counterfactual goes one step further, and asks what would have happened in a case that was already observed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># What happens with the failures if the cooling is always on?</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'failure'</span><span class="p">],</span> <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'cooling'</span><span class="p">:</span> <span class="s1">'on'</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+<span class="c1">#   failure       p</span>
+<span class="c1"># 0      no  0.9839</span>
+<span class="c1"># 1     yes  0.0161</span>
+
+<span class="c1"># This machine failed at 86 degrees with the cooling off. What if the cooling had been on?</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">counterfactual</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'temperature'</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">],</span>
+    <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'cooling'</span><span class="p">:</span> <span class="s1">'off'</span><span class="p">,</span> <span class="s1">'load'</span><span class="p">:</span> <span class="mi">55</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">:</span> <span class="mi">86</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">:</span> <span class="s1">'yes'</span><span class="p">},</span>
+    <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'cooling'</span><span class="p">:</span> <span class="s1">'on'</span><span class="p">},</span>
+    <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="s1">'continuous'</span><span class="p">]</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="s1">'discrete'</span><span class="p">]</span><span class="o">.</span><span class="n">df</span><span class="p">)</span>
+<span class="c1">#       variable       mean  std      lower      upper</span>
+<span class="c1"># 0  temperature  52.841843  0.0  52.841843  52.841843</span>
+<span class="c1">#   failure       p</span>
+<span class="c1"># 0      no  0.9857</span>
+<span class="c1"># 1     yes  0.0143</span>
+</pre></div>
+</div>
+<p>The temperature would have been about 53 degrees, and the failure would most likely not have happened. The edges must represent causes for these conclusions, see <a class="reference internal" href="Inference.html"><span class="doc">Inference</span></a>.</p>
+</section>
+</section>
+<section id="prediction-and-sampling">
+<h1>Prediction and sampling<a class="headerlink" href="#prediction-and-sampling" title="Link to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">bn.predict</span></code> works for both types. For a continuous variable it returns the expected value and the standard deviation, and for a discrete variable the most likely state and its probability.
+We learn the parameters on 1500 rows, and predict the other 500 rows.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span><span class="mi">1500</span><span class="p">],</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">1500</span><span class="p">:]</span>
+<span class="n">model_train</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">train</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'cg'</span><span class="p">,</span> <span class="n">discrete_method</span><span class="o">=</span><span class="s1">'ml'</span><span class="p">)</span>
+
+<span class="c1"># Continuous</span>
+<span class="n">P</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">model_train</span><span class="p">,</span> <span class="n">test</span><span class="p">[[</span><span class="s1">'cooling'</span><span class="p">,</span> <span class="s1">'load'</span><span class="p">,</span> <span class="s1">'failure'</span><span class="p">]],</span> <span class="n">variables</span><span class="o">=</span><span class="s1">'temperature'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">P</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="c1">#    temperature  temperature_std</span>
+<span class="c1"># 0    46.390226         3.978410</span>
+<span class="c1"># 1    79.084403         3.743792</span>
+<span class="c1"># 2    45.920741         3.989477</span>
+
+<span class="c1"># Discrete</span>
+<span class="n">P</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">model_train</span><span class="p">,</span> <span class="n">test</span><span class="p">[[</span><span class="s1">'cooling'</span><span class="p">,</span> <span class="s1">'load'</span><span class="p">,</span> <span class="s1">'temperature'</span><span class="p">]],</span> <span class="n">variables</span><span class="o">=</span><span class="s1">'failure'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">P</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Accuracy: </span><span class="si">%.2f</span><span class="s1">'</span> <span class="o">%</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">P</span><span class="p">[</span><span class="s1">'failure'</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">==</span> <span class="n">test</span><span class="p">[</span><span class="s1">'failure'</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Always no failure: </span><span class="si">%.2f</span><span class="s1">'</span> <span class="o">%</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">test</span><span class="p">[</span><span class="s1">'failure'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'no'</span><span class="p">))</span>
+<span class="c1">#   failure       p</span>
+<span class="c1"># 0      no  0.9949</span>
+<span class="c1"># 1     yes  0.7675</span>
+<span class="c1"># 2      no  0.9913</span>
+<span class="c1"># Accuracy: 0.94</span>
+<span class="c1"># Always no failure: 0.73</span>
+</pre></div>
+</div>
+<p>New data can be created from the model with <code class="docutils literal notranslate"><span class="pre">bn.sampling</span></code>. The columns have the same types as the original data:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df_new</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">sampling</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'cg'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df_new</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="c1">#   cooling       load  temperature failure  alarm  downtime</span>
+<span class="c1"># 0      on  65.490999    50.699529      no      0  1.172250</span>
+<span class="c1"># 1     off  39.795621    72.939607      no      0  1.388343</span>
+<span class="c1"># 2     off  43.675729    69.397678      no      0  1.540520</span>
+</pre></div>
+</div>
+</section>
+<section id="example-predictive-maintenance">
+<h1>Example: predictive maintenance<a class="headerlink" href="#example-predictive-maintenance" title="Link to this heading"></a></h1>
+<p>The predictive maintenance dataset (AI4I 2020) <a class="footnote-reference brackets" href="#id5" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> describes 10000 products that are made on a milling machine. It is a synthetic dataset that reflects real machines, and contains the product type, five measurements, and whether the machine failed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Load dataset</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'predictive_maintenance'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[[</span><span class="s1">'Type'</span><span class="p">,</span> <span class="s1">'Air temperature [K]'</span><span class="p">,</span> <span class="s1">'Process temperature [K]'</span><span class="p">,</span> <span class="s1">'Rotational speed [rpm]'</span><span class="p">,</span>
+         <span class="s1">'Torque [Nm]'</span><span class="p">,</span> <span class="s1">'Tool wear [min]'</span><span class="p">,</span> <span class="s1">'Machine failure'</span><span class="p">]]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">bn</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">infer_data_type</span><span class="p">(</span><span class="n">df</span><span class="p">)[</span><span class="s1">'discrete'</span><span class="p">])</span>
+<span class="c1"># ['Type', 'Tool wear [min]', 'Machine failure']</span>
+</pre></div>
+</div>
+<p>The tool wear is detected as discrete, because it is an integer column with 246 distinct values, which is less than 5% of 10000 rows. It is a duration in minutes, so we convert it. We also know that the type is determined first, and that a failure is the result and not the cause of the measurements:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="p">[</span><span class="s1">'Tool wear [min]'</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'Tool wear [min]'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+<span class="n">measurements</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Air temperature [K]'</span><span class="p">,</span> <span class="s1">'Process temperature [K]'</span><span class="p">,</span> <span class="s1">'Rotational speed [rpm]'</span><span class="p">,</span> <span class="s1">'Torque [Nm]'</span><span class="p">,</span> <span class="s1">'Tool wear [min]'</span><span class="p">]</span>
+<span class="n">black_list</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">tiers2blacklist</span><span class="p">([[</span><span class="s1">'Type'</span><span class="p">],</span> <span class="n">measurements</span><span class="p">,</span> <span class="p">[</span><span class="s1">'Machine failure'</span><span class="p">]])</span>
+
+<span class="c1"># Structure learning</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'mmhc'</span><span class="p">,</span> <span class="n">black_list</span><span class="o">=</span><span class="n">black_list</span><span class="p">,</span> <span class="n">bw_list_method</span><span class="o">=</span><span class="s1">'edges'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('Air temperature [K]', 'Process temperature [K]'), ('Air temperature [K]', 'Machine failure'),</span>
+<span class="c1">#  ('Process temperature [K]', 'Machine failure'), ('Rotational speed [rpm]', 'Machine failure'),</span>
+<span class="c1">#  ('Torque [Nm]', 'Rotational speed [rpm]'), ('Torque [Nm]', 'Machine failure'), ('Tool wear [min]',</span>
+<span class="c1">#  'Machine failure')]</span>
+
+<span class="c1"># Compute edge strength and create visualizations</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">arc_strength</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+<span class="n">dotgraph</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s1">'graphviz'</span><span class="p">)</span>
+<span class="n">dotgraph</span>
+</pre></div>
+</div>
+<table class="docutils align-center">
+<tbody>
+<tr class="row-odd"><td><p><img alt="figmix3" src="_images/mixed_data_predictive_maintenance.png" /></p></td>
+</tr>
+</tbody>
+</table>
+<p>The numbers on the edges are the -log10(P-values), given the other parents. All five measurements influence the failure. The two temperatures are related, and so are torque and rotational speed. The product type is not connected. The direction between the two temperatures, and between torque and speed, can not be determined from this data: both directions fit equally well.</p>
+<p>The order in time is important here. Without the black list, several edges are reversed and point from the failure to the measurements. The reason is that the risk of a failure is not linear in the measurements, as shown below, and the reversed edges then fit better.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Parameter learning</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'cg'</span><span class="p">,</span> <span class="n">discrete_method</span><span class="o">=</span><span class="s1">'ml'</span><span class="p">)</span>
+
+<span class="c1"># Probability of a failure for various values of the torque</span>
+<span class="k">for</span> <span class="n">torque</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">70</span><span class="p">]:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'Machine failure'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Torque [Nm]'</span><span class="p">:</span> <span class="n">torque</span><span class="p">},</span> <span class="n">n_samples</span><span class="o">=</span><span class="mi">50000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">observed</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Torque [Nm]'</span><span class="p">]</span> <span class="o">-</span> <span class="n">torque</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s1">'Machine failure'</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">torque</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">observed</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="c1"># 10 0.001 1.0</span>
+<span class="c1"># 20 0.003 0.007</span>
+<span class="c1"># 40 0.021 0.006</span>
+<span class="c1"># 50 0.049 0.043</span>
+<span class="c1"># 60 0.105 0.199</span>
+<span class="c1"># 70 0.2 0.9</span>
+
+<span class="c1"># High torque with a worn tool</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'Machine failure'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Torque [Nm]'</span><span class="p">:</span> <span class="mi">60</span><span class="p">,</span> <span class="s1">'Tool wear [min]'</span><span class="p">:</span> <span class="mi">200</span><span class="p">},</span> <span class="n">n_samples</span><span class="o">=</span><span class="mi">50000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+<span class="c1"># 0.22</span>
+</pre></div>
+</div>
+<table class="docutils align-center">
+<tbody>
+<tr class="row-odd"><td><p><img alt="figmix4" src="_images/mixed_data_failure_torque.png" /></p></td>
+</tr>
+</tbody>
+</table>
+<p>The model shows that failures increase with the torque, but the probabilities are not accurate everywhere. In the data, failures are frequent below 15 Nm (although there are few such rows), rare between 20 and 45 Nm, and rise steeply above 55 Nm. The softmax regression can only increase or decrease with the torque and can not follow this shape: it misses the failures at a low torque, and is much too low at 70 Nm.
+Always compare the model with the data in this way before using the probabilities.</p>
+<section id="discretizing-as-alternative">
+<h2>Discretizing as alternative<a class="headerlink" href="#discretizing-as-alternative" title="Link to this heading"></a></h2>
+<p>If a relation has thresholds, discretizing the variable describes it better. Only the torque is converted here, the other measurements remain continuous:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="p">[</span><span class="s1">'Torque [Nm]'</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">cut</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'Torque [Nm]'</span><span class="p">],</span> <span class="n">bins</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">45</span><span class="p">,</span> <span class="mi">55</span><span class="p">,</span> <span class="mi">65</span><span class="p">,</span> <span class="mi">100</span><span class="p">],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s1">'&lt;15'</span><span class="p">,</span> <span class="s1">'15-45'</span><span class="p">,</span> <span class="s1">'45-55'</span><span class="p">,</span> <span class="s1">'55-65'</span><span class="p">,</span> <span class="s1">'&gt;65'</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+
+<span class="n">DAG</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'Torque [Nm]'</span><span class="p">,</span> <span class="s1">'Machine failure'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Tool wear [min]'</span><span class="p">,</span> <span class="s1">'Machine failure'</span><span class="p">)])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">DAG</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'cg'</span><span class="p">,</span> <span class="n">discrete_method</span><span class="o">=</span><span class="s1">'ml'</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">torque</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'&lt;15'</span><span class="p">,</span> <span class="s1">'15-45'</span><span class="p">,</span> <span class="s1">'45-55'</span><span class="p">,</span> <span class="s1">'55-65'</span><span class="p">,</span> <span class="s1">'&gt;65'</span><span class="p">]:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">probability</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s1">'Machine failure'</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Torque [Nm]'</span><span class="p">:</span> <span class="n">torque</span><span class="p">},</span> <span class="n">n_samples</span><span class="o">=</span><span class="mi">50000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">observed</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s1">'Torque [Nm]'</span><span class="p">]</span> <span class="o">==</span> <span class="n">torque</span><span class="p">,</span> <span class="s1">'Machine failure'</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">torque</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">observed</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="c1"># &lt;15 0.503 0.508</span>
+<span class="c1"># 15-45 0.009 0.007</span>
+<span class="c1"># 45-55 0.047 0.047</span>
+<span class="c1"># 55-65 0.174 0.173</span>
+<span class="c1"># &gt;65 0.824 0.831</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="which-method-should-i-use">
+<h1>Which method should I use?<a class="headerlink" href="#which-method-should-i-use" title="Link to this heading"></a></h1>
+<ul class="simple">
+<li><p><strong>Start with</strong> <code class="docutils literal notranslate"><span class="pre">hc</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">mmhc</span></code>, followed by <code class="docutils literal notranslate"><span class="pre">parameter_learning.fit</span></code>. This keeps the measurements, and all inference functions can be used.</p></li>
+<li><p><strong>Use</strong> <code class="docutils literal notranslate"><span class="pre">mmhc</span></code> if there are many variables, or if false edges are worse than missing edges.</p></li>
+<li><p><strong>Use</strong> <code class="docutils literal notranslate"><span class="pre">tabu</span></code> to search longer than <code class="docutils literal notranslate"><span class="pre">hc</span></code>. It takes about twice as long.</p></li>
+<li><p><strong>Use</strong> <code class="docutils literal notranslate"><span class="pre">pc</span></code> if you only need to know which variables are connected.</p></li>
+<li><p><strong>Add the order in time</strong> of the variables if it is known, in particular if relations can be non-linear.</p></li>
+<li><p><strong>Discretize</strong> if relations are not linear or have thresholds, or if fixed categories are easier to explain. Information within a category is lost.</p></li>
+</ul>
+<p>Limitations of Conditional Gaussian networks:</p>
+<ul class="simple">
+<li><p>Relations between continuous variables are linear within each group, and the noise is Gaussian.</p></li>
+<li><p>The number of regressions grows with the number of combinations of the discrete parents. Combinations with few rows give unreliable parameters, and a combination that is not in the data can not be used in a query.</p></li>
+<li><p>Learned edges are not proof of causality.</p></li>
+</ul>
+<p>See also <a class="reference internal" href="Continuous%20Data.html"><span class="doc">Modelling Continuous Datasets</span></a>, <a class="reference internal" href="Structure%20learning.html"><span class="doc">Causation</span></a>, <a class="reference internal" href="Parameter%20learning.html"><span class="doc">Parameter learning</span></a>, <a class="reference internal" href="Inference.html"><span class="doc">Inference</span></a>, <a class="reference internal" href="Predict.html"><span class="doc">Predict</span></a> and <a class="reference internal" href="Sampling.html"><span class="doc">Forward Sampling</span></a>.</p>
+<p><strong>References</strong></p>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="id5" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id4">1</a><span class="fn-bracket">]</span></span>
+<p>Matzka, S. (2020). Explainable Artificial Intelligence for Predictive Maintenance Applications. Third International Conference on Artificial Intelligence for Industries (AI4I), 69-74.</p>
+</aside>
+<aside class="footnote brackets" id="id6" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">2</a><span class="fn-bracket">]</span></span>
+<p>Lauritzen, S. L., &amp; Wermuth, N. (1989). Graphical models for associations between variables, some of which are qualitative and some quantitative. The Annals of Statistics, 17(1), 31-57.</p>
+</aside>
+<aside class="footnote brackets" id="id7" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">3</a><span class="fn-bracket">]</span></span>
+<p>Andrews, B., Ramsey, J., &amp; Cooper, G. F. (2018). Scoring Bayesian networks of mixed variables. International Journal of Data Science and Analytics, 6, 3-18.</p>
+</aside>
+<aside class="footnote brackets" id="id8" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">4</a><span class="fn-bracket">]</span></span>
+<p>Tsagris, M., Borboudakis, G., Lagani, V., &amp; Tsamardinos, I. (2018). Constraint-based causal discovery with mixed data. International Journal of Data Science and Analytics, 6, 19-30.</p>
+</aside>
+</aside>
+<hr>
+<center>
+        <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+        <!-- Show an image ad -->
+        <!-- <div data-ea-publisher="erdogantgithubio" data-ea-type="image"></div> -->
+        <div data-ea-publisher="erdogantgithubio" data-ea-type="image" data-ea-style="stickybox"></div>
+</center>
+<hr></section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="Continuous%20Data.html" class="btn btn-neutral float-left" title="Modelling Continuous Datasets" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="Predict.html" class="btn btn-neutral float-right" title="Predict" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022, Erdogan Taskesen.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

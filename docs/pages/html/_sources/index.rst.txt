@@ -111,6 +111,7 @@ Contents
   Edge strength
   Prior beliefs
   Cross validation
+  Compare networks
 
 
 .. toctree::
@@ -132,6 +133,13 @@ Contents
   :caption: Continuous Data
 
   Continuous Data
+
+
+.. toctree::
+  :maxdepth: 2
+  :caption: Mixed Data
+
+  Mixed data
 
 
 .. toctree::
@@ -191,6 +199,9 @@ Contents
   bnlearn.inference
   bnlearn.strength
   bnlearn.crossval
+  bnlearn.network
+  bnlearn.export
+  bnlearn.impute
   bnlearn.bnlearn
 
 
