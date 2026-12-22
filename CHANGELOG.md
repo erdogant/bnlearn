@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- PC (`methodtype='pc'`) uses the Pearson correlation test by default when all variables are continuous. It used chi-square before. Set `params_pc={'ci_test': 'chi_square'}` for the previous behavior.
+- `structure_scores` raises a `ValueError` for an unknown `scoring_method`.
+
+### Fixed
+- `structure_scores` returns only the scores requested with `scoring_method`. It always returned the four discrete scores before.
+- The package description no longer lists MMHC, which is not implemented.
+
 ## [1.3.4] - 21-12-2026
 
 ### Added

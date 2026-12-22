@@ -161,7 +161,7 @@ Description
     * Parameter and structure learning is for *discrete* nodes
         * Score-based structure estimation (BIC/BDeu/K2 score; exhaustive search, hill climb/tabu search)
         * Constraint-based structure estimation (PC)
-        * Hybrid structure estimation (MMHC)
+        * Hybrid structure estimation (hill climb search within an HNET skeleton)
 
 Example
 -------

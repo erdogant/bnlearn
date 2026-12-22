@@ -447,12 +447,12 @@ def default_scoretype(data_type):
 
 
 def default_ci_test(data_type, ci_test):
-    """Pick a CI test that matches the data type when the user left the default."""
-    if ci_test != 'chi_square':
+    """Pick a CI test that matches the data type when ci_test is 'auto'."""
+    if ci_test != 'auto':
         return ci_test
     if data_type == 'continuous':
         return 'pearsonr'
-    return ci_test
+    return 'chi_square'
 
 
 def edges_and_nodes_from_adjmat(adjmat):

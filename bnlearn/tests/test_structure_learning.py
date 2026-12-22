@@ -1,4 +1,6 @@
 import bnlearn as bn
+import numpy as np
+import pandas as pd
 import pytest
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend for tests
@@ -174,3 +176,53 @@ def test_filtering_no_filter(asia_sampling):
 #                 # print(cpd_pgmpy)
 #                 # nr_diff=nr_diff+1
 #                 # input('press enter to see the next difference in CPD.')
+
+
+@pytest.fixture
+def continuous_chain():
+    # A -> B -> C, so A and C are independent given B
+    rng = np.random.default_rng(0)
+    A = rng.normal(size=1000)
+    B = A + rng.normal(size=1000)
+    C = B + rng.normal(size=1000)
+    return pd.DataFrame({'A': A, 'B': B, 'C': C})
+
+
+@pytest.mark.parametrize('params_pc', [None, {'alpha': 0.01}])
+def test_pc_default_ci_test_continuous(continuous_chain, params_pc):
+    kwargs = {} if params_pc is None else {'params_pc': params_pc}
+    model = bn.structure_learning.fit(continuous_chain, methodtype='pc', **kwargs)
+    assert {frozenset(e) for e in model['undirected_edges']} == {frozenset('AB'), frozenset('BC')}
+
+
+@pytest.mark.parametrize('data_type, ci_test, expected', [
+    ('continuous', 'auto', 'pearsonr'),
+    ('discrete', 'auto', 'chi_square'),
+    ('mixed', 'auto', 'chi_square'),
+    ('continuous', 'chi_square', 'chi_square'),  # an explicit choice is never replaced
+])
+def test_default_ci_test(data_type, ci_test, expected):
+    assert bn.utils.default_ci_test(data_type, ci_test) == expected
+
+
+@pytest.mark.parametrize('scoring_method, expected', [
+    ('bic', {'bic'}),
+    ('aic', {'aic'}),
+    (['k2', 'bds'], {'k2', 'bds'}),
+    ('auto', {'k2', 'bic', 'bdeu', 'bds'}),
+])
+def test_structure_scores_discrete(sprinkler, scoring_method, expected):
+    model = bn.structure_learning.fit(sprinkler)
+    assert set(bn.structure_scores(model, sprinkler, scoring_method=scoring_method)) == expected
+
+
+def test_structure_scores_gaussian(continuous_chain):
+    model = bn.structure_learning.fit(continuous_chain, scoretype='bic-g')
+    scores = bn.structure_scores(model, continuous_chain, scoring_method='bic-g')
+    assert scores == {'bic-g': model['structure_scores']['bic-g']}
+
+
+def test_structure_scores_unknown_method(sprinkler):
+    model = bn.structure_learning.fit(sprinkler)
+    with pytest.raises(ValueError, match='made-up'):
+        bn.structure_scores(model, sprinkler, scoring_method='made-up')
