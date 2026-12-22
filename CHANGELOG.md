@@ -4,14 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `boot_strength` and `averaged_network`: bootstrap the strength and direction of the edges, and create a network with the stable edges.
+- `arc_strength`: strength of every edge given the other parents, with a conditional independence test or a score.
+- PC on mixed data, with the new conditional independence test `mixed`.
+- Structure scores `ebic`, `bdj`, `fnml`, `qnml` (discrete) and `ebic-g` (continuous).
+- `tiers2blacklist`: create a black list from the order in time of the variables.
+- `bn_cv`: cross-validation of a network or a structure learning method.
+- Prior beliefs on edges in structure learning with `prior` (`'cs'`, `'vsp'`, `'marginal'`) and `prior_beta` (#106).
+- Hybrid structure learning with `methodtype='mmhc'`, `'h2pc'` and `'rsmax2'`, and `skeleton='mmpc'`, `'hpc'` and `'pc'`.
+- Tabu search with `methodtype='tabu'`: hill climbing that continues after a local optimum.
+
 ### Changed
+- PC (`methodtype='pc'`) uses the `mixed` test by default when discrete and continuous variables are combined. It used chi-square before.
 - PC (`methodtype='pc'`) uses the Pearson correlation test by default when all variables are continuous. It used chi-square before. Set `params_pc={'ci_test': 'chi_square'}` for the previous behavior.
 - `structure_scores` raises a `ValueError` for an unknown `scoring_method`.
 
 ### Fixed
+- The Conditional Gaussian scores (`bic-cg`, `aic-cg`, `loglik-cg`) were wrong for continuous variables with large values or outliers. They do not depend on the unit of the variables anymore.
+- The Conditional Gaussian scores handle categories that are stored as integers or booleans as discrete, in the same way as parameter learning. They were handled as continuous before.
+- The Conditional Gaussian scores do not favor parents that split the data into small groups in which a continuous variable is constant.
+- `CITests.pearsonr` includes an intercept and the correct degrees of freedom when conditioning on other variables.
 - `structure_scores` returns only the scores requested with `scoring_method`. It always returned the four discrete scores before.
 - `parameter_learning.fit` stores the Gaussian structure scores for continuous data. It stored the discrete scores before.
-- The package description no longer lists MMHC, which is not implemented.
 
 ## [1.3.4] - 21-12-2026
 
