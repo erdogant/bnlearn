@@ -93,11 +93,13 @@ def fit(model, df, methodtype='auto', scoretype='bdeu', smooth=None, cg_weight_a
         Contains a model object with a key 'adjmat' (adjacency matrix).
     df : pd.DataFrame()
         Pandas DataFrame containing the data.
+        For a Dynamic Bayesian Network, the column names are (variable, time slice), such as ('A', 0) and ('A', 1), with
+        at least two time slices that start at 0. Each row is one sequence.
     methodtype : str, (default: 'bayes')
         Strategy for parameter learning.
             * 'ml', 'maximumlikelihood': Learning CPDs using Maximum Likelihood Estimators (discrete).
             * 'bayes': Bayesian Parameter Estimation (discrete).
-            * 'DBN': DynamicBayesianNetwork
+            * 'DBN': DynamicBayesianNetwork (discrete, maximum likelihood). Always used when the model is a DBN.
             * 'linear-gaussian', 'lg': Linear Gaussian BN (all continuous).
             * 'cg', 'conditional-gaussian': Conditional Gaussian for mixed data.
             * 'auto': choose discrete / linear-gaussian / cg from data types.
@@ -190,9 +192,9 @@ def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight
     if structure_config.get('method') == 'DBN' or model.get('methodtype', {}) == 'DBN':
         config['method'] = 'DBN'
         logger.info('Methodtype is set to DynamicBayesianNetwork (DBN)')
-    # Filter dataframe to adjacency variables (except DBN)
+    # Filter dataframe to adjacency variables
     if config['method'] == 'DBN':
-        df = adjmat
+        df = _filter_df_dbn(adjmat, df)
     else:
         df = bnlearn.filter_df(adjmat, copy.deepcopy(df))
 
@@ -251,6 +253,8 @@ def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight
 
     # --- Dynamic BN ---
     elif config['method'] == 'DBN':
+        # pgmpy adds the learned tables after the existing ones and then uses the first, so remove the existing tables.
+        model_obj.cpds = []
         model_obj.fit(df, estimator='MLE')
         for cpd in model_obj.get_cpds():
             logger.info("CPD of {variable}:".format(variable=cpd.variable))
@@ -346,6 +350,17 @@ def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight
         out['structure_scores'] = None
         logger.debug('structure_scores not available for this model type.')
     return out
+
+
+def _filter_df_dbn(adjmat, df):
+    """Keep the (variable, time slice) columns of the variables in the Dynamic Bayesian Network."""
+    variables = {node[0] for node in adjmat.columns}
+    df = df[[col for col in df.columns if isinstance(col, tuple) and len(col) == 2 and col[0] in variables]]
+    if not any(col[1] > 0 for col in df.columns):
+        raise ValueError("[bnlearn] >A Dynamic Bayesian Network is learned from at least two time slices. Create the model with "
+                         "bn.make_DAG(edges, methodtype='DBN') and name the columns of the dataframe (variable, time slice), "
+                         "such as ('A', 0), ('B', 0), ('A', 1), ('B', 1). Each row is one sequence.")
+    return df
 
 
 # %% Parameters that the data can not support

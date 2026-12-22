@@ -183,16 +183,36 @@ When the method is:
 DBN
 ```
 
-the implementation sets:
+the DataFrame must have column names of the form `(variable, time_slice)`:
 
 ```python
-df = adjmat
+edges = [(('A', 0), ('B', 0)), (('A', 0), ('A', 1))]
+DAG = bn.make_DAG(edges, methodtype='DBN')
+
+# df.columns: ('A', 0), ('B', 0), ('A', 1), ('B', 1), ...
+model = bn.parameter_learning.fit(DAG, df)
 ```
 
-rather than filtering the DataFrame using `filter_df()`.
+* Each row is one sequence. Time slices start at 0, without gaps, and at least
+  two are required.
+* Ordinary column names (`'A'`, `'B'`) raise a `ValueError`. For one long series
+  with one row per time step, combine each row with the next one:
 
-Therefore, the DBN pathway should not be treated as identical to ordinary
-Bayesian Network parameter learning.
+```python
+now = df.iloc[:-1].reset_index(drop=True)
+nxt = df.iloc[1:].reset_index(drop=True)
+now.columns = [(col, 0) for col in df.columns]
+nxt.columns = [(col, 1) for col in df.columns]
+df = pd.concat([now, nxt], axis=1)
+```
+
+* Columns of variables that are not in the model are ignored.
+* Data must be discrete.
+* `structure_scores` is None for a DBN.
+* `bn.inference.fit` and `bn.sampling` do not support DBNs. Use pgmpy with
+  `model['model']`.
+
+Older versions ignored the data and returned the same tables for every dataset.
 
 ---
 
@@ -1779,7 +1799,7 @@ Before parameter learning:
 * [ ] Does the model contain `adjmat`?
 * [ ] Does the DataFrame contain the required variables?
 * [ ] Is the network discrete?
-* [ ] Is the model actually a DBN?
+* [ ] Is the model actually a DBN? Then the columns must be `(variable, time_slice)`.
 * [ ] Should MLE or Bayesian estimation be used?
 * [ ] If Bayesian, should the prior be `bdeu`, `k2`, or `dirichlet`?
 * [ ] If using `dirichlet`, is `smooth` supplied?
