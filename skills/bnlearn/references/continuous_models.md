@@ -39,6 +39,11 @@
    * `loglik-cg`, `aic-cg`, `bic-cg`
    * `scoretype='auto'` selects `bic` / `bic-g` / `bic-cg` from column types
    * The scores do not depend on the unit of the variables; no scaling required
+   * A discrete node with continuous parents is scored with a logistic regression per
+     configuration of its discrete parents, the same model as in parameter learning
+   * Many variables: `mmhc` returns fewer false edges than `hc`, but can miss an edge
+   * Give the order in time with `tiers2blacklist` if it is known. Without it, edges can be
+     reversed if the probability of a discrete node is not linear in its continuous parents
    * Integer columns are discrete with at most max(10, 5% of the rows) distinct values.
      Use `.astype(float)` for integers that are continuous (such as age), and
      `.astype(str)` for category codes with more distinct values

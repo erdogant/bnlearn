@@ -129,6 +129,10 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | Predict a variable              | Prediction                      |
 | Generate synthetic observations | Sampling                        |
 | Compare networks                | Structure scoring               |
+| Number of differences between two networks | `bn.shd`             |
+| Which edge directions can data determine | `bn.cpdag`             |
+| Does the data support all parameters | `bn.check_parameters`      |
+| Use a network in R, Hugin or GeNIe | `bn.export_model`            |
 | Ask whether X causes Y          | Causal discovery / intervention |
 | Visualize a network             | Network visualization           |
 
@@ -820,6 +824,17 @@ bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss']    # pre
 Do not pass a structure that was learned on the same `df` as `model`: the loss is
 then too optimistic. Pass the `methodtype` instead.
 
+Compare the structure with a known or an earlier network:
+
+```python
+bn.shd(true_model, model)                 # number of differences; equivalent networks have distance 0
+bn.shd(true_model, model, cpdag=False)    # also count directions that data can not determine (use for LiNGAM)
+out = bn.cpdag(model)                     # keys: adjmat, directed_edges, undirected_edges
+```
+
+Do not report the direction of an edge in `undirected_edges` as learned from the data.
+Both networks in `bn.shd` must have the same variables.
+
 ---
 
 # 17. Visualization
@@ -953,6 +968,15 @@ model = bn.parameter_learning.fit(
 
 After this call the model contains CPDs and can be used for inference,
 prediction and sampling.
+
+```python
+bn.check_parameters(model, df)   # DataFrame, one row per node
+# node, configurations, min_rows, unobserved, not_unique, singular, identifiable
+```
+
+- `fit` warns when parent configurations have no (or not enough) data. Their CPD values are
+  equal probabilities or the prior: do not report these as learned from the data.
+- Fix: fewer parents (`max_indegree`), merge rare states, or more data.
 
 ---
 
@@ -1139,6 +1163,7 @@ bn.print_CPD(model)               # print all CPDs
 bn.structure_scores(model, df, scoring_method=['bic', 'k2', 'bdeu', 'bds'])
 bn.save(model, filepath='bn')
 model = bn.load(filepath='bn')
+bn.export_model(model, 'model.bif')   # or 'model.net'. Discrete networks with CPDs only; overwrite=True to replace
 ```
 
 ---

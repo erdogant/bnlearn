@@ -1449,6 +1449,16 @@ bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss'] # predic
 * Use the same `seed` for all candidates.
 * `model` uses a fixed structure: do not pass a structure learned on the same data.
 
+### Compare with another network
+
+```python
+bn.shd(true_model, model)                # structural Hamming distance between the equivalence classes
+bn.shd(true_model, model, cpdag=False)   # count every different direction
+bn.cpdag(model)['undirected_edges']      # edges with a direction that data can not determine
+```
+
+* `bn.cpdag` does not know about `black_list`, `white_list`, `fixed_edges` or LiNGAM directions.
+
 ### Strength given the other parents
 
 ```python

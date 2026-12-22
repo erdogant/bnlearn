@@ -450,6 +450,24 @@ large sample for every CPD cell
 
 This is one of the reasons Bayesian parameter estimation can be useful.
 
+A configuration that never occurs in the data still gets CPD values: equal
+probabilities, or the prior. `bn.parameter_learning.fit` logs a warning in this
+case. Inspect the details with:
+
+```python
+out = bn.check_parameters(model, df)
+print(out[~out['identifiable']])
+```
+
+* `unobserved`: parent configurations without rows.
+* `not_unique`: too few rows, or collinear continuous parents, for a regression.
+* `singular`: the node does not vary in the configuration (probability 0 or 1, std 0).
+  This can be correct for a node that is determined by its parents.
+* `min_rows`: rows in the smallest configuration.
+
+It works for discrete, continuous and mixed models, before and after parameter
+learning. Dynamic Bayesian Networks are not supported.
+
 ---
 
 # 14. MLE and Zero Probabilities
