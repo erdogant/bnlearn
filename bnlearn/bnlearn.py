@@ -1166,8 +1166,8 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     scoring_method: str or list of str (default: 'auto')
         Only the requested scores are computed. An unknown name raises a ValueError.
             * 'auto' : all scores of the model type (discrete, Gaussian or Conditional Gaussian)
-            * 'k2', 'bic', 'bdeu', 'bds', 'aic' (discrete)
-            * 'loglik-g', 'aic-g', 'bic-g' (continuous)
+            * 'k2', 'bic', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml' (discrete)
+            * 'loglik-g', 'aic-g', 'bic-g', 'ebic-g' (continuous)
             * 'loglik-cg', 'aic-cg', 'bic-cg' (mixed)
 
     kwargs: kwargs
@@ -1207,6 +1207,8 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     d_scores = ['k2', 'bic', 'bdeu', 'bds']
     g_scores = ['loglik-g', 'aic-g', 'bic-g']
     cg_scores = ['bic-cg', 'aic-cg', 'loglik-cg']
+    # Only computed on request
+    extra_scores = ['ebic', 'bdj', 'fnml', 'qnml', 'ebic-g']
 
     # Get models and method
     if isinstance(model, dict):
@@ -1219,16 +1221,16 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
 
     if scoring_method is not None and isinstance(scoring_method, str) and scoring_method != 'auto':
         scoring_method = [scoring_method]
-    if scoring_method=='auto' and (method in ('linear-gaussian', 'lg') or (selected_score in g_scores)):
+    if scoring_method=='auto' and (method in ('linear-gaussian', 'lg') or (selected_score in g_scores + ['ebic-g'])):
         # scoring_method = [selected_score]
         scoring_method = g_scores
     elif scoring_method=='auto' and (method in ('cg', 'conditional-gaussian') or (selected_score in cg_scores)):
         scoring_method = cg_scores
     elif scoring_method is None or scoring_method=='auto':
         scoring_method = d_scores
-    unknown = [s for s in scoring_method if s not in d_scores + ['aic'] + g_scores + cg_scores]
+    unknown = [s for s in scoring_method if s not in d_scores + ['aic'] + g_scores + cg_scores + extra_scores]
     if unknown:
-        raise ValueError('[bnlearn] >Unknown scoring_method: %s. Choose from: %s' % (unknown, ['auto', 'aic'] + d_scores + g_scores + cg_scores))
+        raise ValueError('[bnlearn] >Unknown scoring_method: %s. Choose from: %s' % (unknown, ['auto', 'aic'] + d_scores + g_scores + cg_scores + extra_scores))
 
     logger.info('Compute structure scores [%s] for model comparison (higher is better).' % (', '.join(scoring_method)))
     # Return if method not supported
@@ -1253,12 +1255,9 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     if model is not None:
         for s in scoring_method:
             try:
-                if s in g_scores:
+                if s in g_scores + cg_scores + extra_scores:
                     scoring_object, _ = bn.structure_learning.SetScoringType(df, s, **kwargs)
                     scores[s] = scoring_object.score(model)
-                elif s in cg_scores:
-                    pgmpy_name = 'll-cg' if s == 'loglik-cg' else s
-                    scores[s] = StructureScore(scoring_method=pgmpy_name).evaluate(df, model)
                 else:
                     # pgmpy 1.x disambiguated 'bic'/'aic' into discrete ('-d') and gaussian ('-g') variants; keep accepting the historic names.
                     scores[s] = StructureScore(scoring_method={'bic': 'bic-d', 'aic': 'aic-d'}.get(s, s)).evaluate(df, model)
