@@ -198,7 +198,7 @@ def test_pc_default_ci_test_continuous(continuous_chain, params_pc):
 @pytest.mark.parametrize('data_type, ci_test, expected', [
     ('continuous', 'auto', 'pearsonr'),
     ('discrete', 'auto', 'chi_square'),
-    ('mixed', 'auto', 'chi_square'),
+    ('mixed', 'auto', 'mixed'),
     ('continuous', 'chi_square', 'chi_square'),  # an explicit choice is never replaced
 ])
 def test_default_ci_test(data_type, ci_test, expected):

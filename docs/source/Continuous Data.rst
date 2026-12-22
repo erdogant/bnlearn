@@ -360,13 +360,22 @@ so discrete targets can be conditioned on continuous evidence as well.
 Structure scores for hybrid data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Score-based structure learning supports Conditional Gaussian scores (via pgmpy):
+Score-based structure learning supports Conditional Gaussian scores. The scores do not depend on the unit of the variables, and scaling the data is not required:
 
 * ``loglik-cg`` — Conditional Gaussian log-likelihood (no complexity penalty).
 * ``aic-cg`` — AIC for Conditional Gaussian networks.
 * ``bic-cg`` — BIC for Conditional Gaussian networks (preferred default for mixed data).
 
 You can also set ``scoretype='auto'``. bnlearn then detects discrete / continuous / mixed columns and selects ``bic``, ``bic-g``, or ``bic-cg`` accordingly.
+
+Text, categorical and boolean columns are discrete, and columns with decimals (float) are continuous. An integer column is discrete if the number of distinct values is at most 10, or at most 5% of the number of rows. This means that a variable such as age in years can be handled as discrete in a large data set. Convert the column if this is not intended:
+
+.. code-block:: python
+
+    df['age'] = df['age'].astype(float)          # continuous
+    df['region'] = df['region'].astype(str)      # discrete
+
+A complete example:
 
 .. code-block:: python
 

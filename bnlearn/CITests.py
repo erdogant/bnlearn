@@ -610,12 +610,12 @@ def pearsonr(X, Y, Z, data, boolean=True, **kwargs):
 
     # Step 3: If Z is non-empty, use linear regression to compute residuals and test independence on it.
     else:
-        X_coef = np.linalg.lstsq(data.loc[:, Z], data.loc[:, X], rcond=None)[0]
-        Y_coef = np.linalg.lstsq(data.loc[:, Z], data.loc[:, Y], rcond=None)[0]
-
-        residual_X = data.loc[:, X] - data.loc[:, Z].dot(X_coef)
-        residual_Y = data.loc[:, Y] - data.loc[:, Z].dot(Y_coef)
-        coef, p_value = stats.pearsonr(residual_X, residual_Y)
+        design = np.column_stack([np.ones(len(data)), data.loc[:, Z].to_numpy(dtype=float)])
+        XY = data.loc[:, [X, Y]].to_numpy(dtype=float)
+        residuals = XY - design @ np.linalg.lstsq(design, XY, rcond=None)[0]
+        coef = np.corrcoef(residuals.T)[0, 1]
+        dof = len(data) - len(Z) - 2
+        p_value = 2 * stats.t.sf(np.abs(coef) * np.sqrt(dof / max(1 - coef**2, 1e-300)), df=dof)
 
     if boolean:
         if p_value >= kwargs["significance_level"]:
@@ -624,3 +624,114 @@ def pearsonr(X, Y, Z, data, boolean=True, **kwargs):
             return False
     else:
         return coef, p_value
+
+
+def mixed(X, Y, Z, data, boolean=True, **kwargs):
+    r"""
+    Conditional independence test for data with both discrete and continuous variables.
+    Tests the null hypothesis that X is independent of Y given Zs, by comparing a regression model with
+    and without the tested variable [1]. The test depends on the type of the variables:
+
+        * X, Y and Zs are discrete: chi-square test.
+        * X, Y and Zs are continuous: (partial) Pearson correlation test.
+        * X or Y is continuous: linear regression of the continuous variable on Zs, with and without the other
+          variable (F-test). For a discrete X and a continuous Y, and no Zs, this is the one-way ANOVA.
+        * X and Y are discrete, Zs contains a continuous variable: multinomial logistic regression, with and without
+          the other variable (likelihood-ratio test).
+
+    Discrete variables enter the regressions as dummy variables. Effects are linear and additive.
+    The type of the variables is determined with bnlearn.utils.infer_data_type.
+
+    Parameters
+    ----------
+    X: str
+        The first variable for testing the independence condition X \u27C2 Y | Z
+
+    Y: str
+        The second variable for testing the independence condition X \u27C2 Y | Z
+
+    Z: list/array-like
+        A list of conditional variable for testing the condition X \u27C2 Y | Z
+
+    data: pandas.DataFrame
+        The dataset in which to test the indepenedence condition.
+
+    boolean: bool
+        If boolean=True, an additional argument `significance_level` must
+            be specified. If p_value of the test is greater than equal to
+            `significance_level`, returns True. Otherwise returns False.
+
+    Returns
+    -------
+    CI Test results: tuple or bool
+        If boolean=True, returns True if p-value >= significance_level, else False. If
+        boolean=False, returns a tuple of (statistic, p-value, degrees of freedom)
+
+    References
+    ----------
+    [1] Tsagris et al, Constraint-based causal discovery with mixed data, International Journal of Data Science and Analytics, 2018
+    """
+    from bnlearn.utils import infer_data_type
+
+    Z = list(Z)
+    discrete = infer_data_type(data[[X, Y] + Z])['discrete']
+
+    if len(discrete) == len(Z) + 2:
+        stat, p_value, dof = chi_square(X, Y, Z, data, boolean=False)
+        # No stratum has variation in both variables.
+        if dof == 0: p_value = 1.0
+    elif len(discrete) == 0:
+        stat, p_value = pearsonr(X, Y, Z, data, boolean=False)
+        dof = len(data) - len(Z) - 2
+    else:
+        # The response is the continuous variable, or else the variable with the fewest states. Ties are solved by
+        # name, so that the result does not depend on the order of X and Y.
+        response, tested = sorted([X, Y], key=lambda v: (v in discrete, data[v].nunique() if v in discrete else 0, v))
+        reduced = np.column_stack([np.ones(len(data))] + [_design_columns(data[z], z in discrete) for z in Z])
+        full = np.column_stack([reduced, _design_columns(data[tested], tested in discrete)])
+        rank_reduced, rank_full = np.linalg.matrix_rank(reduced), np.linalg.matrix_rank(full)
+        dof = int(rank_full - rank_reduced)
+        if response in discrete:
+            dof = dof * (data[response].nunique() - 1)
+            if dof > 0:
+                stat = max(2 * (_logistic_loglik(full, data[response]) - _logistic_loglik(reduced, data[response])), 0.0)
+                p_value = stats.chi2.sf(stat, df=dof)
+        elif dof > 0:
+            y = _design_columns(data[response], False)
+            rss_reduced, rss_full = [np.sum((y - A @ np.linalg.lstsq(A, y, rcond=None)[0]) ** 2) for A in (reduced, full)]
+            dof_residual = len(data) - rank_full
+            stat = max(rss_reduced - rss_full, 0.0) / dof / max(rss_full / max(dof_residual, 1), 1e-300)
+            p_value = stats.f.sf(stat, dof, dof_residual) if dof_residual > 0 else 1.0
+        if dof == 0:
+            # The tested variable is constant, or completely determined by Zs.
+            stat, p_value = 0.0, 1.0
+
+    if boolean:
+        return p_value >= kwargs["significance_level"]
+    else:
+        return stat, p_value, dof
+
+
+def run_test(test, X, Y, Z, data):
+    """Run a test by name. Returns (statistic, p-value, degrees of freedom) for every test in this module."""
+    result = globals()[test](X=X, Y=Y, Z=Z, data=data, boolean=False)
+    dof = result[2] if len(result) > 2 else len(data) - len(Z) - 2
+    # Nothing can be tested without degrees of freedom.
+    return result[0], (1.0 if dof == 0 else result[1]), dof
+
+
+def _design_columns(x, discrete):
+    """Dummy variables for a discrete variable, or the standardized values of a continuous variable."""
+    if discrete:
+        return pd.get_dummies(x.astype(str), drop_first=True).to_numpy(dtype=float)
+    x = x.to_numpy(dtype=float)
+    return ((x - x.mean()) / (x.std() or 1.0)).reshape(-1, 1)
+
+
+def _logistic_loglik(design, y):
+    """Log-likelihood of a (multinomial) logistic regression. The penalty is negligible, but finite for separable data."""
+    from sklearn.linear_model import LogisticRegression
+
+    codes = pd.factorize(y)[0]
+    model = LogisticRegression(C=1e6, max_iter=1000).fit(design[:, 1:], codes)
+    return np.sum(model.predict_log_proba(design[:, 1:])[np.arange(len(codes)), codes])

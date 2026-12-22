@@ -96,6 +96,7 @@ from bnlearn.utils import (
     filter_df,
     set_logger,
     get_logger,
+    tiers2blacklist,
     _normalize_weights,
 )
 
@@ -121,6 +122,8 @@ from bnlearn.impute import knn_imputer, mice_imputer
 from bnlearn.discretize import discretize, discretize_value
 from bnlearn.learn_discrete_bayes_net import discretize_all
 from bnlearn.sampling import sampling
+from bnlearn.strength import boot_strength, averaged_network, arc_strength
+from bnlearn.crossval import bn_cv
 
 
 from packaging import version
@@ -161,7 +164,7 @@ Description
     * Parameter and structure learning is for *discrete* nodes
         * Score-based structure estimation (BIC/BDeu/K2 score; exhaustive search, hill climb/tabu search)
         * Constraint-based structure estimation (PC)
-        * Hybrid structure estimation (hill climb search within an HNET skeleton)
+        * Hybrid structure estimation (MMHC, H2PC, RSMAX2, or hill climb search within an HNET skeleton)
 
 Example
 -------
