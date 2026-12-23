@@ -20,7 +20,7 @@ from bnlearn.strength import _freeze_types
 from bnlearn.utils import is_verbose, log_prefix, model_kind, verbose_scope
 
 
-def bn_cv(df, model=None, loss='logl', target=None, k=10, runs=1, seed=None, params_parameter=None, **kwargs):
+def cross_validate(df, model=None, loss='logl', target=None, k=10, runs=1, seed=None, params_parameter=None, **kwargs):
     """Cross-validate a network or a structure learning method.
 
     Description
@@ -73,12 +73,12 @@ def bn_cv(df, model=None, loss='logl', target=None, k=10, runs=1, seed=None, par
     >>> df = bn.fetch('sprinkler', as_dataframe=True)
     >>>
     >>> # Which method describes new data best?
-    >>> bn.bn_cv(df, methodtype='hc', scoretype='bic', seed=42)['loss']
-    >>> bn.bn_cv(df, methodtype='nb', root_node='Wet_Grass', seed=42)['loss']
+    >>> bn.cross_validate(df, methodtype='hc', scoretype='bic', seed=42)['loss']
+    >>> bn.cross_validate(df, methodtype='nb', root_node='Wet_Grass', seed=42)['loss']
     >>>
     >>> # How well is Wet_Grass predicted with this network?
     >>> model = bn.make_DAG([('Rain', 'Wet_Grass'), ('Sprinkler', 'Wet_Grass')])
-    >>> out = bn.bn_cv(df, model=model, loss='pred', target='Wet_Grass', seed=42)
+    >>> out = bn.cross_validate(df, model=model, loss='pred', target='Wet_Grass', seed=42)
     >>> print(out['loss'])
     >>> print(out['folds'])
 
@@ -127,6 +127,43 @@ def bn_cv(df, model=None, loss='logl', target=None, k=10, runs=1, seed=None, par
 
 
 # %% Log-likelihood
+def log_likelihood(model, df):
+    """Log-likelihood of every row: how well does the network describe these rows?
+
+    Description
+    -----------
+    Use rows that were not used to learn the network, because the log-likelihood of the training data increases with every edge
+    that is added. Use bn.cross_validate() if there is no separate test set.
+
+    Parameters
+    ----------
+    model : dict
+        Model after bn.parameter_learning.fit(), for discrete, continuous or mixed data.
+    df : pd.DataFrame
+        Rows to evaluate. Must contain all variables of the network.
+
+    Returns
+    -------
+    np.ndarray
+        One value (natural logarithm) per row. The higher the better. Only compare values that are computed on the same variables.
+        NaN if the network has no probability for the values in the row, for example a state that is not in the training data.
+        -inf if the probability is zero.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> df = bn.fetch('sprinkler', as_dataframe=True)
+    >>> train, test = df.iloc[:800], df.iloc[800:]
+    >>> model = bn.structure_learning.fit(train)
+    >>> model = bn.parameter_learning.fit(model, train)
+    >>> bn.log_likelihood(model, test).mean()
+
+    """
+    missing = [node for node in model['adjmat'].columns if node not in df.columns]
+    if missing: raise ValueError('[bnlearn] >Variables of the model are missing in the dataframe: %s' % (missing))
+    return _loglik(model, df)
+
+
 def _loglik(model, df):
     """Log-likelihood of every row. NaN if the network has no probability for the values in the row."""
     if model_kind(model) == 'linear-gaussian':

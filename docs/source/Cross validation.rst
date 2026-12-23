@@ -16,8 +16,8 @@ Without a model, the structure and the parameters are learned again in every fol
     df = bn.fetch('sprinkler', as_dataframe=True)
 
     # The same seed gives the same folds, which makes the comparison fair
-    hc = bn.bn_cv(df, methodtype='hc', scoretype='bic', k=10, seed=42)
-    nb = bn.bn_cv(df, methodtype='nb', root_node='Wet_Grass', k=10, seed=42)
+    hc = bn.cross_validate(df, methodtype='hc', scoretype='bic', k=10, seed=42)
+    nb = bn.cross_validate(df, methodtype='nb', root_node='Wet_Grass', k=10, seed=42)
 
     # The lower the better
     print(hc['loss'], nb['loss'])
@@ -36,8 +36,8 @@ With a model, the structure is fixed and only the parameters are learned again. 
     dag1 = bn.make_DAG([('Cloudy', 'Sprinkler'), ('Cloudy', 'Rain'), ('Sprinkler', 'Wet_Grass'), ('Rain', 'Wet_Grass')])
     dag2 = bn.make_DAG([('Cloudy', 'Sprinkler'), ('Cloudy', 'Rain'), ('Rain', 'Wet_Grass')])
 
-    print(bn.bn_cv(df, model=dag1, seed=42)['loss'])
-    print(bn.bn_cv(df, model=dag2, seed=42)['loss'])
+    print(bn.cross_validate(df, model=dag1, seed=42)['loss'])
+    print(bn.cross_validate(df, model=dag2, seed=42)['loss'])
 
 .. note::
     Do not evaluate a learned structure on the data that was used to learn it. The rows that are left out were then already used to select the edges, and the loss is too optimistic. Evaluate the method instead, without ``model``.
@@ -51,16 +51,33 @@ Loss functions
 
 .. code-block:: python
 
-    out = bn.bn_cv(df, methodtype='hc', loss='pred', target='Wet_Grass', seed=42)
+    out = bn.cross_validate(df, methodtype='hc', loss='pred', target='Wet_Grass', seed=42)
     print(out['loss'])
 
     # Repeat with other folds to see how much the loss depends on the folds
-    out = bn.bn_cv(df, methodtype='hc', runs=5, seed=42)
+    out = bn.cross_validate(df, methodtype='hc', runs=5, seed=42)
     print(out['folds'].groupby('run')['loss'].mean())
 
 Parameters are learned with the defaults of ``bn.parameter_learning.fit``, and can be changed: ``params_parameter={'methodtype': 'ml'}``. For discrete data the defaults add a strong prior (an equivalent sample size of 1000), which can hide the difference between networks in small data sets.
 
 A row is skipped if its values do not occur in the training data, for example a rare state. The number of skipped rows is in ``out['folds']`` and a warning is given.
+
+
+Separate test set
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+With a separate test set, ``log_likelihood`` computes the log-likelihood of every row under a network with learned parameters. The higher the better, while the loss of ``cross_validate`` is the negative value.
+
+.. code-block:: python
+
+    train, test = df.iloc[:800], df.iloc[800:]
+    model = bn.structure_learning.fit(train, methodtype='hc')
+    model = bn.parameter_learning.fit(model, train)
+
+    print(bn.log_likelihood(model, train).mean())
+    print(bn.log_likelihood(model, test).mean())
+
+The value is ``nan`` for a row with a state that does not occur in the training data, and ``-inf`` for a row with probability zero.
 
 
 .. include:: add_bottom.add

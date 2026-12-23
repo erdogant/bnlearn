@@ -87,12 +87,12 @@ def test_loglik_continuous_and_mixed(mixed_data):
 def test_cv_folds(asia):
     df = asia.iloc[:103]
     dag = bn.make_DAG(ASIA_EDGES)
-    out = bn.bn_cv(df, model=dag, k=5, runs=2, seed=1, params_parameter={'methodtype': 'bayes'})
+    out = bn.cross_validate(df, model=dag, k=5, runs=2, seed=1, params_parameter={'methodtype': 'bayes'})
     folds = out['folds']
     assert len(folds) == 10
     assert folds.groupby('run')[['n', 'n_skipped']].sum().sum(axis=1).tolist() == [103, 103]
     assert np.isclose(out['loss'], np.average(folds['loss'], weights=folds['n']))
-    pd.testing.assert_frame_equal(folds, bn.bn_cv(df, model=dag, k=5, runs=2, seed=1)['folds'])
+    pd.testing.assert_frame_equal(folds, bn.cross_validate(df, model=dag, k=5, runs=2, seed=1)['folds'])
 
 
 def test_cv_does_not_use_the_test_rows():
@@ -103,26 +103,26 @@ def test_cv_does_not_use_the_test_rows():
     full = bn.make_DAG(list(itertools.combinations(df.columns, 2)), methodtype='bayes')
     in_sample = {name: -_loglik(bn.parameter_learning.fit(m, df), df).mean() for name, m in [('empty', empty), ('full', full)]}
     assert in_sample['full'] < in_sample['empty']
-    assert bn.bn_cv(df, model=full, seed=1)['loss'] > bn.bn_cv(df, model=empty, seed=1)['loss'] > in_sample['empty']
+    assert bn.cross_validate(df, model=full, seed=1)['loss'] > bn.cross_validate(df, model=empty, seed=1)['loss'] > in_sample['empty']
 
 
 def test_cv_true_network_is_best(asia, mixed_data):
-    truth = bn.bn_cv(asia, model=bn.make_DAG(ASIA_EDGES), seed=1, k=3)['loss']
+    truth = bn.cross_validate(asia, model=bn.make_DAG(ASIA_EDGES), seed=1, k=3)['loss']
     wrong = bn.make_DAG([e for e in ASIA_EDGES if e != ('smoke', 'lung')] + [('asia', 'smoke')])
-    assert truth < bn.bn_cv(asia, model=wrong, seed=1, k=3)['loss']
-    truth = bn.bn_cv(mixed_data, model=bn.make_DAG(MIXED_EDGES, methodtype='bayes'), seed=1, k=3)['loss']
+    assert truth < bn.cross_validate(asia, model=wrong, seed=1, k=3)['loss']
+    truth = bn.cross_validate(mixed_data, model=bn.make_DAG(MIXED_EDGES, methodtype='bayes'), seed=1, k=3)['loss']
     wrong = bn.make_DAG([('group', 'x'), ('x', 'y'), ('y', 'label'), ('x', 'z')], methodtype='bayes')
-    assert truth < bn.bn_cv(mixed_data, model=wrong, seed=1, k=3)['loss']
+    assert truth < bn.cross_validate(mixed_data, model=wrong, seed=1, k=3)['loss']
 
 
 @pytest.mark.parametrize('kwargs', [{}, {'methodtype': 'pc'}, {'methodtype': 'mmhc'}, {'methodtype': 'nb', 'root_node': 'smoke'}, {'methodtype': 'cl', 'root_node': 'smoke'}])
 def test_cv_methods(asia, kwargs):
-    out = bn.bn_cv(asia.iloc[:500], k=2, seed=0, **kwargs)
+    out = bn.cross_validate(asia.iloc[:500], k=2, seed=0, **kwargs)
     assert np.isfinite(out['loss'])
 
 
 def test_cv_lingam(mixed_data):
-    assert np.isfinite(bn.bn_cv(mixed_data[['x', 'y', 'z']], k=2, seed=0, methodtype='direct-lingam')['loss'])
+    assert np.isfinite(bn.cross_validate(mixed_data[['x', 'y', 'z']], k=2, seed=0, methodtype='direct-lingam')['loss'])
 
 
 def test_cv_prediction_equals_predict(asia, mixed_data):
@@ -142,18 +142,18 @@ def test_cv_prediction_equals_predict(asia, mixed_data):
 
 def test_cv_prediction(asia, mixed_data):
     # Better than always the most frequent state
-    out = bn.bn_cv(asia, model=bn.make_DAG(ASIA_EDGES), loss='pred', target='dysp', k=3, seed=0)
+    out = bn.cross_validate(asia, model=bn.make_DAG(ASIA_EDGES), loss='pred', target='dysp', k=3, seed=0)
     assert out['loss'] < 0.25 < min(asia['dysp'].mean(), 1 - asia['dysp'].mean())
     # y = x + 1.5 z + noise with variance 1
     dag = bn.make_DAG([('x', 'y'), ('z', 'y')], methodtype='bayes')
-    out = bn.bn_cv(mixed_data, model=dag, loss='pred', target='y', k=5, seed=0)
+    out = bn.cross_validate(mixed_data, model=dag, loss='pred', target='y', k=5, seed=0)
     assert 0.8 < out['loss'] < 1.2
 
 
 def test_cv_skipped_rows():
     df = pd.DataFrame({'A': [0, 1] * 20, 'B': [0, 1, 1, 0] * 10}).astype(str)
     df.loc[3, 'A'] = 'rare'
-    out = bn.bn_cv(df, model=bn.make_DAG([('A', 'B')]), k=4, seed=0)
+    out = bn.cross_validate(df, model=bn.make_DAG([('A', 'B')]), k=4, seed=0)
     assert out['folds']['n_skipped'].sum() == 1
     assert np.isfinite(out['loss'])
 
@@ -162,7 +162,27 @@ def test_cv_wrong_input(asia):
     dag = bn.make_DAG([('smoke', 'lung')])
     for kwargs in [{'loss': 'x'}, {'loss': 'pred'}, {'loss': 'pred', 'target': 'x'}, {'k': 1}, {'model': dag, 'methodtype': 'hc'}, {'model': bn.make_DAG([('A', 'B')])}]:
         with pytest.raises(ValueError):
-            bn.bn_cv(asia, **kwargs)
+            bn.cross_validate(asia, **kwargs)
+
+
+def test_log_likelihood(asia, mixed_data):
+    train, test = asia.iloc[:2000], asia.iloc[2000:]
+    model = bn.parameter_learning.fit(bn.make_DAG(ASIA_EDGES), train, methodtype='bayes', scoretype='dirichlet', smooth=0.5)
+    # Product of the probabilities in the tables
+    expected = [sum(np.log(cpd.get_value(**{v: row[v] for v in cpd.variables})) for cpd in model['model'].get_cpds()) for row in test.iloc[:50].to_dict('records')]
+    values = bn.log_likelihood(model, test)
+    assert values.shape == (1000,)
+    assert np.allclose(values[:50], expected)
+    # The order of the columns and other columns do not matter
+    assert np.allclose(bn.log_likelihood(model, test[test.columns[::-1]].assign(other=1)), values)
+    # A state that is not in the training data
+    values = bn.log_likelihood(model, test.iloc[:3].assign(smoke=[0, 1, 2]))
+    assert np.isnan(values).tolist() == [False, False, True]
+    # Mixed data
+    model = bn.parameter_learning.fit(bn.make_DAG(MIXED_EDGES, methodtype='bayes'), mixed_data)
+    assert np.isfinite(bn.log_likelihood(model, mixed_data)).all()
+    with pytest.raises(ValueError, match='missing'):
+        bn.log_likelihood(model, mixed_data.drop(columns='x'))
 
 
 # %% Prior

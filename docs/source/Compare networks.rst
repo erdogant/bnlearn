@@ -53,6 +53,22 @@ In this example, hill climbing returned ``Sprinkler->Cloudy`` instead of ``Cloud
 Both networks must have the same variables, and both can be a model or an adjacency matrix. The distance only depends on the structure, and can be used for discrete, continuous and mixed data.
 
 
+Precision and recall of the edges
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SHD is one number, and does not show whether edges are missing, added, or have the wrong direction. ``edge_metrics`` evaluates the connections and their directions separately.
+
+.. code-block:: python
+
+    true_model = bn.make_DAG([('A', 'B'), ('B', 'C')])
+    model = bn.make_DAG([('B', 'A'), ('B', 'C'), ('A', 'C')])
+
+    bn.edge_metrics(true_model, model)
+    # {'edges': 3, 'precision': 0.67, 'recall': 1.0, 'f1': 0.8, 'direction_recall': 0.5}
+
+Two of the three connections are true (precision), and both true connections are found (recall). One of them has the correct direction (direction recall).
+
+
 Distance in causal effects (SID)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
