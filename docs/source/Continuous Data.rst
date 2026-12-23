@@ -342,6 +342,19 @@ PC PDAG construction is only guaranteed to work under the assumption that the id
 
 
 
+Columns that are almost identical
+=========================================
+
+Data sets often have the same measurement twice, for example in different units. Such columns hide each other's edges: structure learning can not tell which of the two is connected to the other variables. ``bn.dedup`` keeps the first of the columns with a correlation above the threshold.
+
+.. code-block:: python
+
+    # Remove continuous columns with an absolute correlation above 0.9 with an earlier column
+    df = bn.dedup(df, threshold=0.9)
+
+The removed columns are shown in the log. Look at these before you continue, because two variables can also be highly correlated since one causes the other.
+
+
 Conditional Gaussian (Hybrid) Networks
 =========================================
 
@@ -367,6 +380,7 @@ Score-based structure learning supports Conditional Gaussian scores. The scores 
 * ``loglik-cg`` — Conditional Gaussian log-likelihood (no complexity penalty).
 * ``aic-cg`` — AIC for Conditional Gaussian networks.
 * ``bic-cg`` — BIC for Conditional Gaussian networks (preferred default for mixed data).
+* ``ebic-cg`` — extended BIC, with an additional penalty for data with many variables.
 
 A discrete node with continuous parents is scored with a logistic regression, the same model as in parameter learning.
 

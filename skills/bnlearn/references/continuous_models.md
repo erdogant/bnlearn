@@ -4,7 +4,7 @@
 >
 > **Gaussian structure + linear-Gaussian parameters + inference / sampling**
 > ```python
-> DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')  # or aic-g | loglik-g | auto
+> DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-g')  # or aic-g | loglik-g | ebic-g | bge | auto
 > model = bn.parameter_learning.fit(DAG, df, methodtype='linear-gaussian')  # alias: 'lg'
 > q = bn.inference.fit(model, variables=['Y'], evidence={'X': 0.5})
 > df_s = bn.sampling(model, n=200, methodtype='linear-gaussian', seed=0)
@@ -12,7 +12,7 @@
 >
 > **Conditional Gaussian (mixed discrete + continuous)**
 > ```python
-> DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-cg')  # or aic-cg | loglik-cg | auto
+> DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic-cg')  # or aic-cg | loglik-cg | ebic-cg | auto
 > model = bn.parameter_learning.fit(DAG, df, methodtype='cg')  # alias: 'conditional-gaussian'
 > q = bn.inference.fit(model, variables=['torque'], evidence={'fail': 1})
 > df_s = bn.sampling(model, n=200, methodtype='cg', seed=0)
@@ -32,11 +32,11 @@
 
 1. **Linear Gaussian Bayesian Network scoring** (structure)
 
-   * `loglik-g`, `aic-g`, `bic-g`
+   * `loglik-g`, `aic-g`, `bic-g`, `ebic-g`, `bge`
 
 2. **Conditional Gaussian (hybrid) scoring** (structure on mixed data)
 
-   * `loglik-cg`, `aic-cg`, `bic-cg`
+   * `loglik-cg`, `aic-cg`, `bic-cg`, `ebic-cg`
    * `scoretype='auto'` selects `bic` / `bic-g` / `bic-cg` from column types
    * The scores do not depend on the unit of the variables; no scaling required
    * A discrete node with continuous parents is scored with a logistic regression per
@@ -53,6 +53,7 @@
    * `methodtype='linear-gaussian'` / `'lg'` — pure continuous
    * `methodtype='cg'` / `'conditional-gaussian'` — mixed
    * `methodtype='auto'` — choose from data types
+   * By hand, without data: `bn.make_DAG(edges, CPD={node: {'intercept':, 'coef': {parent:}, 'std':}})`, see SKILL.md §18.6
 
 4. **Inference and sampling** on fitted LG / CG models
 

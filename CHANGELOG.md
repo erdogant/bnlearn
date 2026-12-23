@@ -19,6 +19,14 @@ All notable changes to this project will be documented in this file.
 - `cpdag`: equivalence class of a network, with the edges for which the direction can be learned from data.
 - `export_model`: write a discrete network to a BIF or NET file.
 - `impute.network`: fill missing values with the network, for discrete, continuous and mixed data.
+- `structural_em`: learn a network from data with missing values or hidden variables.
+- `impute.network` with `method='sample'`: draw the missing values from their distribution, instead of the best single estimate.
+- `make_DAG` with a dictionary for `CPD`: set the parameters of continuous and mixed networks by hand.
+- `structure_learning.fit` with `restart`: repeat the search after random changes, for `hc`, `tabu` and the hybrid methods.
+- Structure scores `bge` (continuous) and `ebic-cg` (mixed).
+- `discretize` with `method='quantile'`, `'interval'` and `'hartemink'`, which do not require a network.
+- `sid`: structural intervention distance, the number of causal effects that would be wrong with a learned network.
+- `dedup`: remove columns that are almost identical.
 - `check_parameters`: find the parameters that the data can not support. `parameter_learning.fit` gives a warning for these.
 
 ### Changed

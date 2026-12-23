@@ -16,7 +16,7 @@ from functools import lru_cache
 import networkx as nx
 import pandas as pd
 import numpy as np
-from scipy.special import gammaln, logsumexp
+from scipy.special import gammaln, logsumexp, multigammaln
 import matplotlib.pyplot as plt
 
 # from pgmpy.estimators import LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
@@ -228,6 +228,58 @@ class EBICGauss(BICGauss):
         return super().local_score(variable, parents) - self.gamma * len(parents) * np.log(self.data.shape[1])
 
 
+class BGe(LogLikelihoodGauss):
+    """Bayesian Gaussian equivalent score: the log marginal likelihood of a linear Gaussian network.
+
+    The parameters are integrated out with a normal-Wishart prior. The variances of the data are used for the scale of the
+    prior, so that the score does not depend on the units of the variables. The score is score equivalent.
+
+    Parameters
+    ----------
+    iss_mu : float, (default: 1)
+        Imaginary sample size of the prior for the mean.
+    iss_w : float, (default: number of variables + 2)
+        Imaginary sample size of the prior for the covariance matrix. Must be larger than the number of variables + 1.
+
+    References
+    ----------
+        * Geiger and Heckerman, Parameter priors for directed acyclic graphical models and the characterization of several probability distributions, The Annals of Statistics, 2002
+        * Kuipers, Moffa and Heckerman, Addendum on the scoring of Gaussian directed acyclic graphical models, The Annals of Statistics, 2014
+    """
+
+    def __init__(self, data, iss_mu=1, iss_w=None, **kwargs):
+        super().__init__(data, **kwargs)
+        n, p = data.shape
+        if iss_w is None: iss_w = p + 2
+        if iss_mu <= 0 or iss_w <= p + 1:
+            raise ValueError('[bnlearn] >bge requires iss_mu > 0 and iss_w > %d (number of variables + 1).' % (p + 1))
+        self.iss_mu, self.iss_w = iss_mu, iss_w
+        # Computed on standardized variables. The last term in _marginal converts to the original units.
+        X = data.to_numpy(dtype=float)
+        std = X.std(axis=0)
+        std[std == 0] = 1.0
+        X = (X - X.mean(axis=0)) / std
+        self._log_std = np.log(std)
+        self._log_t = np.log(iss_mu * (iss_w - p - 1) / (iss_mu + 1))
+        # The prior mean is the mean of the data
+        self._R = np.exp(self._log_t) * np.eye(p) + X.T @ X
+        self._position = {col: i for i, col in enumerate(data.columns)}
+
+    def _marginal(self, variables):
+        """Log marginal likelihood of a complete network of these variables."""
+        idx = sorted(self._position[v] for v in variables)
+        k, (n, p) = len(idx), self.data.shape
+        if k == 0: return 0.0
+        prior, posterior = self.iss_w - p + k, n + self.iss_w - p + k
+        out = 0.5 * k * np.log(self.iss_mu / (n + self.iss_mu)) - 0.5 * k * n * np.log(np.pi)
+        out += multigammaln(posterior / 2, k) - multigammaln(prior / 2, k)
+        out += 0.5 * prior * k * self._log_t - 0.5 * posterior * np.linalg.slogdet(self._R[np.ix_(idx, idx)])[1]
+        return float(out - n * self._log_std[idx].sum())
+
+    def local_score(self, variable, parents):
+        return self._marginal([variable, *parents]) - self._marginal(parents)
+
+
 # %% Conditional Gaussian scoring methods
 class _CondGaussLikelihood:
     """Log-likelihood for the Conditional Gaussian scores of pgmpy that does not depend on the scale of the variables.
@@ -312,6 +364,17 @@ class AICCG(_CondGaussLikelihood, AICCondGauss):
 
 class BICCG(_CondGaussLikelihood, BICCondGauss):
     """Conditional Gaussian BIC score."""
+
+
+class EBICCG(BICCG):
+    """Conditional Gaussian extended BIC: the BIC minus gamma * (number of parents) * log(number of variables). gamma=0 is the BIC."""
+
+    def __init__(self, data, gamma=0.5, **kwargs):
+        super().__init__(data, **kwargs)
+        self.gamma = gamma
+
+    def local_score(self, variable, parents):
+        return super().local_score(variable, parents) - self.gamma * len(parents) * np.log(self.data.shape[1])
 
 
 # %% Discrete scoring methods that are not part of pgmpy
@@ -432,6 +495,8 @@ def fit(df,
         n_jobs=-1,
         prior=None,
         prior_beta=None,
+        restart=0,
+        seed=None,
         ):
     """Structure learning fit model.
 
@@ -495,9 +560,11 @@ def fit(df,
             * 'aic-g'      (continuous variables, Gaussian)
             * 'bic-g'      (continuous variables, Gaussian)
             * 'ebic-g'     (continuous variables, Gaussian, extended BIC)
+            * 'bge'        (continuous variables, Gaussian, Bayesian score)
             * 'bic-cg'     (mixed discrete+continuous, Conditional Gaussian; only with methodtype='hc')
             * 'aic-cg'     (mixed discrete+continuous, Conditional Gaussian; only with methodtype='hc')
             * 'loglik-cg'  (mixed discrete+continuous, Conditional Gaussian; only with methodtype='hc')
+            * 'ebic-cg'    (mixed discrete+continuous, Conditional Gaussian, extended BIC; only with methodtype='hc')
             * 'auto'       (choose bic / bic-g / bic-cg based on detected column types)
     black_list : List or None, (default : None)
         List of edges are black listed.
@@ -576,6 +643,12 @@ def fit(df,
           is divided equally over the opposite direction and no edge, unless the opposite direction is also in the dictionary.
           Without a belief, A->B, B->A and no edge have probability 1/3 each.
         * 'vsp', 'marginal' : Probability between 0 and 1.
+    restart : int, (default : 0)
+        Number of times that the search is repeated, to escape from a local optimum. Each time, some edges of the best network
+        are changed at random and the search continues from there. The network with the best score is returned.
+        Only for the methodtypes 'hc', 'tabu', 'mmhc', 'h2pc' and 'rsmax2'.
+    seed : int, (default : None)
+        Random seed for the changes with restart.
 
     Returns
     -------
@@ -687,7 +760,7 @@ def fit(df,
 
     out = []
     # Set config
-    config = {'method': methodtype, 'scoring': scoretype, 'black_list': black_list, 'white_list': white_list, 'bw_list_method': bw_list_method, 'start_dag': start_dag, 'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'root_node': root_node, 'class_node': class_node, 'fixed_edges': fixed_edges, 'return_all_dags': return_all_dags, 'skeleton': skeleton, 'params_hnet': params_hnet, 'n_jobs': n_jobs, 'prior': prior, 'prior_beta': prior_beta}
+    config = {'method': methodtype, 'scoring': scoretype, 'black_list': black_list, 'white_list': white_list, 'bw_list_method': bw_list_method, 'start_dag': start_dag, 'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'root_node': root_node, 'class_node': class_node, 'fixed_edges': fixed_edges, 'return_all_dags': return_all_dags, 'skeleton': skeleton, 'params_hnet': params_hnet, 'n_jobs': n_jobs, 'prior': prior, 'prior_beta': prior_beta, 'restart': restart, 'seed': seed}
     # Make some checks
     config = _make_checks(df, config)
     # Make sure columns are of type string
@@ -744,6 +817,8 @@ def fit(df,
                                fixed_edges=config['fixed_edges'],
                                prior=prior,
                                prior_beta=prior_beta,
+                               restart=config['restart'],
+                               seed=config['seed'],
                                n_jobs=config['n_jobs'],
                                )
         if skeleton_out is not None: out['skeleton'] = skeleton_out
@@ -794,10 +869,10 @@ def _make_checks(df, config):
         raise ValueError(
             '[bnlearn] >Missing values are not allowed in the input dataframe. '
             'Columns with missing values: %s. Remove the rows with missing values '
-            '(df.dropna()) or impute them first (bn.impute, bn.knn_imputer, '
-            'bn.mice_imputer).' % (cols)
+            '(df.dropna()), impute them first (bn.impute.network, bn.impute.knn, '
+            'bn.impute.mice), or use bn.structural_em.' % (cols)
         )
-    if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml', 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bic-cg', 'aic-cg', 'loglik-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
+    if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml', 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bge', 'bic-cg', 'aic-cg', 'loglik-cg', 'ebic-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
     if not np.isin(config['method'], ['ica-lingam', 'direct-lingam', 'naivebayes', 'nb', 'tan', 'cl', 'chow-liu', 'hc', 'ex', 'cs', 'pc', 'exhaustivesearch', 'hillclimbsearch', 'constraintsearch']): raise Exception('"methodtype=%s" is invalid.' %(config['method']))
 
     if isinstance(config['white_list'], str):
@@ -812,6 +887,7 @@ def _make_checks(df, config):
 
     if (config['method']!='hc') and (config['bw_list_method']=='edges'): raise Exception('[bnlearn] >The "bw_list_method=%s" does not work with "methodtype=%s"' %(config['bw_list_method'], config['method']))
     if config['prior'] is not None and config['method'] not in ('hc', 'hillclimbsearch', 'ex', 'exhaustivesearch'): raise ValueError('[bnlearn] >"prior" does not work with "methodtype=%s", because this method does not search with a score.' %(config['method']))
+    if config['restart'] > 0 and config['method'] not in ('hc', 'hillclimbsearch'): raise ValueError('[bnlearn] >"restart" does not work with "methodtype=%s".' %(config['method']))
     if config['skeleton'] not in (None, 'hnet', 'mmpc', 'hpc', 'pc'): raise Exception('[bnlearn] >"skeleton=%s" is invalid. Choose from: None, "hnet", "mmpc", "hpc", "pc".' %(str(config['skeleton'])))
     if (config['skeleton'] is not None) and (config['method'] not in ('hc', 'hillclimbsearch')): raise Exception('[bnlearn] >The "skeleton=%s" only works with "methodtype=hc" and not with "methodtype=%s"' %(config['skeleton'], config['method']))
     if (config['method']=='tan') and (config['class_node'] is None): raise Exception('[bnlearn] >The treeSearch method TAN requires setting the <class_node> parameter: "%s"' %(str(config['class_node'])))
@@ -1116,6 +1192,8 @@ def _hillclimbsearch(df,
                      fixed_edges=set(),
                      prior=None,
                      prior_beta=None,
+                     restart=0,
+                     seed=None,
                      n_jobs=-1):
     """Heuristic hill climb searches for DAGs, to learn network structure from data. `estimate` attempts to find a model with optimal score.
 
@@ -1175,7 +1253,11 @@ def _hillclimbsearch(df,
         )
 
     # Compute best DAG. At this point, variables are readily filtered based on bw_list_method or not (if nothing defined).
-    best_model = model.estimate(scoring_method=scoring_method, start_dag=start_dag, max_indegree=max_indegree, tabu_length=tabu_length, epsilon=epsilon, max_iter=max_iter, expert_knowledge=expert_knowledge, show_progress=False)
+    params = {'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'expert_knowledge': expert_knowledge, 'show_progress': False}
+    if restart > 0: _cache_local_score(scoring_method)
+    best_model = model.estimate(scoring_method=scoring_method, start_dag=start_dag, **params)
+    if restart > 0:
+        best_model = _random_restarts(model, best_model, scoring_method, restart, seed, params)
 
     # Ensure isolated variables are retained in sparse or empty DAGs.
     best_model.add_nodes_from(df.columns)
@@ -1183,6 +1265,56 @@ def _hillclimbsearch(df,
     # Store
     out['model'] = best_model
     # Return
+    return out
+
+
+def _cache_local_score(scoring_method):
+    """Remember the local scores, because the restarts need the same ones many times."""
+    compute, cache = scoring_method.local_score, {}
+
+    def local_score(variable, parents):
+        key = (variable, frozenset(parents))
+        if key not in cache: cache[key] = compute(variable, list(parents))
+        return cache[key]
+    scoring_method.local_score = local_score
+
+
+def _random_restarts(search, best, scoring_method, restart, seed, params):
+    """Repeat the search from the best network with random changes, and return the network with the highest score."""
+    def total(dag): return sum(scoring_method.local_score(node, list(dag.predecessors(node))) for node in search.variables)
+
+    rng = np.random.default_rng(seed)
+    best_score, n_better = total(best), 0
+    for _ in range(restart):
+        # The search changes the start_dag
+        dag = search.estimate(scoring_method=scoring_method, start_dag=_random_changes(best, search.variables, rng, params), **params)
+        score = total(dag)
+        if score > best_score + params['epsilon']:
+            best, best_score, n_better = dag, score, n_better + 1
+    logger.info('A better network is found in %d of %d restarts.' % (n_better, restart))
+    return best
+
+
+def _random_changes(dag, nodes, rng, params):
+    """Copy of the network with random changes: edges are added, removed or reversed, as many times as there are edges."""
+    knowledge = params['expert_knowledge']
+    forbidden = set(knowledge.forbidden_edges) if knowledge is not None else set()
+    required = set(knowledge.required_edges) if knowledge is not None else set()
+    max_indegree = params['max_indegree'] or len(nodes)
+    out = DAG()
+    out.add_nodes_from(nodes)
+    out.add_edges_from(dag.edges())
+
+    def add(i, j):
+        if (i, j) not in forbidden and out.in_degree(j) < max_indegree and not nx.has_path(out, j, i): out.add_edge(i, j)
+
+    for _ in range(max(3, out.number_of_edges())):
+        i, j = (nodes[k] for k in rng.choice(len(nodes), 2, replace=False))
+        # Add i->j, reverse it, or remove it
+        if not (out.has_edge(i, j) or out.has_edge(j, i)): add(i, j)
+        elif out.has_edge(i, j) and (i, j) not in required:
+            out.remove_edge(i, j)
+            if rng.random() < 0.5: add(j, i)
     return out
 
 
@@ -1272,9 +1404,11 @@ def SetScoringType(df, scoretype, **kwargs):
             * aic-g        (continuous, Gaussian)
             * bic-g        (continuous, Gaussian)
             * ebic-g       (continuous, Gaussian)
+            * bge          (continuous, Gaussian)
             * bic-cg       (mixed, Conditional Gaussian)
             * aic-cg       (mixed, Conditional Gaussian)
             * loglik-cg    (mixed, Conditional Gaussian)
+            * ebic-cg      (mixed, Conditional Gaussian)
             * auto         (choose from data types automatically)
 
     Returns
@@ -1325,12 +1459,16 @@ def SetScoringType(df, scoretype, **kwargs):
         scoring_method = BICGauss(df, **kwargs)
     elif scoretype == 'ebic-g':
         scoring_method = EBICGauss(df, **kwargs)
+    elif scoretype == 'bge':
+        scoring_method = BGe(df, **kwargs)
     elif scoretype == 'loglik-cg':
         scoring_method = LogLikelihoodCG(df, **kwargs)
     elif scoretype == 'aic-cg':
         scoring_method = AICCG(df, **kwargs)
     elif scoretype == 'bic-cg':
         scoring_method = BICCG(df, **kwargs)
+    elif scoretype == 'ebic-cg':
+        scoring_method = EBICCG(df, **kwargs)
     else:
         raise ValueError('[bnlearn] >Unknown scoretype: %s' % scoretype)
 

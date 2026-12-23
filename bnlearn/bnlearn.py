@@ -34,14 +34,14 @@ import pypickle
 
 import bnlearn as bn
 try:
-    from bnlearn import load_examples
+    from bnlearn import custom_fit, load_examples
     from bnlearn.sampling import sampling as bn_sampling
     from bnlearn.CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     # from bnlearn.plot import plot, get_node_properties, get_edge_properties, hierarchical_layout
     from bnlearn.plot import normalize_independence_frame
     from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
 except:
-    import load_examples
+    import custom_fit, load_examples
     from sampling import sampling as bn_sampling
     from CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     from plot import normalize_independence_frame
@@ -99,8 +99,13 @@ def make_DAG(DAG, CPD=None, methodtype='bayes', isolated_nodes=None, checkmodel=
     ----------
     DAG : list
         list containing source and target in the form of [('A','B'), ('B','C')].
-    CPD : list, array-like
+    CPD : list, array-like or dict
         Containing TabularCPD for each node.
+        Use a dict {node: parameters} for a network with continuous nodes. The parameters of a node are:
+        * Discrete: TabularCPD
+        * Continuous: {'intercept': 1, 'coef': {'parent': 2}, 'std': 0.5}. Leave out 'coef' without continuous parents.
+        * Continuous with discrete parents: one of these dicts for each state of the parent {'yes': {..}, 'no': {..}}. Use tuples of states in case of multiple discrete parents, in the order of the edges.
+        * Discrete with continuous parents (softmax): {'intercept': {'yes': 0, 'no': 0}, 'coef': {'parent': {'yes': 1, 'no': -1}}}
     methodtype : str (default: 'bayes')
         * 'bayes': Bayesian model
         * 'nb' or 'naivebayes': Special case of Bayesian Model where the only edges in the model are from the feature variables to the dependent variable. Or in other words, each tuple should start with the same variable name such as: edges = [('A', 'B'), ('A', 'C'), ('A', 'D')]
@@ -167,6 +172,19 @@ def make_DAG(DAG, CPD=None, methodtype='bayes', isolated_nodes=None, checkmodel=
     >>> DAG['adjmat'].columns.tolist()
     >>> # ['A', 'B', 'C', 'D', 'E']
 
+    Examples
+    --------
+    >>> # Set the parameters of a mixed network by hand
+    >>> import bnlearn as bn
+    >>> from pgmpy.factors.discrete import TabularCPD
+    >>> edges = [('Smoker', 'Pressure'), ('Age', 'Pressure')]
+    >>> CPD = {'Smoker': TabularCPD('Smoker', 2, [[0.7], [0.3]], state_names={'Smoker': ['no', 'yes']}),
+    >>>        'Age': {'intercept': 50, 'std': 10},
+    >>>        'Pressure': {'no': {'intercept': 90, 'coef': {'Age': 0.6}, 'std': 8},
+    >>>                     'yes': {'intercept': 95, 'coef': {'Age': 0.8}, 'std': 10}}}
+    >>> model = bn.make_DAG(edges, CPD=CPD)
+    >>> df = bn.sampling(model, n=1000)
+
     """
     if methodtype is None:
         logger.warning('Warning: methodtype can not be empty.')
@@ -186,6 +204,15 @@ def make_DAG(DAG, CPD=None, methodtype='bayes', isolated_nodes=None, checkmodel=
         if len(bare_nodes) > 0:
             DAG = [edge for edge in DAG if isinstance(edge, tuple)]
             isolated_nodes = list(bare_nodes) if isolated_nodes is None else list(isolated_nodes) + list(bare_nodes)
+
+    if isinstance(CPD, dict):
+        if any(isinstance(param, dict) for param in CPD.values()):
+            if methodtype != 'bayes':
+                raise ValueError('[bnlearn] >Continuous parameters are only supported for methodtype="bayes".')
+            if isinstance(DAG, dict):
+                DAG, isolated_nodes = list(DAG['model_edges']), list(DAG['adjmat'].columns)
+            return custom_fit.make_model(DAG, isolated_nodes or [], CPD)
+        CPD = list(CPD.values())
 
     if isinstance(DAG, list) and CPD is None:
         # Automatically generate placeholder values for the CPTs
@@ -1167,8 +1194,8 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
         Only the requested scores are computed. An unknown name raises a ValueError.
             * 'auto' : all scores of the model type (discrete, Gaussian or Conditional Gaussian)
             * 'k2', 'bic', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml' (discrete)
-            * 'loglik-g', 'aic-g', 'bic-g', 'ebic-g' (continuous)
-            * 'loglik-cg', 'aic-cg', 'bic-cg' (mixed)
+            * 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bge' (continuous)
+            * 'loglik-cg', 'aic-cg', 'bic-cg', 'ebic-cg' (mixed)
 
     kwargs: kwargs
         Any additional parameters parameters that needs to be passed to the
@@ -1208,7 +1235,7 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     g_scores = ['loglik-g', 'aic-g', 'bic-g']
     cg_scores = ['bic-cg', 'aic-cg', 'loglik-cg']
     # Only computed on request
-    extra_scores = ['ebic', 'bdj', 'fnml', 'qnml', 'ebic-g']
+    extra_scores = ['ebic', 'bdj', 'fnml', 'qnml', 'ebic-g', 'bge', 'ebic-cg']
 
     # Get models and method
     if isinstance(model, dict):
@@ -1221,10 +1248,10 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
 
     if scoring_method is not None and isinstance(scoring_method, str) and scoring_method != 'auto':
         scoring_method = [scoring_method]
-    if scoring_method=='auto' and (method in ('linear-gaussian', 'lg') or (selected_score in g_scores + ['ebic-g'])):
+    if scoring_method=='auto' and (method in ('linear-gaussian', 'lg') or (selected_score in g_scores + ['ebic-g', 'bge'])):
         # scoring_method = [selected_score]
         scoring_method = g_scores
-    elif scoring_method=='auto' and (method in ('cg', 'conditional-gaussian') or (selected_score in cg_scores)):
+    elif scoring_method=='auto' and (method in ('cg', 'conditional-gaussian') or (selected_score in cg_scores + ['ebic-cg'])):
         scoring_method = cg_scores
     elif scoring_method is None or scoring_method=='auto':
         scoring_method = d_scores

@@ -6,7 +6,8 @@
 > ```python
 > DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic')
 > # discrete:   bic | aic | k2 | bdeu | bds | ebic | bdj | fnml | qnml
-> # continuous: bic-g | aic-g | loglik-g | ebic-g
+> # continuous: bic-g | aic-g | loglik-g | ebic-g | bge
+> # mixed:      bic-cg | aic-cg | loglik-cg | ebic-cg
 > ```
 >
 > **Score an existing model**:
@@ -68,6 +69,7 @@ loglik-g
 aic-g
 bic-g
 ebic-g
+bge
 ```
 
 The scores fall into two main groups:
@@ -90,7 +92,8 @@ Structure scores
     ├── loglik-g
     ├── aic-g
     ├── bic-g
-    └── ebic-g
+    ├── ebic-g
+    └── bge
 ```
 
 The Gaussian scores are separate from the standard discrete Bayesian Network
@@ -502,8 +505,10 @@ network structures.
 Choose between the additional scores:
 
 * `qnml`: no equivalent sample size to choose; prefer it over `fnml` with `hc`.
-* `ebic` (continuous: `ebic-g`): many variables compared to the number of samples.
+* `ebic` (continuous: `ebic-g`, mixed: `ebic-cg`): many variables compared to the number of samples.
   gamma is 0.5. `bn.structure_scores(model, df, 'ebic', gamma=1)` for another value.
+* `bge` (continuous): Bayesian score, the counterpart of `bdeu`. Score-equivalent, and does
+  not depend on the units.
 * `k2`, `bds`, `bdj` and `fnml` are not score-equivalent. With `hc` they can end in a
   local optimum with additional edges.
 
