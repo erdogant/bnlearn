@@ -61,6 +61,8 @@
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
 <ul>
@@ -72,12 +74,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
@@ -86,6 +90,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -106,6 +111,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
@@ -146,6 +152,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Directed Acyclic Graphs</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#build-a-dag-auto-generated-cpts">Build a DAG (Auto generated CPTs)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#build-a-dag-manual-cpts">Build a DAG (Manual CPTs)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#build-a-dag-manual-continuous-and-mixed-parameters">Build a DAG (Manual continuous and mixed parameters)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="impute.html">Impute</a></li>
@@ -180,6 +187,7 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -223,6 +231,7 @@
 <ul class="simple">
 <li><p>Build a DAG (Auto generated CPTs)</p></li>
 <li><p>Build a DAG (Manual CPTs)</p></li>
+<li><p>Build a DAG (Manual continuous and mixed parameters)</p></li>
 <li><p>Inference on the causal generative model</p></li>
 </ul>
 <section id="build-a-dag-auto-generated-cpts">
@@ -416,6 +425,44 @@ Despite this distinction, the term CPD is still more commonly used than CMK.</p>
 <span class="n">q</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Wet_Grass'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'Rain'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'Sprinkler'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'Cloudy'</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
 </pre></div>
 </div>
+</section>
+<section id="build-a-dag-manual-continuous-and-mixed-parameters">
+<h2>Build a DAG (Manual continuous and mixed parameters)<a class="headerlink" href="#build-a-dag-manual-continuous-and-mixed-parameters" title="Link to this heading"></a></h2>
+<p>The parameters of continuous and mixed networks can also be set by hand. <code class="docutils literal notranslate"><span class="pre">CPD</span></code> is then a dictionary with the parameters of every node:</p>
+<ul class="simple">
+<li><p><strong>Discrete node</strong>: a <code class="docutils literal notranslate"><span class="pre">TabularCPD</span></code>, as above.</p></li>
+<li><p><strong>Continuous node</strong>: the value is <code class="docutils literal notranslate"><span class="pre">intercept</span> <span class="pre">+</span> <span class="pre">coef</span> <span class="pre">*</span> <span class="pre">parent</span> <span class="pre">+</span> <span class="pre">noise</span></code>, with <code class="docutils literal notranslate"><span class="pre">std</span></code> for the standard deviation of the noise.</p></li>
+<li><p><strong>Continuous node with discrete parents</strong>: the same parameters for every state of the discrete parent. With multiple discrete parents, use tuples with the states in the order of the edges.</p></li>
+<li><p><strong>Discrete node with continuous parents</strong>: a logistic regression (softmax), with an <code class="docutils literal notranslate"><span class="pre">intercept</span></code> and <code class="docutils literal notranslate"><span class="pre">coef</span></code> for every state. Set these to 0 for the reference state.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Import the library</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pgmpy.factors.discrete</span><span class="w"> </span><span class="kn">import</span> <span class="n">TabularCPD</span>
+
+<span class="c1"># A machine becomes warmer with a higher load, unless it is cooled. A warm machine can fail.</span>
+<span class="n">edges</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'Load'</span><span class="p">,</span> <span class="s1">'Temperature'</span><span class="p">),</span>
+         <span class="p">(</span><span class="s1">'Cooling'</span><span class="p">,</span> <span class="s1">'Temperature'</span><span class="p">),</span>
+         <span class="p">(</span><span class="s1">'Temperature'</span><span class="p">,</span> <span class="s1">'Failure'</span><span class="p">)]</span>
+
+<span class="n">CPD</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'Load'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="mi">50</span><span class="p">,</span> <span class="s1">'std'</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
+       <span class="s1">'Cooling'</span><span class="p">:</span> <span class="n">TabularCPD</span><span class="p">(</span><span class="s1">'Cooling'</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">[[</span><span class="mf">0.3</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.7</span><span class="p">]],</span> <span class="n">state_names</span><span class="o">=</span><span class="p">{</span><span class="s1">'Cooling'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'off'</span><span class="p">,</span> <span class="s1">'on'</span><span class="p">]}),</span>
+       <span class="s1">'Temperature'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'off'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="mi">40</span><span class="p">,</span> <span class="s1">'coef'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'Load'</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">},</span> <span class="s1">'std'</span><span class="p">:</span> <span class="mi">4</span><span class="p">},</span>
+                       <span class="s1">'on'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="mi">25</span><span class="p">,</span> <span class="s1">'coef'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'Load'</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">},</span> <span class="s1">'std'</span><span class="p">:</span> <span class="mi">4</span><span class="p">}},</span>
+       <span class="s1">'Failure'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'no'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">:</span> <span class="o">-</span><span class="mi">25</span><span class="p">},</span>
+                   <span class="s1">'coef'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'Temperature'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'no'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">:</span> <span class="mf">0.33</span><span class="p">}}}}</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">CPD</span><span class="o">=</span><span class="n">CPD</span><span class="p">)</span>
+
+<span class="c1"># The model can be used in the same manner as a model that is learned from data</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">sampling</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+
+<span class="c1"># What happens to the failures if the cooling is switched off or on?</span>
+<span class="n">q_off</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Failure'</span><span class="p">],</span> <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'Cooling'</span><span class="p">:</span> <span class="s1">'off'</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">q_on</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Failure'</span><span class="p">],</span> <span class="n">do</span><span class="o">=</span><span class="p">{</span><span class="s1">'Cooling'</span><span class="p">:</span> <span class="s1">'on'</span><span class="p">},</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="c1"># The probability of a failure is 0.66 without cooling, and 0.15 with cooling.</span>
+</pre></div>
+</div>
+<p>An error is raised if the parameters do not match with the edges, for example if a state or a parent is missing.</p>
 <hr>
 <center>
         <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>

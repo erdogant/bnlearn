@@ -210,7 +210,8 @@ The scores for mixed data [3]_ are:
 
 * ``loglik-cg`` — Conditional Gaussian log-likelihood. There is no penalty for complexity, so it returns dense networks.
 * ``aic-cg`` — Akaike Information Criterion (AIC) for Conditional Gaussian networks.
-* ``bic-cg`` — Bayesian Information Criterion (BIC) for Conditional Gaussian networks. It has the strongest penalty and is the default for mixed data.
+* ``bic-cg`` — Bayesian Information Criterion (BIC) for Conditional Gaussian networks. It has a stronger penalty than AIC and is the default for mixed data.
+* ``ebic-cg`` — Extended BIC. It has an additional penalty for each edge that increases with the number of variables. Use it if there are many variables and ``bic-cg`` returns too many edges.
 
 These can be used with ``hc``, ``tabu``, ``ex``, and with the hybrid methods:
 

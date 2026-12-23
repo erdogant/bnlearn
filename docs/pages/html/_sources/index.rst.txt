@@ -110,6 +110,7 @@ Contents
   hnet_skeleton
   Edge strength
   Prior beliefs
+  Structural EM
   Cross validation
   Compare networks
 
@@ -202,6 +203,7 @@ Contents
   bnlearn.network
   bnlearn.export
   bnlearn.impute
+  bnlearn.structural_em
   bnlearn.bnlearn
 
 

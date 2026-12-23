@@ -13,6 +13,7 @@ In ``bnlearn``, the following options are available to work with continuous data
 * 2. Discretize continuous datasets using probability density fitting
 * 3. Discretize continuous datasets using a principled Bayesian discretization method
 * 4. Model continuous and hybrid datasets in a semi-parametric approach that assumes linear relationships (Linear-Gaussian or Conditional Gaussian)
+* 5. Discretize with quantiles, equal intervals or the method of Hartemink. No network is required
 
 **When discretization is the right tool for mixed data.** Conditional Gaussian (CG)
 networks handle mixed data without discretizing, including queries such as
@@ -418,11 +419,50 @@ Making inferences can be performed using the fitted model. Note that the evidenc
     | mpg((28.9, 46.6])   |     0.1358 |
     +---------------------+------------+
 
+Quantiles, intervals and Hartemink
+=========================================
+
+The Bayesian method above needs the edges of the network. The following methods only need the data, and can therefore be used before structure learning. Columns that are not continuous remain the same.
+
+* ``quantile``: every bin has the same number of rows. This is the best choice for skewed variables.
+* ``interval``: every bin has the same width. With outliers, most rows can end up in one bin.
+* ``hartemink``: starts with many small bins (``initial_bins``), and merges neighbouring bins until ``bins`` are left. Each time, the two bins are merged for which the least information about the other variables is lost [3]_.
+
+.. code-block:: python
+
+    # Import libraries
+    import bnlearn as bn
+    import numpy as np
+    import pandas as pd
+
+    # y is high if x is smaller than -2 or larger than 2
+    rng = np.random.default_rng(0)
+    x = rng.uniform(-3, 3, 2000)
+    df = pd.DataFrame({'x': x, 'y': (np.abs(x) > 2) * 3.0 + rng.normal(0, 0.5, 2000)})
+
+    # Three bins with the same number of rows
+    df_quantile = bn.discretize(df, method='quantile', bins=3)
+    print(df_quantile['x'].cat.categories)
+    # Rounded: [(-3.06, -1.01], (-1.01, 1.03], (1.03, 3.00]]
+
+    # Three bins that keep the relation between x and y
+    df_hartemink = bn.discretize(df, method='hartemink', bins=3)
+    print(df_hartemink['x'].cat.categories)
+    # Rounded: [(-3.06, -2.12], (-2.12, 1.83], (1.83, 3.00]]
+
+    # Learn the structure on the discretized data
+    model = bn.structure_learning.fit(df_hartemink, methodtype='hc')
+
+The bins of Hartemink are close to -2 and 2, where the value of y changes. The quantiles are at -1 and 1, because these are not aware of the other variable. Hartemink is therefore a good choice if the relations between the variables matter. It looks at pairs of variables, and needs at least two of them.
+
+
 References
-----------
+=========================================
 
 .. [1] Chen, Y.-C., Wheeler, T. A., & Kochenderfer, M. J. (2015). Learning discrete Bayesian networks from continuous data. arXiv. https://arxiv.org/abs/1512.02406
 
 .. [2] Julia 0.4 implementation. (n.d.). LearnDiscreteBayesNets.jl. https://github.com/sisl/LearnDiscreteBayesNets.jl
+
+.. [3] Hartemink, A. J. (2001). Principled computational methods for the validation and discovery of genetic regulatory networks. PhD thesis, Massachusetts Institute of Technology.
 
 .. include:: add_bottom.add

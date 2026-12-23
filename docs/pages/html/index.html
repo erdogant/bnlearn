@@ -60,6 +60,8 @@
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
 <ul>
@@ -71,12 +73,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
@@ -85,6 +89,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -105,6 +110,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
@@ -175,6 +181,7 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -314,6 +321,8 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l2"><a class="reference internal" href="Discretizing.html#making-inferences">Making Inferences</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 </div>
 <div class="toctree-wrapper compound">
@@ -337,6 +346,7 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
@@ -363,6 +373,12 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l2"><a class="reference internal" href="Prior%20beliefs.html#fewer-or-more-edges">Fewer or more edges</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="Structural%20EM.html#learn-with-missing-values">Learn with missing values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Structural%20EM.html#learn-with-a-hidden-variable">Learn with a hidden variable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Structural%20EM.html#how-well-does-it-work">How well does it work?</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="Cross%20validation.html#compare-methods">Compare methods</a></li>
 <li class="toctree-l2"><a class="reference internal" href="Cross%20validation.html#compare-networks">Compare networks</a></li>
@@ -372,6 +388,7 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="Compare%20networks.html#equivalent-networks-cpdag">Equivalent networks (CPDAG)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="Compare%20networks.html#distance-between-networks-shd">Distance between networks (SHD)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Compare%20networks.html#distance-in-causal-effects-sid">Distance in causal effects (SID)</a></li>
 </ul>
 </li>
 </ul>
@@ -390,6 +407,7 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 </div>
@@ -437,6 +455,7 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="Continuous%20Data.html#structure-scores-for-hybrid-data">Structure scores for hybrid data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="Continuous%20Data.html#parameter-learning-for-continuous-and-hybrid-models">Parameter learning for continuous and hybrid models</a></li>
@@ -521,6 +540,7 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l1"><a class="reference internal" href="Create%20DAG.html">Directed Acyclic Graphs</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="Create%20DAG.html#build-a-dag-auto-generated-cpts">Build a DAG (Auto generated CPTs)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="Create%20DAG.html#build-a-dag-manual-cpts">Build a DAG (Manual CPTs)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="Create%20DAG.html#build-a-dag-manual-continuous-and-mixed-parameters">Build a DAG (Manual continuous and mixed parameters)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="impute.html">Impute</a><ul>
@@ -590,6 +610,7 @@ Report bugs, issues and feature extensions at <a class="reference external" href
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 </div>

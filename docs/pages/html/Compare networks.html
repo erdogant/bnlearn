@@ -61,6 +61,8 @@
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
 <ul class="current">
@@ -72,16 +74,19 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Compare networks</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#equivalent-networks-cpdag">Equivalent networks (CPDAG)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#distance-between-networks-shd">Distance between networks (SHD)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#distance-in-causal-effects-sid">Distance in causal effects (SID)</a></li>
 </ul>
 </li>
 </ul>
@@ -90,6 +95,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -110,6 +116,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
@@ -180,6 +187,7 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -259,11 +267,34 @@
 </div>
 <p>In this example, hill climbing returned <code class="docutils literal notranslate"><span class="pre">Sprinkler-&gt;Cloudy</span></code> instead of <code class="docutils literal notranslate"><span class="pre">Cloudy-&gt;Sprinkler</span></code>. Data can not tell the difference, and by default this is not counted. With <code class="docutils literal notranslate"><span class="pre">cpdag=False</span></code> every different direction counts. Use this for methods that determine all directions, such as LiNGAM.</p>
 <p>Both networks must have the same variables, and both can be a model or an adjacency matrix. The distance only depends on the structure, and can be used for discrete, continuous and mixed data.</p>
+</section>
+<section id="distance-in-causal-effects-sid">
+<h2>Distance in causal effects (SID)<a class="headerlink" href="#distance-in-causal-effects-sid" title="Link to this heading"></a></h2>
+<p>SHD counts edges, but not every wrong edge has the same consequence. The structural intervention distance (SID) counts for how many pairs of variables the effect of an intervention would be computed incorrectly with the second network, if the first network is true. Use it when the network is used for <code class="docutils literal notranslate"><span class="pre">do</span></code> questions.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">true_model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'C'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">)])</span>
+
+<span class="c1"># The first edge is reversed. This is an equivalent network, and SHD does not count it.</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'A'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'C'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">)])</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">shd</span><span class="p">(</span><span class="n">true_model</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+<span class="c1"># 0</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">sid</span><span class="p">(</span><span class="n">true_model</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+<span class="c1"># 4</span>
+
+<span class="c1"># One additional edge. All effects are still correct, because the true effect of the edge is zero.</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'C'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">)])</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">shd</span><span class="p">(</span><span class="n">true_model</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+<span class="c1"># 2</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">sid</span><span class="p">(</span><span class="n">true_model</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+<span class="c1"># 0</span>
+</pre></div>
+</div>
+<p>The order of the networks matters: <code class="docutils literal notranslate"><span class="pre">bn.sid(true_model,</span> <span class="pre">model)</span></code> differs from <code class="docutils literal notranslate"><span class="pre">bn.sid(model,</span> <span class="pre">true_model)</span></code>. The highest possible distance is the number of ordered pairs of variables, which is 12 for four variables. A direction that can not be determined with data does count, and even the best learned network can therefore have a distance above 0.</p>
 <p><strong>References</strong></p>
 <blockquote>
 <div><ol class="arabic simple">
 <li><p>Chickering, Learning Equivalence Classes of Bayesian-Network Structures, Journal of Machine Learning Research, 2002</p></li>
 <li><p>Tsamardinos et al, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006</p></li>
+<li><p>Peters and Bühlmann, Structural Intervention Distance for Evaluating Causal Graphs, Neural Computation, 2015</p></li>
 </ol>
 </div></blockquote>
 <hr>

@@ -61,6 +61,8 @@
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
 <ul>
@@ -72,12 +74,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
@@ -86,6 +90,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -106,6 +111,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
@@ -181,6 +187,7 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -378,8 +385,8 @@
 <p>The difference is large for mixed data, because KNN and MICE do not use the categories to impute the numbers. For continuous data with linear relations, MICE is just as good. These data sets are sampled from a Bayesian network, which is favorable for the network method.</p>
 <p><strong>When to be careful</strong></p>
 <ul class="simple">
-<li><p>The network is learned on complete rows only. If many rows are incomplete, or if the incomplete rows are different from the others, then the network does not represent all data.</p></li>
-<li><p>Every missing value gets the best single estimate. The imputed values vary less than real values, and relations between variables look stronger than they are. Avoid conclusions about the uncertainty that are based on imputed data.</p></li>
+<li><p>The network is learned on complete rows only. If many rows are incomplete, or if the incomplete rows are different from the others, then the network does not represent all data. Use <a class="reference internal" href="Structural%20EM.html"><span class="doc">Missing and hidden variables (Structural EM)</span></a> in that case.</p></li>
+<li><p>Every missing value gets the best single estimate. The imputed values vary less than real values, and relations between variables look stronger than they are. Avoid conclusions about the uncertainty that are based on imputed data. With <code class="docutils literal notranslate"><span class="pre">method='sample'</span></code>, the missing values are drawn from their distribution instead: single values are then further off, but the variation and the relations between the variables are kept.</p></li>
 <li><p>A value remains missing, with a warning, if the observed values in the row are not possible according to the model. An example is a state that does not occur in the training data.</p></li>
 <li><p>The result is exact, except for a missing continuous value with a discrete child. This is computed with samples: use <code class="docutils literal notranslate"><span class="pre">n_samples</span></code> for the number of samples and <code class="docutils literal notranslate"><span class="pre">seed</span></code> for the same result every time.</p></li>
 </ul>

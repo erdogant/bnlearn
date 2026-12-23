@@ -61,6 +61,8 @@
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
 <ul class="current">
@@ -82,12 +84,14 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
@@ -96,6 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -116,6 +121,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
@@ -186,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -293,8 +300,8 @@ Note that a local search strategy makes incremental changes aimed at improving t
 <blockquote>
 <div><ul class="simple">
 <li><p>Discrete: <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">k2</span></code>, <code class="docutils literal notranslate"><span class="pre">bdeu</span></code>, <code class="docutils literal notranslate"><span class="pre">bds</span></code>, <code class="docutils literal notranslate"><span class="pre">aic</span></code>, <code class="docutils literal notranslate"><span class="pre">ebic</span></code>, <code class="docutils literal notranslate"><span class="pre">bdj</span></code>, <code class="docutils literal notranslate"><span class="pre">fnml</span></code>, <code class="docutils literal notranslate"><span class="pre">qnml</span></code></p></li>
-<li><p>Continuous (Gaussian): <code class="docutils literal notranslate"><span class="pre">loglik-g</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">ebic-g</span></code></p></li>
-<li><p>Hybrid / Conditional Gaussian: <code class="docutils literal notranslate"><span class="pre">loglik-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code></p></li>
+<li><p>Continuous (Gaussian): <code class="docutils literal notranslate"><span class="pre">loglik-g</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">ebic-g</span></code>, <code class="docutils literal notranslate"><span class="pre">bge</span></code></p></li>
+<li><p>Hybrid / Conditional Gaussian: <code class="docutils literal notranslate"><span class="pre">loglik-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">ebic-cg</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> — detect data type and select <code class="docutils literal notranslate"><span class="pre">bic</span></code> / <code class="docutils literal notranslate"><span class="pre">bic-g</span></code> / <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code></p></li>
 </ul>
 </div></blockquote>
@@ -746,6 +753,15 @@ The method is based on <a class="reference external" href="https://doi.org/10.10
 </ol>
 </div></blockquote>
 </section>
+<section id="random-restarts">
+<h1>Random restarts<a class="headerlink" href="#random-restarts" title="Link to this heading"></a></h1>
+<p>Another way to continue after a local optimum is to change the network that is found at random, and to repeat the search from there. <code class="docutils literal notranslate"><span class="pre">restart</span></code> is the number of times that this is done, and the network with the highest score is returned. The score is therefore never lower than without restarts.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">restart</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>It can be used with <code class="docutils literal notranslate"><span class="pre">hc</span></code>, <code class="docutils literal notranslate"><span class="pre">tabu</span></code>, and the hybrid methods. All constraints, such as <code class="docutils literal notranslate"><span class="pre">black_list</span></code> and <code class="docutils literal notranslate"><span class="pre">fixed_edges</span></code>, are kept.</p>
+<p><strong>Restarts or tabu search?</strong> Try tabu search first. In 40 simulated networks with 12 discrete variables, tabu search found a higher score than 8 restarts in 17 networks, and a lower score in 1. In a small test with four networks of 20 variables it was the other way around. Use both if the score matters: <code class="docutils literal notranslate"><span class="pre">methodtype='tabu',</span> <span class="pre">restart=10</span></code>.</p>
+</section>
 <section id="hybrid-mmhc-h2pc-and-rsmax2">
 <h1>Hybrid: MMHC, H2PC and RSMAX2<a class="headerlink" href="#hybrid-mmhc-h2pc-and-rsmax2" title="Link to this heading"></a></h1>
 <p>Hybrid methods combine both approaches. First, conditional independence tests determine which variables <em>can</em> be connected (the skeleton). Next, hill climbing selects the edges and directions within the skeleton, using a score. The search space is smaller, and the result has in general fewer false edges than hill climbing alone. This is most useful for data sets with many variables.</p>
@@ -778,7 +794,7 @@ The method is based on <a class="reference external" href="https://doi.org/10.10
 <h1>More scores for discrete data<a class="headerlink" href="#more-scores-for-discrete-data" title="Link to this heading"></a></h1>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">qnml</span></code> and <code class="docutils literal notranslate"><span class="pre">fnml</span></code>: normalized maximum likelihood scores. These have no hyperparameters to tune, in contrast to <code class="docutils literal notranslate"><span class="pre">bdeu</span></code> where the equivalent sample size can change the network. <code class="docutils literal notranslate"><span class="pre">qnml</span></code> gives the same score to networks that can not be distinguished (score equivalent), <code class="docutils literal notranslate"><span class="pre">fnml</span></code> does not.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ebic</span></code>: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where <code class="docutils literal notranslate"><span class="pre">bic</span></code> returns too many edges. The variant for continuous data is <code class="docutils literal notranslate"><span class="pre">ebic-g</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ebic</span></code>: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where <code class="docutils literal notranslate"><span class="pre">bic</span></code> returns too many edges. The variants are <code class="docutils literal notranslate"><span class="pre">ebic-g</span></code> for continuous data, and <code class="docutils literal notranslate"><span class="pre">ebic-cg</span></code> for mixed data.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bdj</span></code>: Bayesian Dirichlet score with the Jeffreys prior (pseudo count of 1/2). It is not score equivalent.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'qnml'</span><span class="p">)</span>
@@ -807,10 +823,12 @@ The method is based on <a class="reference external" href="https://doi.org/10.10
 <li><p><code class="docutils literal notranslate"><span class="pre">aic-g</span></code> — AIC for linear-Gaussian networks</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bic-g</span></code> — BIC for linear-Gaussian networks (recommended default for continuous data)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ebic-g</span></code> — extended BIC for linear-Gaussian networks with many variables</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bge</span></code> — Bayesian Gaussian score, the continuous counterpart of <code class="docutils literal notranslate"><span class="pre">bdeu</span></code>. The parameters are averaged out instead of estimated. It gives the same score to equivalent networks, and does not depend on the units of the variables.</p></li>
 </ul>
 <p>When the data mix discrete and continuous columns, use the Conditional Gaussian scores:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">loglik-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">aic-cg</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ebic-cg</span></code> — extended BIC for data with many variables</p></li>
 </ul>
 <p>Setting <code class="docutils literal notranslate"><span class="pre">scoretype='auto'</span></code> runs a simple type detector and picks <code class="docutils literal notranslate"><span class="pre">bic</span></code>, <code class="docutils literal notranslate"><span class="pre">bic-g</span></code>,
 or <code class="docutils literal notranslate"><span class="pre">bic-cg</span></code>. For the constraint-based PC algorithm, the default CI test switches

@@ -78,8 +78,8 @@ The *hybrid* methods ``mmhc``, ``h2pc`` and ``rsmax2`` combine both approaches.
 Each approach can be scored using the following scoretypes:
 
     * Discrete: ``bic``, ``k2``, ``bdeu``, ``bds``, ``aic``, ``ebic``, ``bdj``, ``fnml``, ``qnml``
-    * Continuous (Gaussian): ``loglik-g``, ``aic-g``, ``bic-g``, ``ebic-g``
-    * Hybrid / Conditional Gaussian: ``loglik-cg``, ``aic-cg``, ``bic-cg``
+    * Continuous (Gaussian): ``loglik-g``, ``aic-g``, ``bic-g``, ``ebic-g``, ``bge``
+    * Hybrid / Conditional Gaussian: ``loglik-cg``, ``aic-cg``, ``bic-cg``, ``ebic-cg``
     * ``auto`` — detect data type and select ``bic`` / ``bic-g`` / ``bic-cg``
 
 Exhaustivesearch
@@ -601,6 +601,21 @@ In our simulations with 10 to 37 discrete variables, tabu search returned fewer 
 
 
 
+Random restarts
+=========================================
+
+Another way to continue after a local optimum is to change the network that is found at random, and to repeat the search from there. ``restart`` is the number of times that this is done, and the network with the highest score is returned. The score is therefore never lower than without restarts.
+
+.. code-block:: python
+
+    model = bn.structure_learning.fit(df, methodtype='hc', restart=10, seed=42)
+
+It can be used with ``hc``, ``tabu``, and the hybrid methods. All constraints, such as ``black_list`` and ``fixed_edges``, are kept.
+
+**Restarts or tabu search?** Try tabu search first. In 40 simulated networks with 12 discrete variables, tabu search found a higher score than 8 restarts in 17 networks, and a lower score in 1. In a small test with four networks of 20 variables it was the other way around. Use both if the score matters: ``methodtype='tabu', restart=10``.
+
+
+
 Hybrid: MMHC, H2PC and RSMAX2
 =========================================
 
@@ -635,7 +650,7 @@ More scores for discrete data
 =========================================
 
 * ``qnml`` and ``fnml``: normalized maximum likelihood scores. These have no hyperparameters to tune, in contrast to ``bdeu`` where the equivalent sample size can change the network. ``qnml`` gives the same score to networks that can not be distinguished (score equivalent), ``fnml`` does not.
-* ``ebic``: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where ``bic`` returns too many edges. The variant for continuous data is ``ebic-g``.
+* ``ebic``: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where ``bic`` returns too many edges. The variants are ``ebic-g`` for continuous data, and ``ebic-cg`` for mixed data.
 * ``bdj``: Bayesian Dirichlet score with the Jeffreys prior (pseudo count of 1/2). It is not score equivalent.
 
 .. code-block:: python
@@ -666,10 +681,12 @@ When variables are continuous, use the Gaussian scores with score-based search
 * ``aic-g`` — AIC for linear-Gaussian networks
 * ``bic-g`` — BIC for linear-Gaussian networks (recommended default for continuous data)
 * ``ebic-g`` — extended BIC for linear-Gaussian networks with many variables
+* ``bge`` — Bayesian Gaussian score, the continuous counterpart of ``bdeu``. The parameters are averaged out instead of estimated. It gives the same score to equivalent networks, and does not depend on the units of the variables.
 
 When the data mix discrete and continuous columns, use the Conditional Gaussian scores:
 
 * ``loglik-cg``, ``aic-cg``, ``bic-cg``
+* ``ebic-cg`` — extended BIC for data with many variables
 
 Setting ``scoretype='auto'`` runs a simple type detector and picks ``bic``, ``bic-g``,
 or ``bic-cg``. For the constraint-based PC algorithm, the default CI test switches

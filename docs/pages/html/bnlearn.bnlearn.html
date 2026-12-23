@@ -21,7 +21,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Notebook" href="notebook.html" />
-    <link rel="prev" title="bnlearn.impute" href="bnlearn.impute.html" /> 
+    <link rel="prev" title="bnlearn.structural_em" href="bnlearn.structural_em.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -61,6 +61,8 @@
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
 <ul>
@@ -72,12 +74,14 @@
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
 </ul>
@@ -86,6 +90,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Inference</span></p>
@@ -106,6 +111,7 @@
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
@@ -176,6 +182,7 @@
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">bnlearn.bnlearn</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
@@ -564,7 +571,12 @@ Plotting uses <code class="docutils literal notranslate"><span class="pre">edge_
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>DAG</strong> (<em>list</em>) – list containing source and target in the form of [(‘A’,’B’), (‘B’,’C’)].</p></li>
-<li><p><strong>CPD</strong> (<em>list</em><em>, </em><em>array-like</em>) – Containing TabularCPD for each node.</p></li>
+<li><p><strong>CPD</strong> (<em>list</em><em>, </em><em>array-like</em><em> or </em><em>dict</em>) – Containing TabularCPD for each node.
+Use a dict {node: parameters} for a network with continuous nodes. The parameters of a node are:
+* Discrete: TabularCPD
+* Continuous: {‘intercept’: 1, ‘coef’: {‘parent’: 2}, ‘std’: 0.5}. Leave out ‘coef’ without continuous parents.
+* Continuous with discrete parents: one of these dicts for each state of the parent {‘yes’: {..}, ‘no’: {..}}. Use tuples of states in case of multiple discrete parents, in the order of the edges.
+* Discrete with continuous parents (softmax): {‘intercept’: {‘yes’: 0, ‘no’: 0}, ‘coef’: {‘parent’: {‘yes’: 1, ‘no’: -1}}}</p></li>
 <li><p><strong>methodtype</strong> (<em>str</em><em> (</em><em>default: 'bayes'</em><em>)</em>) – <ul>
 <li><p>‘bayes’: Bayesian model</p></li>
 <li><p>’nb’ or ‘naivebayes’: Special case of Bayesian Model where the only edges in the model are from the feature variables to the dependent variable. Or in other words, each tuple should start with the same variable name such as: edges = [(‘A’, ‘B’), (‘A’, ‘C’), (‘A’, ‘D’)]</p></li>
@@ -635,6 +647,19 @@ connected to anything. The default is None.</p></li>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">DAG</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">isolated_nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">'D'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">DAG</span><span class="p">[</span><span class="s1">'adjmat'</span><span class="p">]</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># ['A', 'B', 'C', 'D', 'E']</span>
+</pre></div>
+</div>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Set the parameters of a mixed network by hand</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pgmpy.factors.discrete</span><span class="w"> </span><span class="kn">import</span> <span class="n">TabularCPD</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">edges</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'Smoker'</span><span class="p">,</span> <span class="s1">'Pressure'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Age'</span><span class="p">,</span> <span class="s1">'Pressure'</span><span class="p">)]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">CPD</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'Smoker'</span><span class="p">:</span> <span class="n">TabularCPD</span><span class="p">(</span><span class="s1">'Smoker'</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">[[</span><span class="mf">0.7</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.3</span><span class="p">]],</span> <span class="n">state_names</span><span class="o">=</span><span class="p">{</span><span class="s1">'Smoker'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'no'</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">]}),</span>
+<span class="gp">&gt;&gt;&gt; </span>       <span class="s1">'Age'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="mi">50</span><span class="p">,</span> <span class="s1">'std'</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
+<span class="gp">&gt;&gt;&gt; </span>       <span class="s1">'Pressure'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'no'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="mi">90</span><span class="p">,</span> <span class="s1">'coef'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'Age'</span><span class="p">:</span> <span class="mf">0.6</span><span class="p">},</span> <span class="s1">'std'</span><span class="p">:</span> <span class="mi">8</span><span class="p">},</span>
+<span class="gp">&gt;&gt;&gt; </span>                    <span class="s1">'yes'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'intercept'</span><span class="p">:</span> <span class="mi">95</span><span class="p">,</span> <span class="s1">'coef'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'Age'</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">},</span> <span class="s1">'std'</span><span class="p">:</span> <span class="mi">10</span><span class="p">}}}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">CPD</span><span class="o">=</span><span class="n">CPD</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">df</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">sampling</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -889,8 +914,8 @@ can be found here: <code class="xref py py-func docutils literal notranslate"><s
 <dt>Only the requested scores are computed. An unknown name raises a ValueError.</dt><dd><ul>
 <li><p>’auto’ : all scores of the model type (discrete, Gaussian or Conditional Gaussian)</p></li>
 <li><p>’k2’, ‘bic’, ‘bdeu’, ‘bds’, ‘aic’, ‘ebic’, ‘bdj’, ‘fnml’, ‘qnml’ (discrete)</p></li>
-<li><p>’loglik-g’, ‘aic-g’, ‘bic-g’, ‘ebic-g’ (continuous)</p></li>
-<li><p>’loglik-cg’, ‘aic-cg’, ‘bic-cg’ (mixed)</p></li>
+<li><p>’loglik-g’, ‘aic-g’, ‘bic-g’, ‘ebic-g’, ‘bge’ (continuous)</p></li>
+<li><p>’loglik-cg’, ‘aic-cg’, ‘bic-cg’, ‘ebic-cg’ (mixed)</p></li>
 </ul>
 </dd>
 </dl>
@@ -1016,7 +1041,7 @@ bn.topological_sort(DAG)</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="bnlearn.impute.html" class="btn btn-neutral float-left" title="bnlearn.impute" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="bnlearn.structural_em.html" class="btn btn-neutral float-left" title="bnlearn.structural_em" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="notebook.html" class="btn btn-neutral float-right" title="Notebook" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
