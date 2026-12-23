@@ -124,9 +124,9 @@ from bnlearn.discretize import discretize, discretize_value
 from bnlearn.learn_discrete_bayes_net import discretize_all
 from bnlearn.sampling import sampling
 from bnlearn.strength import boot_strength, averaged_network, arc_strength
-from bnlearn.crossval import bn_cv
+from bnlearn.crossval import cross_validate, log_likelihood
 from bnlearn.structural_em import structural_em
-from bnlearn.network import cpdag, shd, sid
+from bnlearn.network import cpdag, shd, sid, edge_metrics
 from bnlearn.export import export_model
 from bnlearn.parameter_learning import check_parameters
 

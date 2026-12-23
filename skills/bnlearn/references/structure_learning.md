@@ -1472,11 +1472,12 @@ model = bn.averaged_network(strength, threshold=0.85)
 ### Cross-validation
 
 ```python
-bn.bn_cv(df, methodtype='hc', scoretype='bic', seed=42)['loss']         # evaluate a method
-bn.bn_cv(df, model=expert_dag, seed=42)['loss']                         # evaluate a fixed network
-bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss'] # prediction error
+bn.cross_validate(df, methodtype='hc', scoretype='bic', seed=42)['loss']         # evaluate a method
+bn.cross_validate(df, model=expert_dag, seed=42)['loss']                         # evaluate a fixed network
+bn.cross_validate(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss'] # prediction error
 ```
 
+* `bn.log_likelihood(model, test)`: log-likelihood per row of a separate test set. Higher is better.
 * Lower is better. Returns `loss` and `folds` (run, fold, loss, n, n_skipped).
 * `logl`: negative log-likelihood per row. Only compare on the same variables.
 * Use the same `seed` for all candidates.
@@ -1487,6 +1488,7 @@ bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss'] # predic
 ```python
 bn.shd(true_model, model)                # structural Hamming distance between the equivalence classes
 bn.shd(true_model, model, cpdag=False)   # count every different direction
+bn.edge_metrics(true_model, model)       # precision, recall and F1 of the connections, and direction_recall
 bn.cpdag(model)['undirected_edges']      # edges with a direction that data can not determine
 ```
 

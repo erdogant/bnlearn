@@ -119,7 +119,7 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | Test conditional independence   | Independence testing            |
 | How certain is each edge        | `bn.boot_strength`              |
 | Is an edge redundant given the other parents | `bn.arc_strength`  |
-| Which network or method describes new data best | `bn.bn_cv`     |
+| Which network or method describes new data best | `bn.cross_validate`     |
 | Include beliefs that an edge is likely or unlikely | `structure_learning.fit(prior='cs', prior_beta={...})` |
 | Estimate probabilities          | Parameter learning              |
 | Ask probability questions       | Inference                       |
@@ -132,6 +132,7 @@ Before selecting a bnlearn function, determine what the user is trying to accomp
 | Generate synthetic observations | Sampling                        |
 | Compare networks                | Structure scoring               |
 | Number of differences between two networks | `bn.shd`             |
+| Precision and recall of the learned edges | `bn.edge_metrics`   |
 | Would a learned network give the correct causal effects | `bn.sid` |
 | Remove (almost) identical columns | `bn.dedup`                |
 | Set continuous or mixed parameters by hand | `bn.make_DAG(edges, CPD={...})` |
@@ -847,9 +848,15 @@ Where possible, assess whether important edges are stable under resampling
 
 ```python
 # Lower is better. Use the same seed for each candidate (same folds).
-bn.bn_cv(df, methodtype='hc', scoretype='bic', k=10, seed=42)['loss']      # structure + parameters per fold
-bn.bn_cv(df, model=expert_dag, k=10, seed=42)['loss']                      # fixed structure
-bn.bn_cv(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss']    # prediction error of Y
+bn.cross_validate(df, methodtype='hc', scoretype='bic', k=10, seed=42)['loss']      # structure + parameters per fold
+bn.cross_validate(df, model=expert_dag, k=10, seed=42)['loss']                      # fixed structure
+bn.cross_validate(df, methodtype='hc', loss='pred', target='Y', seed=42)['loss']    # prediction error of Y
+```
+
+With a separate test set (higher is better, one value per row):
+
+```python
+bn.log_likelihood(model, test).mean()    # model after parameter_learning.fit; NaN for unseen states
 ```
 
 Do not pass a structure that was learned on the same `df` as `model`: the loss is
@@ -861,11 +868,12 @@ Compare the structure with a known or an earlier network:
 bn.shd(true_model, model)                 # number of differences; equivalent networks have distance 0
 bn.shd(true_model, model, cpdag=False)    # also count directions that data can not determine (use for LiNGAM)
 bn.sid(true_model, model)                 # pairs of variables for which the causal effect would be wrong; not symmetric
+bn.edge_metrics(true_model, model)        # keys: edges, precision, recall, f1, direction_recall
 out = bn.cpdag(model)                     # keys: adjmat, directed_edges, undirected_edges
 ```
 
 Do not report the direction of an edge in `undirected_edges` as learned from the data.
-Both networks in `bn.shd` and `bn.sid` must have the same variables.
+Both networks in `bn.shd`, `bn.sid` and `bn.edge_metrics` must have the same variables.
 
 ---
 

@@ -434,6 +434,55 @@ def sid(true_model, model):
     return int(distance)
 
 
+def edge_metrics(true_model, model):
+    """Precision and recall of the edges in a network, compared to the true network.
+
+    Description
+    -----------
+    The connections and their directions are evaluated separately, because a method can find the correct connections with the wrong
+    directions. A connection is counted once, whatever its direction.
+
+    Parameters
+    ----------
+    true_model : dict or pd.DataFrame
+        The true network. Model with the key 'adjmat', or an adjacency matrix.
+    model : dict or pd.DataFrame
+        The network to evaluate, with the same variables.
+
+    Returns
+    -------
+    dict with keys:
+        'edges' : Number of connections in the evaluated network.
+        'precision' : Fraction of the connections that are in the true network.
+        'recall' : Fraction of the true connections that are found.
+        'f1' : Harmonic mean of the precision and recall.
+        'direction_recall' : Fraction of the true connections that are found with the correct direction.
+        A fraction is 0 if there are no connections to divide by.
+
+    Examples
+    --------
+    >>> import bnlearn as bn
+    >>> true_model = bn.make_DAG([('A', 'B'), ('B', 'C')])
+    >>> model = bn.make_DAG([('B', 'A'), ('B', 'C'), ('A', 'C')])
+    >>> bn.edge_metrics(true_model, model)
+    {'edges': 3, 'precision': 0.6666666666666666, 'recall': 1.0, 'f1': 0.8, 'direction_recall': 0.5}
+
+    """
+    adjmat_true, adjmat = _structure(true_model), _structure(model)
+    different = sorted(map(str, set(adjmat_true.columns) ^ set(adjmat.columns)))
+    if different:
+        raise ValueError('[bnlearn] >Both networks must have the same variables. Only in one of them: %s' % (different))
+    true, found = adjmat_true.to_numpy(), adjmat.loc[adjmat_true.index, adjmat_true.columns].to_numpy()
+    same = (true == found) & (true.T == found.T)
+    true, found = np.triu(true | true.T, k=1), np.triu(found | found.T, k=1)
+    n_true, n_found, correct = int(true.sum()), int(found.sum()), int((true & found).sum())
+    return {'edges': n_found,
+            'precision': correct / n_found if n_found else 0.0,
+            'recall': correct / n_true if n_true else 0.0,
+            'f1': 2 * correct / (n_true + n_found) if n_true + n_found else 0.0,
+            'direction_recall': int((true & same).sum()) / n_true if n_true else 0.0}
+
+
 def _valid_adjustment(dag, descendants, x, y, adjustment):
     """Does adjusting for these variables give the effect of x on y in this network?"""
     causal = {node for node in descendants[x] if node == y or y in descendants[node]}

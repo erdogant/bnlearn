@@ -226,7 +226,7 @@ def test_tabu_output_and_reproducibility():
     assert model['config']['method'] == 'tabu'
     assert model['model_edges'] == bn.structure_learning.fit(df, methodtype='tabu')['model_edges']
     model = bn.parameter_learning.fit(model, df)
-    assert np.isfinite(bn.bn_cv(df, methodtype='tabu', k=2, seed=0)['loss'])
+    assert np.isfinite(bn.cross_validate(df, methodtype='tabu', k=2, seed=0)['loss'])
     assert len(bn.boot_strength(df, n_boot=2, seed=0, methodtype='tabu')) == 9 * 8
 
 

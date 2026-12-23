@@ -98,6 +98,28 @@ def test_shd_requires_the_same_variables():
         bn.shd(bn.make_DAG([('A', 'B')]), bn.make_DAG([('A', 'B'), ('B', 'C')]))
 
 
+# %% Precision and recall of the edges
+def test_edge_metrics():
+    true = bn.make_DAG([('A', 'B'), ('B', 'C'), ('C', 'D'), ('A', 'D')])
+    assert bn.edge_metrics(true, true) == {'edges': 4, 'precision': 1, 'recall': 1, 'f1': 1, 'direction_recall': 1}
+    # A->B correct, B-C reversed, A->C extra, C->D and A->D missing. Other order of the columns.
+    other = _adjmat([('A', 'B'), ('C', 'B'), ('A', 'C')], list('DBCA'))
+    out = bn.edge_metrics(true, other)
+    assert out['edges'] == 3
+    assert np.allclose([out['precision'], out['recall'], out['f1'], out['direction_recall']], [2 / 3, 2 / 4, 4 / 7, 1 / 4])
+    # An edge without direction is found, but its direction is not
+    undirected = bn.edge_metrics(_adjmat([('A', 'B')], list('AB')), _adjmat([('A', 'B'), ('B', 'A')], list('AB')))
+    assert undirected == {'edges': 1, 'precision': 1, 'recall': 1, 'f1': 1, 'direction_recall': 0}
+
+
+def test_edge_metrics_empty_and_different_variables():
+    true, empty = _adjmat([('A', 'B')], list('AB')), _adjmat([], list('AB'))
+    assert set(bn.edge_metrics(true, empty).values()) == {0}
+    assert set(bn.edge_metrics(empty, true).values()) == {0, 1}
+    with pytest.raises(ValueError, match=r"Only in one of them: \['C'\]"):
+        bn.edge_metrics(true, _adjmat([('A', 'B')], list('ABC')))
+
+
 # %% BIF and NET
 def _read(path):
     return (BIFReader if path.endswith('.bif') else NETReader)(path).get_model()
