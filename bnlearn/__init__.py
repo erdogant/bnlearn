@@ -39,6 +39,8 @@ if _PYTHON_BROKEN:
 
 # Suppress pgmpy SyntaxWarnings
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pgmpy")
+# pgmpy gives this warning when pgmpy.estimators is imported, which pgmpy.inference also does by itself.
+warnings.filterwarnings("ignore", category=FutureWarning, message="`pgmpy.estimators.StructureScore` is deprecated")
 
 # Some broken pyarrow builds (seen on Windows/Python 3.14 envs) miss
 # ``pyarrow.__version__``. Pandas accesses this attribute during import and
