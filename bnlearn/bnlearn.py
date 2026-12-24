@@ -944,7 +944,8 @@ def _get_prob(query, method='max'):
     if method=='max':
         # Setup all combinations
         possible_values = query.state_names.values()
-        allcomb = np.array(list(itertools.product(*possible_values)))
+        # Keep the combinations as tuples: an array converts states of different types to one type (text)
+        allcomb = list(itertools.product(*possible_values))
         # Get highest P-value and gather data
         Pq = query.values.flatten()
         idx = np.argmax(Pq)
