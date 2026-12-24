@@ -259,3 +259,18 @@ def test_inference_cg_continuous_query():
         # hybrid combined dict
         assert 'continuous' in q
         assert 'torque' in q['continuous'].means
+
+
+def test_predict_keeps_state_types_of_each_variable():
+    # Sprinkler has integer states and Rain has text states
+    df = bn.fetch('sprinkler', as_dataframe=True, n=1000)
+    df['Rain'] = df['Rain'].map({0: 'no', 1: 'yes'})
+    edges = [('Cloudy', 'Sprinkler'), ('Cloudy', 'Rain'), ('Sprinkler', 'Wet_Grass'), ('Rain', 'Wet_Grass')]
+    model = bn.parameter_learning.fit(bn.make_DAG(edges), df, verbose=0)
+
+    out = bn.predict(model, df, variables=['Sprinkler', 'Rain'], verbose=0)
+    assert set(out['Sprinkler']) <= {0, 1}
+    assert set(out['Rain']) <= {'no', 'yes'}
+    # Same dtype as when Sprinkler is the only predicted variable
+    single = bn.predict(model, df.drop(columns='Rain'), variables=['Sprinkler'], verbose=0)
+    assert out['Sprinkler'].dtype == single['Sprinkler'].dtype
