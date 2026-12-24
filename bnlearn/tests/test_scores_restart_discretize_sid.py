@@ -76,7 +76,7 @@ def test_ebic_cg():
     df['g'] = np.where(df['a'] > 3, 'x', 'y')
     bic, _ = SetScoringType(df, 'bic-cg')
     ebic, _ = SetScoringType(df, 'ebic-cg')
-    for node, parents in (('d', []), ('d', ['g', 'b']), ('g', ['a'])):
+    for node, parents in (('d', ()), ('d', ('g', 'b')), ('g', ('a',))):
         assert ebic.local_score(node, parents) == pytest.approx(bic.local_score(node, parents) - 0.5 * len(parents) * np.log(5))
     model = bn.structure_learning.fit(df, methodtype='hc', scoretype='ebic-cg')
     assert set(model['structure_scores']) == {'bic-cg', 'aic-cg', 'loglik-cg'}

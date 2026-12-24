@@ -304,7 +304,7 @@ def arc_strength(model, df, test='auto', alpha=0.05):
     else:
         score = bn.structure_learning.SetScoringType(df, test)[0]
         for i, j in edges:
-            gain = score.local_score(j, parents[j]) - score.local_score(j, [p for p in parents[j] if p != i])
+            gain = score.local_score(j, tuple(parents[j])) - score.local_score(j, tuple(p for p in parents[j] if p != i))
             rows.append({'source': i, 'target': j, test: gain})
         table = pd.DataFrame(rows, columns=['source', 'target', test])
 

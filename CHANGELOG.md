@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file.
 - PC (`methodtype='pc'`) uses the `mixed` test by default when discrete and continuous variables are combined. It used chi-square before.
 - PC (`methodtype='pc'`) uses the Pearson correlation test by default when all variables are continuous. It used chi-square before. Set `params_pc={'ci_test': 'chi_square'}` for the previous behavior.
 - `structure_scores` raises a `ValueError` for an unknown `scoring_method`.
+- The structure scores and hill climbing use `pgmpy.structure_score` and `pgmpy.causal_discovery`, because the versions in `pgmpy.estimators` are deprecated. The learned networks are the same. `local_score` of a score from `SetScoringType` needs the parents as a tuple instead of a list, and `hc` and `tabu` need at least two rows.
 
 ### Fixed
 - The Conditional Gaussian scores (`bic-cg`, `aic-cg`, `loglik-cg`) were wrong for continuous variables with large values or outliers. They do not depend on the unit of the variables anymore.
@@ -43,7 +44,7 @@ All notable changes to this project will be documented in this file.
 - `structure_scores` returns only the scores requested with `scoring_method`. It always returned the four discrete scores before.
 - `parameter_learning.fit` stores the Gaussian structure scores for continuous data. It stored the discrete scores before.
 - `parameter_learning.fit` learns the tables of a Dynamic Bayesian Network from the data. The data was ignored before, without an error. The columns of the dataframe must be named (variable, time slice), with at least two time slices; other data raises a `ValueError`.
-- `import bnlearn` does not show the pgmpy `FutureWarning` about `pgmpy.estimators.StructureScore` anymore.
+- The `start_dag` of `structure_learning.fit` is not changed by hill climbing anymore.
 
 ## [1.3.4] - 21-12-2026
 

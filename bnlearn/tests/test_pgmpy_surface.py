@@ -9,8 +9,6 @@ before and after the migration.
 import os
 import pickle
 import shutil
-import subprocess
-import sys
 import tempfile
 
 import numpy as np
@@ -178,10 +176,3 @@ def test_print_cpd_returns_all_nodes(sprinkler_model):
     assert set(CPDs) == {'Cloudy', 'Sprinkler', 'Rain', 'Wet_Grass'}
     for df in CPDs.values():
         assert 'p' in df.columns
-
-
-def test_import_without_structurescore_warning():
-    # New process, because pgmpy gives the warning only at the first import.
-    out = subprocess.run([sys.executable, '-W', 'always', '-c', 'import bnlearn'], capture_output=True, text=True)
-    assert out.returncode == 0, out.stderr
-    assert 'StructureScore' not in out.stderr
