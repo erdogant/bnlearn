@@ -39,6 +39,8 @@ if _PYTHON_BROKEN:
 
 # Suppress pgmpy SyntaxWarnings
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pgmpy")
+# bnlearn uses pgmpy.structure_score, but pgmpy.inference (pgmpy 1.1.2) imports the deprecated module by itself.
+warnings.filterwarnings("ignore", category=FutureWarning, message="`pgmpy.estimators.StructureScore` is deprecated")
 
 # Some broken pyarrow builds (seen on Windows/Python 3.14 envs) miss
 # ``pyarrow.__version__``. Pandas accesses this attribute during import and

@@ -45,6 +45,7 @@ All notable changes to this project will be documented in this file.
 - `parameter_learning.fit` stores the Gaussian structure scores for continuous data. It stored the discrete scores before.
 - `parameter_learning.fit` learns the tables of a Dynamic Bayesian Network from the data. The data was ignored before, without an error. The columns of the dataframe must be named (variable, time slice), with at least two time slices; other data raises a `ValueError`.
 - The `start_dag` of `structure_learning.fit` is not changed by hill climbing anymore.
+- `import bnlearn` does not show the `FutureWarning` about `pgmpy.estimators.StructureScore` anymore, which pgmpy gives by itself.
 
 ## [1.3.4] - 21-12-2026
 
