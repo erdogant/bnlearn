@@ -1,3 +1,5 @@
+import warnings
+
 import bnlearn as bn
 import numpy as np
 import pandas as pd
@@ -8,6 +10,7 @@ matplotlib.use('Agg')  # Use non-interactive backend for tests
 from pgmpy.estimators import TreeSearch
 from pgmpy.models import DiscreteBayesianNetwork
 from pgmpy.inference import VariableElimination
+from pgmpy.structure_score import BaseStructureScore
 
 @pytest.fixture
 def sprinkler():
@@ -226,3 +229,18 @@ def test_structure_scores_unknown_method(sprinkler):
     model = bn.structure_learning.fit(sprinkler)
     with pytest.raises(ValueError, match='made-up'):
         bn.structure_scores(model, sprinkler, scoring_method='made-up')
+
+
+@pytest.mark.parametrize('methodtype', ['hc', 'tabu', 'ex'])
+def test_no_deprecated_pgmpy_scores_and_search(methodtype):
+    df = pd.DataFrame(np.random.RandomState(0).randint(0, 2, (200, 3)), columns=list('ABC'))
+    df['C'] = df['A']
+    for scoretype in ['bic', 'k2', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml']:
+        assert isinstance(bn.structure_learning.SetScoringType(df, scoretype)[0], BaseStructureScore)
+    start_dag = bn.make_DAG([('A', 'B'), ('B', 'C')])['model'] if methodtype != 'ex' else None
+    with warnings.catch_warnings():
+        warnings.filterwarnings('error', message='.*removed in v1.3.0', category=FutureWarning)
+        model = bn.structure_learning.fit(df, methodtype=methodtype, start_dag=start_dag)
+    assert {frozenset(edge) for edge in model['model_edges']} == {frozenset('AC')}
+    # The start_dag of the user is not changed
+    if start_dag is not None: assert set(start_dag.edges()) == {('A', 'B'), ('B', 'C')}

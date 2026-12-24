@@ -251,7 +251,7 @@ def test_scores_equal_definition(discrete):
     n = len(df)
     counts = df.groupby(['A', 'B', 'C']).size().unstack(fill_value=0).to_numpy()
     loglik = np.sum(counts * np.log(np.maximum(counts, 1) / counts.sum(axis=1, keepdims=True)))
-    score = lambda name, **kwargs: SetScoringType(df, name, **kwargs)[0].local_score('C', ['A', 'B'])
+    score = lambda name, **kwargs: SetScoringType(df, name, **kwargs)[0].local_score('C', ('A', 'B'))
     assert np.isclose(score('fnml'), loglik - sum(_multinomial_regret(2, int(i)) for i in counts.sum(axis=1)))
     assert np.isclose(score('qnml'), loglik - _multinomial_regret(8, n) + _multinomial_regret(4, n))
     assert np.isclose(score('ebic'), loglik - 0.5 * 4 * np.log(n) - 0.5 * 2 * np.log(3))

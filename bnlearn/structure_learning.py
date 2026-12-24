@@ -19,12 +19,11 @@ import numpy as np
 from scipy.special import gammaln, logsumexp, multigammaln
 import matplotlib.pyplot as plt
 
-# from pgmpy.estimators import LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
-from pgmpy.estimators import ExhaustiveSearch, HillClimbSearch as _PgmpyHillClimbSearch, TreeSearch
-from pgmpy.estimators import AIC, BDeu, BDs, BIC, K2, StructureScore
-from pgmpy.estimators.StructureScore import LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
+from pgmpy.estimators import TreeSearch
+from pgmpy.structure_score import AIC, BDeu, BDs, BIC, K2, BaseStructureScore, LogLikelihoodCondGauss, AICCondGauss, BICCondGauss
+from pgmpy.utils import get_state_counts
 from pgmpy.base import DAG
-from pgmpy.causal_discovery import ExpertKnowledge
+from pgmpy.causal_discovery import ExpertKnowledge, HillClimbSearch as _PgmpyHillClimbSearch
 from pgmpy.models import NaiveBayes
 # from pgmpy import causal_discovery
 from pgmpy.estimators import PC as ConstraintBasedEstimator
@@ -50,10 +49,10 @@ class HillClimbSearch(_PgmpyHillClimbSearch):
     return the same graph in every session.
     """
 
-    def _legal_operations(self, model, score, structure_score, tabu_list, max_indegree, forbidden_edges, required_edges):
-        pos = {v: i for i, v in enumerate(self.variables)}
+    def _legal_operations_dag(self, **kwargs):
+        pos = {v: i for i, v in enumerate(self.variables_)}
         kind = {'+': 0, '-': 1, 'flip': 2}
-        ops = list(super()._legal_operations(model, score, structure_score, tabu_list, max_indegree, forbidden_edges, required_edges))
+        ops = list(super()._legal_operations_dag(**kwargs))
         ops.sort(key=lambda t: (kind[t[0][0]], pos[t[0][1][0]], pos[t[0][1][1]]))
         return iter(ops)
 
@@ -65,21 +64,18 @@ class TabuSearch(HillClimbSearch):
     without a better network, and returns the best network of the entire search.
     """
 
-    def estimate(self, scoring_method, start_dag=None, tabu_length=100, max_indegree=None, expert_knowledge=None, epsilon=1e-4, max_iter=1e6, show_progress=False):
-        if expert_knowledge is None: expert_knowledge = ExpertKnowledge()
-        # Hill climbing changes the start_dag
-        if start_dag is not None: start_dag = start_dag.copy()
+    def _fit(self, X):
         # Start with the network of hill climbing. The score can therefore not be lower than that of hill climbing.
-        current = nx.DiGraph(super().estimate(scoring_method=scoring_method, start_dag=start_dag, tabu_length=tabu_length, max_indegree=max_indegree,
-                                              expert_knowledge=expert_knowledge, epsilon=epsilon, max_iter=max_iter, show_progress=show_progress))
-        nodes = self.variables
+        current = nx.DiGraph(super()._fit(X).causal_graph_)
+        nodes = self.variables_
+        expert_knowledge = self.expert_knowledge or ExpertKnowledge()
         forbidden, required = expert_knowledge.forbidden_edges, expert_knowledge.required_edges
-        if max_indegree is None: max_indegree = len(nodes)
+        max_indegree = len(nodes) if self.max_indegree is None else self.max_indegree
 
         @lru_cache(maxsize=None)
         def local_score(node, parents):
             # Always the same order of the parents, so that rounding does not depend on the order of the steps
-            return scoring_method.local_score(node, [n for n in nodes if n in parents])
+            return self.scoring_method.local_score(node, tuple(n for n in nodes if n in parents))
 
         def gains(node):
             """Gain in score by adding or removing each parent of the node."""
@@ -88,9 +84,9 @@ class TabuSearch(HillClimbSearch):
 
         gain = {node: gains(node) for node in nodes}
         best_edges, n_no_gain = frozenset(current.edges()), 0
-        visited = deque([best_edges], maxlen=tabu_length)
+        visited = deque([best_edges], maxlen=self.tabu_length)
         total = best_total = 0.0
-        for _ in range(int(max_iter)):
+        for _ in range(int(self.max_iter)):
             step = self._best_step(current, gain, visited, forbidden, required, max_indegree)
             if step is None: break
             delta, edges, changed = step
@@ -99,21 +95,22 @@ class TabuSearch(HillClimbSearch):
             current.add_edges_from(edges)
             for node in changed: gain[node] = gains(node)
             visited.append(edges)
-            if total > best_total + epsilon:
+            if total > best_total + self.epsilon:
                 best_total, best_edges, n_no_gain = total, edges, 0
             else:
                 n_no_gain += 1
-                if n_no_gain >= tabu_length: break
+                if n_no_gain >= self.tabu_length: break
 
         dag = DAG()
         dag.add_nodes_from(nodes)
         # Always the same order of the edges
         dag.add_edges_from([edge for edge in itertools.permutations(nodes, 2) if edge in best_edges])
-        return dag
+        self.causal_graph_ = dag
+        return self
 
     def _best_step(self, current, gain, visited, forbidden, required, max_indegree):
         """Best allowed step to a network that is not visited: (gain, edges, changed nodes). None if there is no step."""
-        nodes = self.variables
+        nodes = self.variables_
         reachable = {node: nx.descendants(current, node) for node in nodes}
         n_parents = dict(current.in_degree())
         steps = []
@@ -137,12 +134,12 @@ class TabuSearch(HillClimbSearch):
 
 
 # %% Gaussian scoring methods
-class LogLikelihoodGauss(StructureScore):
+class LogLikelihoodGauss(BaseStructureScore):
     """Multivariate Gaussian log-likelihood score for continuous data.
 
     Each node is modelled by a linear Gaussian regression on its parents. The
     total DAG score is decomposable into the sum of the local node scores, which
-    makes this class compatible with pgmpy's HillClimbSearch and ExhaustiveSearch.
+    makes this class compatible with pgmpy's HillClimbSearch.
 
     Notes
     -----
@@ -395,7 +392,7 @@ class EBIC(BIC):
         return super().local_score(variable, parents) - self.gamma * len(parents) * np.log(self.data.shape[1])
 
 
-class BDJ(StructureScore):
+class BDJ(BaseStructureScore):
     """Bayesian Dirichlet score with Jeffreys prior: every pseudo count is 1/2.
 
     References
@@ -404,7 +401,7 @@ class BDJ(StructureScore):
     """
 
     def local_score(self, variable, parents):
-        counts = np.asarray(self.state_counts(variable, list(parents), reindex=False), dtype=float)
+        counts = np.asarray(get_state_counts(self.data, self.state_names, variable, parents, reindex=False), dtype=float)
         n_states = counts.shape[0]
         # Parent configurations that do not occur in the data contribute zero.
         score = np.sum(gammaln(counts + 0.5)) - counts.size * gammaln(0.5)
@@ -439,7 +436,7 @@ def _multinomial_regret(n_states, n):
     return current
 
 
-class FNML(StructureScore):
+class FNML(BaseStructureScore):
     """Factorized normalized maximum likelihood score. It has no hyperparameters.
 
     References
@@ -448,7 +445,7 @@ class FNML(StructureScore):
     """
 
     def local_score(self, variable, parents):
-        counts = np.asarray(self.state_counts(variable, list(parents), reindex=False), dtype=float)
+        counts = np.asarray(get_state_counts(self.data, self.state_names, variable, parents, reindex=False), dtype=float)
         n_parents = counts.sum(axis=0)
         loglik = np.sum(counts * (np.log(np.maximum(counts, 1)) - np.log(np.maximum(n_parents, 1))))
         return float(loglik) - self._regret(variable, parents, n_parents)
@@ -1229,9 +1226,6 @@ def _hillclimbsearch(df,
 
     # Set scoring type
     scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta)
-    # Set search algorithm
-    model = TabuSearch(df) if tabu else HillClimbSearch(df)
-
     # Map bnlearn's black_list/white_list/fixed_edges onto pgmpy's ExpertKnowledge:
     # forbidden_edges <- black_list, search_space <- white_list, required_edges <- fixed_edges.
     expert_knowledge = None
@@ -1255,9 +1249,13 @@ def _hillclimbsearch(df,
     # Compute best DAG. At this point, variables are readily filtered based on bw_list_method or not (if nothing defined).
     params = {'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'expert_knowledge': expert_knowledge, 'show_progress': False}
     if restart > 0: _cache_local_score(scoring_method)
-    best_model = model.estimate(scoring_method=scoring_method, start_dag=start_dag, **params)
+
+    def search(start_dag):
+        return (TabuSearch if tabu else HillClimbSearch)(scoring_method=scoring_method, start_dag=start_dag, return_type='dag', **params).fit(df).causal_graph_
+
+    best_model = search(start_dag)
     if restart > 0:
-        best_model = _random_restarts(model, best_model, scoring_method, restart, seed, params)
+        best_model = _random_restarts(search, best_model, list(df.columns), scoring_method, restart, seed, params)
 
     # Ensure isolated variables are retained in sparse or empty DAGs.
     best_model.add_nodes_from(df.columns)
@@ -1274,20 +1272,19 @@ def _cache_local_score(scoring_method):
 
     def local_score(variable, parents):
         key = (variable, frozenset(parents))
-        if key not in cache: cache[key] = compute(variable, list(parents))
+        if key not in cache: cache[key] = compute(variable, tuple(parents))
         return cache[key]
     scoring_method.local_score = local_score
 
 
-def _random_restarts(search, best, scoring_method, restart, seed, params):
+def _random_restarts(search, best, nodes, scoring_method, restart, seed, params):
     """Repeat the search from the best network with random changes, and return the network with the highest score."""
-    def total(dag): return sum(scoring_method.local_score(node, list(dag.predecessors(node))) for node in search.variables)
+    def total(dag): return sum(scoring_method.local_score(node, tuple(dag.predecessors(node))) for node in nodes)
 
     rng = np.random.default_rng(seed)
     best_score, n_better = total(best), 0
     for _ in range(restart):
-        # The search changes the start_dag
-        dag = search.estimate(scoring_method=scoring_method, start_dag=_random_changes(best, search.variables, rng, params), **params)
+        dag = search(_random_changes(best, nodes, rng, params))
         score = total(dag)
         if score > best_score + params['epsilon']:
             best, best_score, n_better = dag, score, n_better + 1
@@ -1319,6 +1316,17 @@ def _random_changes(dag, nodes, rng, params):
 
 
 # %% ExhaustiveSearch
+def _all_dags(nodes):
+    """Every DAG with these nodes. The ExhaustiveSearch of pgmpy does not accept the scores of pgmpy.structure_score."""
+    nodes = sorted(nodes)
+    edges = list(itertools.combinations(nodes, 2))
+    edges.extend([(j, i) for i, j in edges])
+    for graph_edges in itertools.chain.from_iterable(itertools.combinations(edges, k) for k in range(len(edges) + 1)):
+        dag = nx.DiGraph(graph_edges)
+        dag.add_nodes_from(nodes)
+        if nx.is_directed_acyclic_graph(dag): yield dag
+
+
 def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, prior_beta=None, n_jobs=-1):
     """Exhaustivesearch.
 
@@ -1354,9 +1362,11 @@ def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, pr
     # Set scoring type
     scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta)
     # Exhaustive search across all dags
-    model = ExhaustiveSearch(df, scoring_method=scoring_method)
+    best_dag = max(_all_dags(df.columns), key=scoring_method.score)
     # Compute best DAG
-    best_model = model.estimate()
+    best_model = DAG()
+    best_model.add_nodes_from(sorted(best_dag.nodes()))
+    best_model.add_edges_from(sorted(best_dag.edges()))
     # Ensure isolated variables are retained in sparse or empty DAGs.
     best_model.add_nodes_from(df.columns)
 
@@ -1368,7 +1378,7 @@ def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, pr
         out['scores'] = []
         out['dag'] = []
         # print("\nAll DAGs by score:")
-        for [score, dag] in reversed(model.all_scores()):
+        for [score, dag] in reversed(sorted(((scoring_method.score(dag), dag) for dag in _all_dags(df.columns)), key=lambda x: x[0])):
             out['scores'].append(score)
             out['dag'].append(dag)
             # print(score, dag.edges())
@@ -1475,7 +1485,7 @@ def SetScoringType(df, scoretype, **kwargs):
     return scoring_method, scoretype
 
 
-class PriorScore(StructureScore):
+class PriorScore(BaseStructureScore):
     """Add the log of the prior probability of the edges to a structure score."""
 
     def __init__(self, score, weights, data):
@@ -1484,7 +1494,7 @@ class PriorScore(StructureScore):
         self.weights = weights
 
     def local_score(self, variable, parents):
-        return self.base_score.local_score(variable, list(parents)) + sum(self.weights[(p, variable)] for p in parents)
+        return self.base_score.local_score(variable, tuple(parents)) + sum(self.weights[(p, variable)] for p in parents)
 
 
 def _prior_weights(nodes, prior, beta=None):

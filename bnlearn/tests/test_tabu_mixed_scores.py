@@ -4,7 +4,7 @@ import itertools
 import numpy as np
 import pandas as pd
 import pytest
-from pgmpy.estimators.StructureScore import AICCondGauss, BICCondGauss, LogLikelihoodCondGauss
+from pgmpy.structure_score import AICCondGauss, BICCondGauss, LogLikelihoodCondGauss
 from pgmpy.metrics import StructureScore
 
 import bnlearn as bn
@@ -24,7 +24,7 @@ def mixed_data():
     return pd.DataFrame({'group': group, 'x': x, 'z': z, 'y': y, 'label': label, 'w': rng.normal(scale=0.5, size=n)})
 
 
-FAMILIES = [('x', []), ('x', ['group']), ('y', ['x', 'z']), ('y', ['group', 'x']), ('label', []), ('label', ['group']), ('label', ['y']), ('label', ['x', 'y', 'group'])]
+FAMILIES = [('x', ()), ('x', ('group',)), ('y', ('x', 'z')), ('y', ('group', 'x')), ('label', ()), ('label', ('group',)), ('label', ('y',)), ('label', ('x', 'y', 'group'))]
 
 
 def _undirected(edges):
@@ -61,9 +61,9 @@ def test_cg_parent_increases_the_likelihood(mixed_data):
     scaled = mixed_data.copy()
     scaled[['x', 'y', 'z', 'w']] *= 1000
     score = SetScoringType(scaled, 'loglik-cg')[0]
-    for parents in [['x'], ['x', 'z'], ['group', 'x', 'z']]:
+    for parents in [('x',), ('x', 'z'), ('group', 'x', 'z')]:
         # Up to the correction for the degrees of freedom of the variance
-        assert score.local_score('y', parents + ['w']) > score.local_score('y', parents) - 2
+        assert score.local_score('y', parents + ('w',)) > score.local_score('y', parents) - 2
 
 
 def test_cg_true_network_with_large_values(mixed_data):
@@ -93,7 +93,7 @@ def test_cg_difficult_data():
     for variable in df.columns:
         others = [c for c in df.columns if c != variable]
         for parents in itertools.chain.from_iterable(itertools.combinations(others, k) for k in range(4)):
-            assert np.isfinite(score.local_score(variable, list(parents)))
+            assert np.isfinite(score.local_score(variable, parents))
 
 
 @pytest.mark.parametrize('name', ['loglik-cg', 'aic-cg', 'bic-cg'])
@@ -130,7 +130,7 @@ def test_cg_constant_groups():
     df = pd.DataFrame({c: rng.integers(0, 4, n) for c in ['a', 'b', 'c']})
     df['x'] = np.where(rng.random(n) < 0.8, 0.0, rng.normal(size=n))
     score = SetScoringType(df, 'bic-cg')[0]
-    assert score.local_score('x', ['a', 'b', 'c']) < score.local_score('x', [])
+    assert score.local_score('x', ('a', 'b', 'c')) < score.local_score('x', ())
     df['off'] = rng.integers(0, 2, n)
     df['x'] = np.where(df['off'] == 1, 0.0, rng.normal(loc=1, size=n))
     assert ('off', 'x') in {tuple(sorted(e)) for e in bn.structure_learning.fit(df, methodtype='tabu')['model_edges']}
@@ -156,11 +156,11 @@ def test_cg_discrete_child_is_a_probability():
         others = [c for c in df.columns if c != variable]
         for k in range(4):
             for parents in itertools.combinations(others, k):
-                value = score.local_score(variable, list(parents))
+                value = score.local_score(variable, parents)
                 assert value <= 0
                 for parent in parents:
                     # Up to the convergence of the regression, if the states are almost separated
-                    assert value >= score.local_score(variable, [p for p in parents if p != parent]) - 0.5
+                    assert value >= score.local_score(variable, tuple(p for p in parents if p != parent)) - 0.5
 
 
 def test_cg_equals_logistic_regression(mixed_data):
@@ -172,7 +172,7 @@ def test_cg_equals_logistic_regression(mixed_data):
         P = LogisticRegression(C=1e8, max_iter=5000, tol=1e-8).fit(X, group['label']).predict_proba(X)
         ll += np.log(np.where(group['label'] == 'high', P[:, 0], P[:, 1])).sum()
         n_params += 3
-    score = lambda name: SetScoringType(mixed_data, name)[0].local_score('label', ['x', 'y', 'group'])
+    score = lambda name: SetScoringType(mixed_data, name)[0].local_score('label', ('x', 'y', 'group'))
     assert np.isclose(score('loglik-cg'), ll, atol=0.01)
     assert np.isclose(score('aic-cg'), ll - n_params, atol=0.01)
     assert np.isclose(score('bic-cg'), ll - n_params / 2 * np.log(len(mixed_data)), atol=0.01)

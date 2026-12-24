@@ -135,7 +135,7 @@ Score(DAG)
 
 This decomposability is what allows the Gaussian score classes to be used
 with structure-search algorithms such as Hill Climbing and Exhaustive Search.
-The implementation explicitly subclasses pgmpy's `StructureScore` for this
+The implementation explicitly subclasses pgmpy's `BaseStructureScore` for this
 reason.
 
 ---
@@ -904,16 +904,7 @@ result = bn.structure_learning.fit(
 
 Exhaustive Search evaluates possible DAGs using the selected Gaussian score.
 
-The implementation constructs:
-
-```python
-ExhaustiveSearch(
-    df,
-    scoring_method=scoring_method
-)
-```
-
-and estimates the best model.
+The implementation scores every DAG and returns the best model.
 
 Exhaustive search should only be considered for very small networks because
 the DAG search space grows extremely rapidly.
