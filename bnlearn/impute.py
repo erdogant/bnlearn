@@ -98,7 +98,7 @@ def knn(df, n_neighbors=2, weights="uniform", metric='nan_euclidean', string_col
     imputed_values = imputer.fit_transform(df[numeric_cols])
 
     # Create a new DataFrame for imputed numeric values
-    df_imputed = pd.DataFrame(imputed_values, columns=numeric_cols)
+    df_imputed = pd.DataFrame(imputed_values, columns=numeric_cols, index=df.index)
 
     # Add the original string columns back to the imputed DataFrame if any
     if string_columns is not None:
@@ -164,7 +164,7 @@ def _knn_catagorical(df, string_columns, numeric_cols, scaling=True):
         # Standardize the numeric columns ('age', 'income') for KNN
         scaler = StandardScaler()
         df_scaled = scaler.fit_transform(df[numeric_cols].copy())
-        df_scaled = pd.DataFrame(df_scaled, columns=numeric_cols)
+        df_scaled = pd.DataFrame(df_scaled, columns=numeric_cols, index=df.index)
     else:
         df_scaled = df[numeric_cols].copy()
 
@@ -178,13 +178,13 @@ def _knn_catagorical(df, string_columns, numeric_cols, scaling=True):
             # For each missing catagory, find its nearest neighbors and impute the mode
             for row in missing_index:
                 # Compute closest indices based on model.
-                distances, indices = model.kneighbors(df_scaled.loc[[row]])
+                distances, indices = model.kneighbors(df_scaled.iloc[[row]])
                 # Remove indexes that have missing labels
                 indices = indices[~np.isin(indices, missing_index)]
                 # Get closest label
-                closest_label = df.loc[indices[0], col]
+                closest_label = df[col].iloc[indices[0]]
                 # Impute
-                df.loc[row, col] = closest_label
+                df.iloc[row, df.columns.get_loc(col)] = closest_label
 
     # Return
     return df
@@ -254,7 +254,7 @@ def mice(df, max_iter=10, estimator=None, string_columns=None, scaling=True):
     imputed_values = imputer.fit_transform(df[numeric_cols])
 
     # Create a new DataFrame for imputed numeric values
-    df_imputed = pd.DataFrame(imputed_values, columns=numeric_cols)
+    df_imputed = pd.DataFrame(imputed_values, columns=numeric_cols, index=df.index)
 
     # Add the original string columns back to the imputed DataFrame if any
     if string_columns is not None:
