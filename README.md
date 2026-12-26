@@ -1,3 +1,13 @@
+<div align="center">
+
+<a href="https://github.com/erdogant/bnlearn">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/erdogant/bnlearn/master/docs/figs/logo.png">
+    <img src="https://raw.githubusercontent.com/erdogant/bnlearn/master/docs/figs/logo.png" alt="bnlearn logo" width="200">
+  </picture>
+</a>
+
+
 [![Python](https://img.shields.io/pypi/pyversions/bnlearn)](https://img.shields.io/pypi/pyversions/bnlearn)
 [![PyPI Version](https://img.shields.io/pypi/v/bnlearn)](https://pypi.org/project/bnlearn/)
 ![GitHub Repo stars](https://img.shields.io/github/stars/erdogant/bnlearn)
@@ -14,12 +24,6 @@
 [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#colab-notebook)
 [![skills.sh](https://skills.sh/b/erdogant/bnlearn)](https://skills.sh/erdogant/bnlearn)
 
-
-###
-
-<div>
-
-<a href="https://erdogant.github.io/bnlearn/"><img src="https://github.com/erdogant/bnlearn/blob/master/docs/figs/logo.png" width="175" align="left" /></a>
 ``bnlearn`` is Python package for causal discovery by learning the graphical structure of Bayesian networks, parameter learning, inference, and sampling methods.
 Because probabilistic graphical models can be difficult to use, ``Bnlearn`` contains the most-wanted pipelines. Navigate to [API documentations](https://erdogant.github.io/bnlearn/) for more detailed information. **⭐️ Star it if you like it ⭐️**
 </div>
