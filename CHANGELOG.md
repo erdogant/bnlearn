@@ -36,6 +36,7 @@ All notable changes to this project will be documented in this file.
 - The structure scores and hill climbing use `pgmpy.structure_score` and `pgmpy.causal_discovery`, because the versions in `pgmpy.estimators` are deprecated. The learned networks are the same. `local_score` of a score from `SetScoringType` needs the parents as a tuple instead of a list, and `hc` and `tabu` need at least two rows.
 
 ### Fixed
+- `predict` returns unconditional predictions when the input has no evidence columns, including when all columns are targets.
 - The Conditional Gaussian scores (`bic-cg`, `aic-cg`, `loglik-cg`) were wrong for continuous variables with large values or outliers. They do not depend on the unit of the variables anymore.
 - The Conditional Gaussian scores handle categories that are stored as integers or booleans as discrete, in the same way as parameter learning. They were handled as continuous before.
 - The Conditional Gaussian scores do not favor parents that split the data into small groups in which a continuous variable is constant.

@@ -917,7 +917,11 @@ def _predict(model, df, variables, to_df, method, n_samples, seed):
     # Group identical rows: one inference per unique row (faster). Grouping on the cells themselves keeps the
     # types intact, also for tables that mix integer and text columns (comparing against a list converted every
     # cell to text before and returned None for each row).
-    codes = dfX.groupby(list(dfX.columns), sort=False, dropna=False).ngroup().to_numpy()
+    if dfX.shape[1] == 0:
+        # With no evidence, all rows share the same unconditional distribution.
+        codes = np.zeros(len(dfX), dtype=int)
+    else:
+        codes = dfX.groupby(list(dfX.columns), sort=False, dropna=False).ngroup().to_numpy()
     first = pd.Series(np.arange(len(codes))).groupby(codes).first()
     P = np.array([None] * dfX.shape[0], dtype=object)
     desc = f'{log_prefix()} Make predictions'
