@@ -47,6 +47,7 @@ All notable changes to this project will be documented in this file.
 - The `start_dag` of `structure_learning.fit` is not changed by hill climbing anymore.
 - `import bnlearn` does not show the `FutureWarning` about `pgmpy.estimators.StructureScore` anymore, which pgmpy gives by itself.
 - `impute.knn` and `impute.mice` keep the index of the data. The categories were put in the wrong rows before if the index was not 0, 1, 2, ..., for example after sorting or filtering.
+- `discretize` with `method='bayesian'` does not change the input data anymore, and returns the discrete columns with their own states. Columns with text or categories were replaced by numbers before, in both the input and the output.
 
 ## [1.3.4] - 21-12-2026
 
