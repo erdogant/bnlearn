@@ -79,8 +79,9 @@ def discretize(
     if edges is None or continuous_columns is None:
         raise ValueError("[bnlearn] >method='bayesian' requires edges and continuous_columns. Use method='hartemink', 'quantile' or 'interval' without a graph.")
 
-    # Convert columns that are object into numerical
-    data = _convert_non_numerical_columns(data)
+    # Convert columns that are object into numerical. Use a copy, so that the input data does not change
+    original = data
+    data = _convert_non_numerical_columns(data.copy())
     nodes = list(data.columns)
     graph = _bayes_net_graph(nodes, edges)
     continuous_index = [nodes.index(c) for c in continuous_columns]
@@ -103,6 +104,10 @@ def discretize(
 
         # TODO Let bnlearn.discretize_all return values starting from zero instead of from one
         data_disc[col] = pd.Categorical.from_codes(data_disc[col] - 1, dtype=dtype)
+
+    # The numbers are only needed to find the intervals. Return the states of the other columns as in the input
+    for col in data.columns.difference(continuous_columns, sort=False):
+        data_disc[col] = original[col]
 
     return data_disc
 

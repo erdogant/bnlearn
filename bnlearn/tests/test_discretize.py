@@ -1,4 +1,5 @@
 import pytest
+import numpy as np
 import pandas as pd
 from bnlearn.discretize import _bayes_net_graph, discretize_value
 import bnlearn as bn
@@ -31,6 +32,23 @@ def test_discritize():
     df_discrete = bn.discretize(df, edges, continuous_columns, max_iterations=1)
     # Check size
     assert df.shape == (392, 8)
+
+def test_discretize_keeps_states():
+    rng = np.random.default_rng(0)
+    sex = rng.choice(['female', 'male'], 200)
+    size = pd.Categorical(rng.choice(['S', 'M', 'L'], 200), categories=['S', 'M', 'L'], ordered=True)
+    height = np.where(sex == 'male', 180, 168) + rng.normal(0, 7, 200)
+    df = pd.DataFrame({'sex': sex, 'size': size, 'height': height}, index=np.arange(200)[::-1])
+    df_input = df.copy()
+
+    df_discrete = bn.discretize(df, [('sex', 'height'), ('size', 'height')], ['height'], max_iterations=2)
+
+    # The input data does not change
+    pd.testing.assert_frame_equal(df, df_input)
+    # Only the continuous column is changed in the output
+    pd.testing.assert_frame_equal(df_discrete[['sex', 'size']], df_input[['sex', 'size']])
+    assert all(h in interval for h, interval in zip(df['height'], df_discrete['height']))
+
 
 def test_bayes_net_graph():
     nodes = [
