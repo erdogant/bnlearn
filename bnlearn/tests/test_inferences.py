@@ -2,6 +2,7 @@ import pytest
 import bnlearn as bn
 from pgmpy.factors.discrete import TabularCPD
 import numpy as np
+import pandas as pd
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend for tests
 
@@ -259,6 +260,48 @@ def test_inference_cg_continuous_query():
         # hybrid combined dict
         assert 'continuous' in q
         assert 'torque' in q['continuous'].means
+
+
+@pytest.fixture
+def prediction_model():
+    return bn.make_DAG([('A', 'B')], CPD=[
+        TabularCPD('A', 2, [[0.3], [0.7]]),
+        TabularCPD('B', 2, [[0.9, 0.1], [0.1, 0.9]],
+                   evidence=['A'], evidence_card=[2],
+                   state_names={'A': [0, 1], 'B': ['no', 'yes']}),
+    ])
+
+
+@pytest.mark.parametrize('n_rows', [0, 1, 3])
+@pytest.mark.parametrize('to_df', [True, False])
+def test_predict_without_evidence(prediction_model, n_rows, to_df):
+    frame = pd.DataFrame({'B': ['no'] * n_rows}, index=['sample'] * n_rows)
+    out = bn.predict(prediction_model, frame, variables='B', to_df=to_df, verbose=0)
+    assert isinstance(out, pd.DataFrame if to_df else list)
+    records = out.to_dict('records') if to_df else out
+    assert len(records) == n_rows
+    for row in records:
+        assert row['B'] == 'yes'
+        # P(B=yes) = .3*.1 + .7*.9, without observing A.
+        assert row['p'] == pytest.approx(0.66)
+
+
+def test_predict_all_variables_without_evidence(prediction_model, monkeypatch):
+    frame = pd.DataFrame({'A': [0, 1, 0], 'B': ['no', 'no', 'yes']}, index=['z', 'a', 'z'])
+    original_fit = bn.inference.fit
+    evidence_calls = []
+
+    def counted_fit(*args, **kwargs):
+        evidence_calls.append(kwargs['evidence'])
+        return original_fit(*args, **kwargs)
+
+    monkeypatch.setattr(bn.inference, 'fit', counted_fit)
+    out = bn.predict(prediction_model, frame, variables=['A', 'B'], verbose=0)
+    assert out['A'].tolist() == [1, 1, 1]
+    assert out['B'].tolist() == ['yes', 'yes', 'yes']
+    # The most probable joint state has probability .7*.9.
+    np.testing.assert_allclose(out['p'], 0.63)
+    assert evidence_calls == [{}]
 
 
 def test_predict_keeps_state_types_of_each_variable():
