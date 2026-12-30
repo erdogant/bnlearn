@@ -100,11 +100,84 @@ We simulated 10 data sets with 10 binary variables each, for 30 random networks 
 * The difference with the fixed parent is small, and mostly within the uncertainty of this simulation. ``bhd`` does not need the additional edges in the network.
 
 
+Example: when it is not needed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``bhd`` is not always the better choice. The predictive maintenance data has 10000 records for three product types (L, M, H), which look like related data sets. However, the machine is used in the same way for all types: the percentages differ by at most 4 percentage points.
+
+.. code-block:: python
+
+    import numpy as np
+    import pandas as pd
+    import bnlearn as bn
+
+    # Load the data and create discrete variables
+    raw = bn.fetch('predictive_maintenance', as_dataframe=True)
+    df = pd.DataFrame()
+    df['Failure'] = raw['Machine failure']
+    df['HotAir'] = (raw['Air temperature [K]'] >= 300).astype(int)
+    df['HotProcess'] = (raw['Process temperature [K]'] >= 310).astype(int)
+    df['LowSpeed'] = (raw['Rotational speed [rpm]'] < 1400).astype(int)
+    df['HighTorque'] = (raw['Torque [Nm]'] >= 50).astype(int)
+    df['WornTool'] = (raw['Tool wear [min]'] >= 180).astype(int)
+    df['Type'] = raw['Type']
+
+    # Compare the percentages of the data sets
+    print(df.groupby('Type').mean().round(3))
+    #       Failure  HotAir  HotProcess  LowSpeed  HighTorque  WornTool
+    # Type
+    # H       0.021   0.483       0.488     0.162       0.147     0.163
+    # L       0.039   0.522       0.529     0.186       0.160     0.175
+    # M       0.028   0.524       0.519     0.190       0.156     0.170
+
+    # Both approaches find the same 6 edges, if the directions are ignored
+    model = bn.structure_learning.fit(df, methodtype='hc', scoretype='bhd', group='Type')
+    pooled = bn.structure_learning.fit(df.drop(columns='Type'), methodtype='hc', scoretype='bdeu')
+    print({frozenset(edge) for edge in model['model_edges']} == {frozenset(edge) for edge in pooled['model_edges']})
+    # True
+
+The edges agree with the rules that cause a failure in this data: a failure depends on the torque, tool wear, speed and air temperature. Some of the directions differ between the two networks.
+
+To check your own data, shuffle the values within each data set. This removes all relations between the variables, but keeps the differences between the data sets. Every edge that is still found is false, and caused by chance or by the differences between the data sets. If there are many, use ``bhd``.
+
+.. code-block:: python
+
+    # Shuffle every column within the data sets
+    rng = np.random.default_rng(0)
+    shuffled = df.groupby('Type').transform(rng.permutation)
+
+    # Combining the product types does not give false edges
+    noise = bn.structure_learning.fit(shuffled, methodtype='hc', scoretype='bdeu')
+    print(noise['model_edges'])
+    # []
+
+Using ``bhd`` when it is not needed has a cost, because the rows are divided over the probabilities of each data set. The table shows how many of the 6 edges are found in random samples of this data (average of 50 samples).
+
+.. table::
+
+    +---------------+---------+----------+---------+
+    | Rows in total | ``bhd`` | ``bdeu`` | ``bic`` |
+    +===============+=========+==========+=========+
+    | 500           | 3.7     | 4.5      | 3.7     |
+    +---------------+---------+----------+---------+
+    | 1000          | 4.0     | 5.1      | 4.1     |
+    +---------------+---------+----------+---------+
+    | 2000          | 4.3     | 5.5      | 4.7     |
+    +---------------+---------+----------+---------+
+    | 4000          | 4.9     | 5.9      | 5.5     |
+    +---------------+---------+----------+---------+
+    | 8000          | 5.8     | 6.0      | 5.9     |
+    +---------------+---------+----------+---------+
+
+The other side is that ``bhd`` finds fewer incorrect edges than ``bdeu`` in samples up to 4000 rows: 0.1 or less on average, compared to 0.4.
+
+
 Limitations
 ^^^^^^^^^^^
 
 * Only for discrete data, and for the methodtypes ``hc``, ``tabu`` and ``ex``. The hybrid methods and PC use conditional independence tests on the combined data, which have the same problem as the usual scores.
 * The network is assumed to be the same in all data sets.
+* False edges can return when the variables are (almost) constant within each data set, such as a hospital with only smokers and another one with only non-smokers.
 * The score is not exactly the same for equivalent networks, because the prior is estimated for each variable and its parents. The differences are small, but do not interpret the direction of an edge that can be reversed. See ``bn.cpdag``.
 * ``bn.structural_em`` does not support ``bhd``.
 * ``method='hdir'`` in the R package bnlearn is a different function. It uses the same hierarchical model to estimate the *probabilities* of a known network, and can not learn the network.
