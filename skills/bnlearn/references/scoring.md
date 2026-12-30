@@ -5,7 +5,7 @@
 > **During structure learning** (preferred):
 > ```python
 > DAG = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic')
-> # discrete:   bic | aic | k2 | bdeu | bds | ebic | bdj | fnml | qnml
+> # discrete:   bic | aic | k2 | bdeu | bds | ebic | bdj | fnml | qnml | bhd (with group)
 > # continuous: bic-g | aic-g | loglik-g | ebic-g | bge
 > # mixed:      bic-cg | aic-cg | loglik-cg | ebic-cg
 > ```
@@ -65,6 +65,7 @@ ebic
 bdj
 fnml
 qnml
+bhd
 loglik-g
 aic-g
 bic-g
@@ -86,7 +87,8 @@ Structure scores
 │   ├── ebic
 │   ├── bdj
 │   ├── fnml
-│   └── qnml
+│   ├── qnml
+│   └── bhd
 │
 └── Continuous Gaussian
     ├── loglik-g
@@ -501,6 +503,7 @@ network structures.
 | eBIC  | Discrete | BIC + gamma * edges * log(variables) | Strongest      |
 | fNML  | Discrete | Normalized maximum likelihood        | No parameters  |
 | qNML  | Discrete | NML, score-equivalent                | No parameters  |
+| BHD   | Discrete | BD for related data sets             | Prior-based    |
 
 Choose between the additional scores:
 
@@ -509,6 +512,10 @@ Choose between the additional scores:
   gamma is 0.5. `bn.structure_scores(model, df, 'ebic', gamma=1)` for another value.
 * `bge` (continuous): Bayesian score, the counterpart of `bdeu`. Score-equivalent, and does
   not depend on the units.
+* `bhd`: the rows come from related data sets (hospitals, countries, machines) with the same network but
+  different probabilities. Combining such data with another score gives false edges.
+  `bn.structure_learning.fit(df, scoretype='bhd', group='hospital')`; the group column is not a variable in
+  the network. Only with `hc`, `tabu` and `ex`. Do not use it if the data sets are random parts of the same data.
 * `k2`, `bds`, `bdj` and `fnml` are not score-equivalent. With `hc` they can end in a
   local optimum with additional edges.
 

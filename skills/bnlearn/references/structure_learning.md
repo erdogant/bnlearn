@@ -6,7 +6,7 @@
 > model = bn.structure_learning.fit(
 >     df,
 >     methodtype='hc',          # NEVER use method= ; correct name is methodtype
->     scoretype='bic',          # discrete: bic|aic|k2|bdeu|bds|ebic|bdj|fnml|qnml
+>     scoretype='bic',          # discrete: bic|aic|k2|bdeu|bds|ebic|bdj|fnml|qnml|bhd (with group)
 >                               # continuous: bic-g|aic-g|loglik-g|ebic-g|bge
 >                               # hybrid CG: bic-cg|aic-cg|loglik-cg|ebic-cg
 >                               # auto: bic / bic-g / bic-cg from data types
@@ -955,6 +955,7 @@ ebic
 bdj
 fnml
 qnml
+bhd
 loglik-g
 aic-g
 bic-g
@@ -979,6 +980,7 @@ They are mapped internally as follows:
 | `bdj`       | BD with Jeffreys prior  |
 | `fnml`      | Factorized NML          |
 | `qnml`      | Quotient NML            |
+| `bhd`       | Bayesian Hierarchical Dirichlet, requires `group` |
 | `loglik-g`  | Gaussian log-likelihood |
 | `aic-g`     | Gaussian AIC            |
 | `bic-g`     | Gaussian BIC            |

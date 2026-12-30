@@ -1199,12 +1199,14 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
         Only the requested scores are computed. An unknown name raises a ValueError.
             * 'auto' : all scores of the model type (discrete, Gaussian or Conditional Gaussian)
             * 'k2', 'bic', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml' (discrete)
+            * 'bhd' (discrete data from related data sets; requires group)
             * 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bge' (continuous)
             * 'loglik-cg', 'aic-cg', 'bic-cg', 'ebic-cg' (mixed)
 
     kwargs: kwargs
         Any additional parameters parameters that needs to be passed to the
         scoring method.
+        For 'bhd': group is the column with the data set of every row. Default: the group that is used for structure learning.
 
     Returns
     -------
@@ -1240,13 +1242,15 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     g_scores = ['loglik-g', 'aic-g', 'bic-g']
     cg_scores = ['bic-cg', 'aic-cg', 'loglik-cg']
     # Only computed on request
-    extra_scores = ['ebic', 'bdj', 'fnml', 'qnml', 'ebic-g', 'bge', 'ebic-cg']
+    extra_scores = ['ebic', 'bdj', 'fnml', 'qnml', 'bhd', 'ebic-g', 'bge', 'ebic-cg']
+    group = kwargs.pop('group', None)
 
     # Get models and method
     if isinstance(model, dict):
         config = model.get('config', {})
         method = config.get('method')
         selected_score = config.get('scoring')
+        if group is None: group = config.get('group')
         adjmat = model.get('adjmat', None)
         model_edges = model.get('model_edges', None)
         model = model.get('model', None)
@@ -1263,6 +1267,10 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     unknown = [s for s in scoring_method if s not in d_scores + ['aic'] + g_scores + cg_scores + extra_scores]
     if unknown:
         raise ValueError('[bnlearn] >Unknown scoring_method: %s. Choose from: %s' % (unknown, ['auto', 'aic'] + d_scores + g_scores + cg_scores + extra_scores))
+
+    if 'bhd' in scoring_method:
+        if group is None: raise ValueError('[bnlearn] >scoring_method="bhd" requires group: the column with the data set of every row.')
+        if isinstance(group, str): group = df[group]
 
     logger.info('Compute structure scores [%s] for model comparison (higher is better).' % (', '.join(scoring_method)))
     # Return if method not supported
@@ -1288,7 +1296,7 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
         for s in scoring_method:
             try:
                 if s in g_scores + cg_scores + extra_scores:
-                    scoring_object, _ = bn.structure_learning.SetScoringType(df, s, **kwargs)
+                    scoring_object, _ = bn.structure_learning.SetScoringType(df, s, **(kwargs if s != 'bhd' else {**kwargs, 'group': group}))
                     scores[s] = scoring_object.score(model)
                 else:
                     # pgmpy 1.x disambiguated 'bic'/'aic' into discrete ('-d') and gaussian ('-g') variants; keep accepting the historic names.

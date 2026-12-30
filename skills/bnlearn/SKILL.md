@@ -361,7 +361,7 @@ Typical approaches:
 
 Typical scores:
 
-* Discrete: `bic`, `aic`, `k2`, `bdeu`, `bds`, `ebic`, `bdj`, `fnml`, `qnml`
+* Discrete: `bic`, `aic`, `k2`, `bdeu`, `bds`, `ebic`, `bdj`, `fnml`, `qnml`, `bhd`
 * Continuous (Gaussian): `bic-g`, `aic-g`, `loglik-g`, `ebic-g`, `bge`
 * Hybrid / Conditional Gaussian: `bic-cg`, `aic-cg`, `loglik-cg`, `ebic-cg`
 * `auto` — detect data type and select `bic` / `bic-g` / `bic-cg`
@@ -963,6 +963,7 @@ are accepted by bnlearn and appear in older examples/blogs.
 | `fnml`      | Discrete    | No hyperparameters, not score equivalent |
 | `ebic`      | Discrete    | BIC with extra penalty per edge; for many variables |
 | `bdj`       | Discrete    | Dirichlet with Jeffreys prior |
+| `bhd`       | Discrete    | One network from related data sets (hospitals, countries); requires `group='<column>'` |
 | `bic-g`     | Continuous  | Gaussian BIC |
 | `aic-g`     | Continuous  | Gaussian AIC |
 | `loglik-g`  | Continuous  | Gaussian log-likelihood |

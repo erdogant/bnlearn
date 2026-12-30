@@ -239,7 +239,7 @@ def _strength_threshold(p):
 
 
 # %% Strength given the other parents
-def arc_strength(model, df, test='auto', alpha=0.05):
+def arc_strength(model, df, test='auto', alpha=0.05, group=None):
     """Compute the strength of every edge, given the other parents of the target.
 
     Description
@@ -262,6 +262,8 @@ def arc_strength(model, df, test='auto', alpha=0.05):
             * Any scoretype of bn.structure_learning.fit(), such as 'bic', 'bic-g' or 'bic-cg'.
     alpha : float, (default: 0.05)
         Significance level for the column stat_test. Not used for structure scores.
+    group : str, (default: None)
+        Column with the data set of every row, for test='bhd'. Default: the group that is used for structure learning.
 
     Returns
     -------
@@ -290,6 +292,9 @@ def arc_strength(model, df, test='auto', alpha=0.05):
     nodes = list(model['adjmat'].columns)
     missing = [n for n in nodes if n not in df.columns]
     if missing: raise ValueError('[bnlearn] >Variables of the model are missing in the dataframe: %s' % (missing))
+    # The score bhd needs the column with the data sets, which is not a variable in the network
+    group = group or model.get('config', {}).get('group')
+    params = {'group': df[group]} if test == 'bhd' and group is not None else {}
     df = df[nodes]
     edges = [(i, j) for i, j in model['model_edges']]
     parents = {j: [i for i, k in edges if k == j] for _, j in edges}
@@ -302,7 +307,7 @@ def arc_strength(model, df, test='auto', alpha=0.05):
             rows.append({'source': i, 'target': j, 'stat_test': p_value <= alpha, 'p_value': p_value, test: stat, 'dof': dof})
         table = normalize_independence_frame(pd.DataFrame(rows), test_name=test)
     else:
-        score = bn.structure_learning.SetScoringType(df, test)[0]
+        score = bn.structure_learning.SetScoringType(df, test, **params)[0]
         for i, j in edges:
             gain = score.local_score(j, tuple(parents[j])) - score.local_score(j, tuple(p for p in parents[j] if p != i))
             rows.append({'source': i, 'target': j, test: gain})
