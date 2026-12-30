@@ -16,7 +16,8 @@ from functools import lru_cache
 import networkx as nx
 import pandas as pd
 import numpy as np
-from scipy.special import gammaln, logsumexp, multigammaln
+from scipy.optimize import minimize
+from scipy.special import digamma, gammaln, logsumexp, multigammaln, polygamma, softmax
 import matplotlib.pyplot as plt
 
 from pgmpy.estimators import TreeSearch
@@ -469,6 +470,109 @@ class QNML(FNML):
         return _multinomial_regret(n_configs * len(self.state_names[variable]), n) - _multinomial_regret(n_configs, n)
 
 
+class BHD(BaseStructureScore):
+    """Bayesian Hierarchical Dirichlet score, to learn one network from related data sets, such as hospitals or countries.
+
+    The data sets have the same network, but each data set has its own probabilities. The probabilities of the data sets
+    share a prior that is estimated from all data sets together. The score is the Bayesian Dirichlet score, summed over
+    the data sets, with pseudo counts iss * kappa. Here, kappa are the estimated prior probabilities of the states of the
+    variable and its parents.
+
+    Parameters
+    ----------
+    data : pd.DataFrame
+        Discrete data of all data sets together.
+    group : str or array-like
+        The data set of every row: a column name, which is then not a variable of the network, or one value per row.
+    iss : float, (default: 1)
+        Imaginary sample size of the prior in every data set. A larger value results in more edges.
+    alpha0 : float, (default: 1)
+        Pseudo count for every value of kappa.
+
+    References
+    ----------
+        * Azzimonti, Corani and Scutari, Structure Learning from Related Data Sets with a Hierarchical Bayesian Score, PGM, 2020
+    """
+
+    def __init__(self, data, group=None, iss=1, alpha0=1, **kwargs):
+        if group is None: raise ValueError('[bnlearn] >scoretype="bhd" requires group: the column with the data set of every row.')
+        if iss <= 0 or alpha0 <= 0: raise ValueError('[bnlearn] >bhd requires iss > 0 and alpha0 > 0.')
+        if isinstance(group, str):
+            if group not in data.columns: raise ValueError('[bnlearn] >group="%s" is not a column in the dataframe.' % (group))
+            group, data = data[group], data.drop(columns=group)
+        if len(group) != len(data): raise ValueError('[bnlearn] >group requires one value for every row.')
+        super().__init__(data, **kwargs)
+        self.iss, self.alpha0 = iss, alpha0
+        self._group = pd.factorize(np.asarray(group))[0]
+        if np.any(self._group < 0): raise ValueError('[bnlearn] >group contains missing values.')
+        self._codes = {col: pd.factorize(self.data[col])[0] for col in self.data.columns}
+
+    def _local_score(self, variable, parents):
+        # Counts per parent configuration that occurs in the data, state of the variable, and data set
+        config = np.zeros(len(self.data), dtype=int)
+        for parent in parents:
+            config = np.unique(config * len(self.state_names[parent]) + self._codes[parent], return_inverse=True)[1]
+        shape = (config.max() + 1, len(self.state_names[variable]), self._group.max() + 1)
+        counts = np.bincount(np.ravel_multi_index((config, self._codes[variable], self._group), shape), minlength=np.prod(shape)).reshape(shape)
+
+        # Combinations that never occur have the same kappa, and are estimated together. n_cells also counts these.
+        n_cells = np.prod([len(self.state_names[v]) for v in (variable, *parents)], dtype=float)
+        observed = counts.sum(axis=2) > 0
+        kappa = np.empty(shape[:2])
+        kappa[observed], kappa[~observed] = _bhd_kappa(counts[observed], n_cells, self.iss, self.alpha0)
+
+        alpha = self.iss * kappa[:, :, None]
+        alpha_config = alpha.sum(axis=1)
+        score = np.sum(gammaln(alpha + counts) - gammaln(alpha))
+        return float(score + np.sum(gammaln(alpha_config) - gammaln(alpha_config + counts.sum(axis=1))))
+
+
+def _bhd_kappa(counts, n_cells, iss, alpha0):
+    """Estimate the prior probabilities (kappa) that the data sets share, with variational inference.
+
+    The model for the counts of data set f is: a ~ Dirichlet(alpha0), theta_f ~ Dirichlet(iss * a), counts_f ~ Multinomial(theta_f).
+    The posterior is approximated with a ~ Dirichlet(tau * kappa) and theta_f ~ Dirichlet(iss * kappa + counts_f).
+    kappa and tau maximize the lower bound of the marginal likelihood. The expectation of log(Gamma(iss * a)) has no closed form.
+    It is bounded with Jensen's inequality, because log(Gamma(iss * a)) + (1 - iss * a) * log(a) is concave in a.
+
+    Parameters
+    ----------
+    counts : array with a row for every combination that occurs in the data, and a column for every data set.
+    n_cells : number of combinations, including the ones that do not occur.
+
+    Returns
+    -------
+    kappa for every row in counts, and kappa for every combination that does not occur.
+    """
+    n_rows, n_groups = counts.shape
+    n_empty = n_cells - n_rows
+    # One extra row for all combinations that do not occur
+    weights = np.append(np.ones(n_rows), n_empty)[:n_rows + (n_empty > 0)]
+    counts = np.vstack([counts, np.zeros(n_groups)])[:len(weights)]
+    log_weights = np.log(weights)
+
+    def unpack(params):
+        return softmax(params[:-1] + log_weights) / weights, np.exp(params[-1])
+
+    def negative_bound(params):
+        kappa, tau = unpack(params)
+        x, a = tau * kappa, iss * kappa
+        e_log = digamma(x) - digamma(tau)
+        t = alpha0 - x + n_groups * (1 - a)
+        bound = gammaln(x) + t * e_log - n_groups * (gammaln(a) + (1 - a) * np.log(kappa)) + gammaln(a[:, None] + counts).sum(axis=1)
+        bound = weights @ bound - gammaln(tau) - n_groups * iss * (n_cells - 1) / tau
+        # Gradient for kappa and tau, and then for the parameters of the softmax and log(tau)
+        grad = tau * t * polygamma(1, x) - n_groups * iss * e_log + iss * digamma(a[:, None] + counts).sum(axis=1)
+        grad -= n_groups * (iss * digamma(a) - iss * np.log(kappa) + (1 - a) / kappa)
+        grad_tau = weights @ (t * (kappa * polygamma(1, x) - polygamma(1, tau))) + n_groups * iss * (n_cells - 1) / tau**2
+        probability = weights * kappa
+        return -bound, -np.append(probability * (grad - probability @ grad), tau * grad_tau)
+
+    start = np.append(np.log(counts.sum(axis=1) + alpha0), np.log(n_cells * alpha0 + n_groups))
+    kappa, _ = unpack(minimize(negative_bound, start, jac=True, method='L-BFGS-B', options={'maxiter': 1000, 'ftol': 1e-13, 'gtol': 1e-6}).x)
+    return kappa[:n_rows], kappa[-1]
+
+
 # %% Structure Learning
 def fit(df,
         methodtype='hc',
@@ -494,6 +598,7 @@ def fit(df,
         prior_beta=None,
         restart=0,
         seed=None,
+        group=None,
         ):
     """Structure learning fit model.
 
@@ -553,6 +658,7 @@ def fit(df,
             * 'bdj'        (discrete, Bayesian Dirichlet with Jeffreys prior)
             * 'fnml'       (discrete, factorized normalized maximum likelihood)
             * 'qnml'       (discrete, quotient normalized maximum likelihood)
+            * 'bhd'        (discrete, one network from related data sets such as hospitals. Requires group.)
             * 'loglik-g'   (continuous variables, Gaussian)
             * 'aic-g'      (continuous variables, Gaussian)
             * 'bic-g'      (continuous variables, Gaussian)
@@ -646,6 +752,9 @@ def fit(df,
         Only for the methodtypes 'hc', 'tabu', 'mmhc', 'h2pc' and 'rsmax2'.
     seed : int, (default : None)
         Random seed for the changes with restart.
+    group : str, (default : None)
+        Column with the data set of every row, such as the hospital. Only for scoretype='bhd', with methodtype 'hc', 'tabu' or 'ex'.
+        The column is not a variable in the learned network.
 
     Returns
     -------
@@ -711,6 +820,11 @@ def fit(df,
 
     Examples
     --------
+    >>> # Learn one network from the data of several hospitals, with the hierarchical score
+    >>> model = bn.structure_learning.fit(df, scoretype='bhd', group='hospital')
+
+    Examples
+    --------
     >>> # Model mixed data sets (both discrete and continuous variables)
     >>>
     >>> # Load DAG
@@ -732,6 +846,7 @@ def fit(df,
         * [3] Tsamardinos et al, The max-min hill-climbing Bayesian network structure learning algorithm, Machine Learning, 2006
         * [4] Gasse et al, A hybrid algorithm for Bayesian network structure learning with application to multi-label learning, Expert Systems with Applications, 2014
         * [5] Castelo and Siebes, Priors on network structures. Biasing the search for Bayesian networks, International Journal of Approximate Reasoning, 2000
+        * [6] Azzimonti, Corani and Scutari, Structure Learning from Related Data Sets with a Hierarchical Bayesian Score, PGM, 2020
 
     """
     # Default LiNGAM
@@ -757,15 +872,17 @@ def fit(df,
 
     out = []
     # Set config
-    config = {'method': methodtype, 'scoring': scoretype, 'black_list': black_list, 'white_list': white_list, 'bw_list_method': bw_list_method, 'start_dag': start_dag, 'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'root_node': root_node, 'class_node': class_node, 'fixed_edges': fixed_edges, 'return_all_dags': return_all_dags, 'skeleton': skeleton, 'params_hnet': params_hnet, 'n_jobs': n_jobs, 'prior': prior, 'prior_beta': prior_beta, 'restart': restart, 'seed': seed}
+    config = {'method': methodtype, 'scoring': scoretype, 'black_list': black_list, 'white_list': white_list, 'bw_list_method': bw_list_method, 'start_dag': start_dag, 'max_indegree': max_indegree, 'tabu_length': tabu_length, 'epsilon': epsilon, 'max_iter': max_iter, 'root_node': root_node, 'class_node': class_node, 'fixed_edges': fixed_edges, 'return_all_dags': return_all_dags, 'skeleton': skeleton, 'params_hnet': params_hnet, 'n_jobs': n_jobs, 'prior': prior, 'prior_beta': prior_beta, 'restart': restart, 'seed': seed, 'group': group}
     # Make some checks
     config = _make_checks(df, config)
     # Make sure columns are of type string
     df.columns = df.columns.astype(str)
+    # The data set of every row is not a variable in the network
+    if group is not None: group, df = df[group], df.drop(columns=group)
     # Filter on white_list and black_list
     df = _white_black_list_filter(df, white_list, black_list, bw_list_method=config['bw_list_method'])
     # Set scoring type
-    _, config['scoring'] = SetScoringType(df, scoretype)
+    _, config['scoring'] = SetScoringType(df, scoretype, **({} if group is None else {'group': group}))
 
     # Lets go!
     logger.info('Computing best DAG using [%s]' %(config['method']))
@@ -785,6 +902,7 @@ def fit(df,
                                 return_all_dags=config['return_all_dags'],
                                 prior=prior,
                                 prior_beta=prior_beta,
+                                group=group,
                                 n_jobs=config['n_jobs'])
 
     # HillClimbSearch
@@ -816,6 +934,7 @@ def fit(df,
                                prior_beta=prior_beta,
                                restart=config['restart'],
                                seed=config['seed'],
+                               group=group,
                                n_jobs=config['n_jobs'],
                                )
         if skeleton_out is not None: out['skeleton'] = skeleton_out
@@ -869,7 +988,7 @@ def _make_checks(df, config):
             '(df.dropna()), impute them first (bn.impute.network, bn.impute.knn, '
             'bn.impute.mice), or use bn.structural_em.' % (cols)
         )
-    if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml', 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bge', 'bic-cg', 'aic-cg', 'loglik-cg', 'ebic-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
+    if not np.isin(config['scoring'], ['bic', 'k2', 'bdeu', 'bds', 'aic', 'ebic', 'bdj', 'fnml', 'qnml', 'bhd', 'loglik-g', 'aic-g', 'bic-g', 'ebic-g', 'bge', 'bic-cg', 'aic-cg', 'loglik-cg', 'ebic-cg', 'auto']): raise Exception('"scoretype=%s" is invalid.' %(config['scoring']))
     if not np.isin(config['method'], ['ica-lingam', 'direct-lingam', 'naivebayes', 'nb', 'tan', 'cl', 'chow-liu', 'hc', 'ex', 'cs', 'pc', 'exhaustivesearch', 'hillclimbsearch', 'constraintsearch']): raise Exception('"methodtype=%s" is invalid.' %(config['method']))
 
     if isinstance(config['white_list'], str):
@@ -884,6 +1003,10 @@ def _make_checks(df, config):
 
     if (config['method']!='hc') and (config['bw_list_method']=='edges'): raise Exception('[bnlearn] >The "bw_list_method=%s" does not work with "methodtype=%s"' %(config['bw_list_method'], config['method']))
     if config['prior'] is not None and config['method'] not in ('hc', 'hillclimbsearch', 'ex', 'exhaustivesearch'): raise ValueError('[bnlearn] >"prior" does not work with "methodtype=%s", because this method does not search with a score.' %(config['method']))
+    if (config['scoring'] == 'bhd') != (config['group'] is not None): raise ValueError('[bnlearn] >scoretype="bhd" and "group" require each other: group is the column with the data set of every row.')
+    if config['group'] is not None and config['group'] not in df.columns.astype(str): raise ValueError('[bnlearn] >group="%s" is not a column in the dataframe.' %(config['group']))
+    if config['scoring'] == 'bhd' and config['method'] not in ('hc', 'hillclimbsearch', 'ex', 'exhaustivesearch'): raise ValueError('[bnlearn] >scoretype="bhd" does not work with "methodtype=%s", because this method does not search with a score.' %(config['method']))
+    if config['scoring'] == 'bhd' and config['skeleton'] is not None: raise ValueError('[bnlearn] >scoretype="bhd" does not work with a skeleton ("mmhc", "h2pc", "rsmax2"), because the tests for the skeleton do not separate the data sets.')
     if config['restart'] > 0 and config['method'] not in ('hc', 'hillclimbsearch'): raise ValueError('[bnlearn] >"restart" does not work with "methodtype=%s".' %(config['method']))
     if config['skeleton'] not in (None, 'hnet', 'mmpc', 'hpc', 'pc'): raise Exception('[bnlearn] >"skeleton=%s" is invalid. Choose from: None, "hnet", "mmpc", "hpc", "pc".' %(str(config['skeleton'])))
     if (config['skeleton'] is not None) and (config['method'] not in ('hc', 'hillclimbsearch')): raise Exception('[bnlearn] >The "skeleton=%s" only works with "methodtype=hc" and not with "methodtype=%s"' %(config['skeleton'], config['method']))
@@ -1191,6 +1314,7 @@ def _hillclimbsearch(df,
                      prior_beta=None,
                      restart=0,
                      seed=None,
+                     group=None,
                      n_jobs=-1):
     """Heuristic hill climb searches for DAGs, to learn network structure from data. `estimate` attempts to find a model with optimal score.
 
@@ -1225,7 +1349,7 @@ def _hillclimbsearch(df,
         logger.info('start_dag is set.')
 
     # Set scoring type
-    scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta)
+    scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta, group)
     # Map bnlearn's black_list/white_list/fixed_edges onto pgmpy's ExpertKnowledge:
     # forbidden_edges <- black_list, search_space <- white_list, required_edges <- fixed_edges.
     expert_knowledge = None
@@ -1327,7 +1451,7 @@ def _all_dags(nodes):
         if nx.is_directed_acyclic_graph(dag): yield dag
 
 
-def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, prior_beta=None, n_jobs=-1):
+def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, prior_beta=None, group=None, n_jobs=-1):
     """Exhaustivesearch.
 
     Description
@@ -1360,7 +1484,7 @@ def _exhaustivesearch(df, scoretype='bic', return_all_dags=False, prior=None, pr
 
     out = {}
     # Set scoring type
-    scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta)
+    scoring_method = _scoring_with_prior(df, scoretype, prior, prior_beta, group)
     # Exhaustive search across all dags
     best_dag = max(_all_dags(df.columns), key=scoring_method.score)
     # Compute best DAG
@@ -1410,6 +1534,7 @@ def SetScoringType(df, scoretype, **kwargs):
             * bdj          (discrete)
             * fnml         (discrete)
             * qnml         (discrete)
+            * bhd          (discrete, requires group: a column name or one value per row. Optional: iss, alpha0)
             * loglik-g     (continuous, Gaussian)
             * aic-g        (continuous, Gaussian)
             * bic-g        (continuous, Gaussian)
@@ -1461,6 +1586,8 @@ def SetScoringType(df, scoretype, **kwargs):
         scoring_method = FNML(df)
     elif scoretype == 'qnml':
         scoring_method = QNML(df)
+    elif scoretype == 'bhd':
+        scoring_method = BHD(df, **kwargs)
     elif scoretype == 'loglik-g':
         scoring_method = LogLikelihoodGauss(df, **kwargs)
     elif scoretype == 'aic-g':
@@ -1527,8 +1654,8 @@ def _prior_weights(nodes, prior, beta=None):
     return weights
 
 
-def _scoring_with_prior(df, scoretype, prior=None, prior_beta=None):
-    scoring_method, _ = SetScoringType(df, scoretype)
+def _scoring_with_prior(df, scoretype, prior=None, prior_beta=None, group=None):
+    scoring_method, _ = SetScoringType(df, scoretype, **({} if group is None else {'group': group}))
     if prior is None: return scoring_method
     return PriorScore(scoring_method, _prior_weights(df.columns, prior, prior_beta), df)
 

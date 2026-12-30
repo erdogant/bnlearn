@@ -111,6 +111,7 @@ Contents
   Edge strength
   Prior beliefs
   Structural EM
+  Related data sets
   Cross validation
   Compare networks
 

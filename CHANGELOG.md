@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - Structure scores `bge` (continuous) and `ebic-cg` (mixed).
 - `discretize` with `method='quantile'`, `'interval'` and `'hartemink'`, which do not require a network.
 - `sid`: structural intervention distance, the number of causal effects that would be wrong with a learned network.
+- Structure score `bhd` (Bayesian Hierarchical Dirichlet) with the parameter `group`: learn one network from related data sets, such as hospitals (#95).
 - `dedup`: remove columns that are almost identical.
 - `check_parameters`: find the parameters that the data can not support. `parameter_learning.fit` gives a warning for these.
 

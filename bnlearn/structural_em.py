@@ -98,6 +98,7 @@ def structural_em(df, hidden=None, max_iter=20, seed=None, params_parameter=None
     >>> model = bn.structural_em(df, hidden={'H': 2}, seed=1)
 
     """
+    if kwargs.get('scoretype') == 'bhd': raise ValueError('[bnlearn] >scoretype="bhd" is not supported in structural_em.')
     hidden = hidden or {}
     df = df.copy()
     df.columns = df.columns.astype(str)

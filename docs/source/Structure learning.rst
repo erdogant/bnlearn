@@ -77,7 +77,7 @@ The *hybrid* methods ``mmhc``, ``h2pc`` and ``rsmax2`` combine both approaches.
 
 Each approach can be scored using the following scoretypes:
 
-    * Discrete: ``bic``, ``k2``, ``bdeu``, ``bds``, ``aic``, ``ebic``, ``bdj``, ``fnml``, ``qnml``
+    * Discrete: ``bic``, ``k2``, ``bdeu``, ``bds``, ``aic``, ``ebic``, ``bdj``, ``fnml``, ``qnml``, ``bhd``
     * Continuous (Gaussian): ``loglik-g``, ``aic-g``, ``bic-g``, ``ebic-g``, ``bge``
     * Hybrid / Conditional Gaussian: ``loglik-cg``, ``aic-cg``, ``bic-cg``, ``ebic-cg``
     * ``auto`` — detect data type and select ``bic`` / ``bic-g`` / ``bic-cg``
@@ -652,6 +652,7 @@ More scores for discrete data
 * ``qnml`` and ``fnml``: normalized maximum likelihood scores. These have no hyperparameters to tune, in contrast to ``bdeu`` where the equivalent sample size can change the network. ``qnml`` gives the same score to networks that can not be distinguished (score equivalent), ``fnml`` does not.
 * ``ebic``: the BIC with an additional penalty for each edge that increases with the number of variables. Use it for data sets with many variables, where ``bic`` returns too many edges. The variants are ``ebic-g`` for continuous data, and ``ebic-cg`` for mixed data.
 * ``bdj``: Bayesian Dirichlet score with the Jeffreys prior (pseudo count of 1/2). It is not score equivalent.
+* ``bhd``: Bayesian Hierarchical Dirichlet score, to learn one network from related data sets such as hospitals. See :doc:`Related data sets`.
 
 .. code-block:: python
 
