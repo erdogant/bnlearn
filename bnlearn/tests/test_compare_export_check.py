@@ -1,4 +1,4 @@
-"""Tests for cpdag, shd, export_model and check_parameters."""
+"""Tests for compare, cpdag, shd, export_model and check_parameters."""
 import itertools
 import logging
 
@@ -32,6 +32,21 @@ def _skeleton_and_v_structures(edges):
     skeleton = {frozenset(e) for e in edges}
     v_structures = {(frozenset((i, k)), j) for i, j in edges for k, l in edges if l == j and i != k and frozenset((i, k)) not in skeleton}
     return frozenset(skeleton), frozenset(v_structures)
+
+
+# %% Compare
+def test_compare_counts_negative_edges():
+    nodes = list('ABCD')
+    true = pd.DataFrame([[0, -2, -1, 1], [0, 0, -0.5, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+                        index=nodes, columns=nodes)
+    pred = pd.DataFrame([[0, -3, 1, -1], [0, 0, np.nan, -0.5], [0, 0, 0, 0], [0, 0, 0, 0]],
+                        index=nodes, columns=nodes)
+    expected = pd.DataFrame([[0, 1, 1, 1], [0, 0, -1, 2], [0, 0, 0, 0], [0, 0, 0, 0]],
+                            index=nodes, columns=nodes)
+
+    scores, diff = bn.compare({'adjmat': true}, {'adjmat': pred}, showfig=False, confusion_matrix=False)
+    pd.testing.assert_frame_equal(diff, expected)
+    np.testing.assert_array_equal(scores, [[11, 1], [1, 3]])
 
 
 # %% CPDAG
