@@ -49,6 +49,7 @@ All notable changes to this project will be documented in this file.
 - `parameter_learning.fit` learns the tables of a Dynamic Bayesian Network from the data. The data was ignored before, without an error. The columns of the dataframe must be named (variable, time slice), with at least two time slices; other data raises a `ValueError`.
 - `parameter_learning.fit` keeps the edges of a mixed network with a coefficient below 1e-6, for example of a variable with large values such as revenue, and uses `min_abs_weight` for mixed networks. These edges were missing in `model_edges`, `adjmat`, the structure scores and the plot before.
 - The `start_dag` of `structure_learning.fit` is not changed by hill climbing anymore.
+- `to_bayesiannetwork` and `to_undirected` keep all edges of an adjacency matrix with weights, such as the output of LiNGAM. Edges with a weight below 1 were removed before.
 - `import bnlearn` does not show the `FutureWarning` about `pgmpy.estimators.StructureScore` anymore, which pgmpy gives by itself.
 - `impute.knn` and `impute.mice` keep the index of the data. The categories were put in the wrong rows before if the index was not 0, 1, 2, ..., for example after sorting or filtering.
 - `discretize` with `method='bayesian'` does not change the input data anymore, and returns the discrete columns with their own states. Columns with text or categories were replaced by numbers before, in both the input and the output.
