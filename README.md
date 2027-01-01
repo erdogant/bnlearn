@@ -6,14 +6,21 @@
 
 ### Learn cause and effect from your data, and ask it "what if?"
 
+[![Project Status](http://www.repostatus.org/badges/latest/active.svg)](http://www.repostatus.org/#active)
 [![Python](https://img.shields.io/pypi/pyversions/bnlearn)](https://pypi.org/project/bnlearn/)
 [![PyPI Version](https://img.shields.io/pypi/v/bnlearn)](https://pypi.org/project/bnlearn/)
 [![Downloads](https://pepy.tech/badge/bnlearn/month)](https://pepy.tech/project/bnlearn)
 [![Downloads](https://pepy.tech/badge/bnlearn)](https://pepy.tech/project/bnlearn)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/erdogant/bnlearn/blob/master/LICENSE)
+
 [![Docs](https://img.shields.io/badge/Sphinx-Docs-Green)](https://erdogant.github.io/bnlearn/)
 [![Medium](https://img.shields.io/badge/Medium-Blog-black)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#blog-posts)
 [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#google-colab-notebooks)
+[![skills.sh](https://skills.sh/b/erdogant/bnlearn)](https://skills.sh/erdogant/bnlearn)
+
+[![Forks](https://img.shields.io/github/forks/erdogant/bnlearn.svg)](https://github.com/erdogant/bnlearn/network)
+![GitHub Repo stars](https://img.shields.io/github/stars/erdogant/bnlearn)
+[![Donate](https://img.shields.io/badge/Support%20this%20project-grey.svg?logo=github%20sponsors)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#)
 
 [Documentation](https://erdogant.github.io/bnlearn/) •
 [Quick start](#quick-start) •
@@ -58,9 +65,6 @@ Also included: [counterfactuals][cf], [edge strength][edge], [cross-validation][
 | **Export to BIF/NET**<br>for R, Hugin, GeNIe | ✅ | ❌ | ❌ |
 
 </details>
-
-> [!NOTE]
-> Some features are newer than release 1.3.4, such as counterfactuals, edge strength for continuous and mixed data, cross-validation, imputation with the network, tabu and hybrid search, PC on mixed data, export, and predictions of continuous variables. Until the next release, install these with `pip install git+https://github.com/erdogant/bnlearn`.
 
 ## Quick start
 
