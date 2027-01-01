@@ -182,6 +182,23 @@ def test_impossible_rows_remain_missing(caplog):
     assert '1 missing values could not be imputed' in caplog.text
 
 
+@pytest.mark.parametrize('method', ['max', 'sample'])
+def test_zero_probability_rows_remain_missing(caplog, method):
+    df = pd.DataFrame({'a': ['x', 'y'] * 5, 'b': ['p', 'q'] * 5, 'c': ['u', 'v'] * 5})
+    model = bn.parameter_learning.fit(bn.make_DAG([('a', 'b'), ('a', 'c')]), df, methodtype='ml')
+    missing = pd.DataFrame({'a': [None, None, None], 'b': ['p', 'p', 'q'], 'c': ['u', 'v', 'v']})
+    logger = bn.get_logger()
+    logger.setLevel(logging.WARNING)
+    logger.addHandler(caplog.handler)
+    try:
+        out = bn.impute.network(missing, model, method=method, seed=0)
+    finally:
+        logger.removeHandler(caplog.handler)
+    assert pd.isna(out['a'].iloc[1])
+    assert out['a'].iloc[[0, 2]].tolist() == ['x', 'y']
+    assert '1 missing values could not be imputed' in caplog.text
+
+
 def test_errors():
     df, model = _discrete()
     with pytest.raises(ValueError, match=r"missing in the dataframe: \['d'\]"):

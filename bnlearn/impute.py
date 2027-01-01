@@ -436,10 +436,12 @@ def _impute_exact(nodes, order, part, values, rows, n_samples, rng, sample=False
 
     # Log-probability of each combination together with the observed values
     logp = np.zeros(n)
+    # With only tables, a probability of zero is exact. A regression can also round a very small one to zero
+    zero = -np.inf if all(nodes[name]['kind'] == 'tabular' for name in family) else None
     gaussian, softmax = [], []
     for name in family:
         if not {name, *nodes[name]['parents']} & set(continuous):
-            logp += np.nan_to_num(_node_loglik(name, nodes[name], pd.DataFrame({v: data[v] for v in (name, *nodes[name]['parents'])})), nan=-np.inf)
+            logp += np.nan_to_num(_node_loglik(name, nodes[name], pd.DataFrame({v: data[v] for v in (name, *nodes[name]['parents'])})), nan=-np.inf, neginf=zero)
         elif nodes[name]['kind'] == 'softmax': softmax.append(name)
         else: gaussian.append(name)
     if continuous:
