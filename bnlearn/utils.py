@@ -317,6 +317,15 @@ def adjmat2vec(adjmat, min_weight=1):
     return adjmat
 
 
+# %%  Put the columns in the order of the rows
+def _align_columns(adjmat):
+    """Put the columns in the order of the rows, if both have the same names."""
+    position = {name: i for i, name in enumerate(adjmat.columns)}
+    if len(position) == adjmat.shape[0] == adjmat.shape[1] and set(position) == set(adjmat.index):
+        adjmat = adjmat.iloc[:, [position[name] for name in adjmat.index]]
+    return adjmat
+
+
 # %%  Convert adjacency matrix to dict
 def adjmat2dict(adjmat):
     """Convert adjacency matrix to dict.
@@ -332,7 +341,7 @@ def adjmat2dict(adjmat):
         Graph as adjacency dict.
 
     """
-    adjmat = adjmat.astype(bool)
+    adjmat = _align_columns(adjmat).astype(bool)
     graph = {}
     rows = adjmat.index.values
     for r in rows:
