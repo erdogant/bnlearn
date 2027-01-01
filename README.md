@@ -1,237 +1,208 @@
 <div align="center">
 
 <a href="https://github.com/erdogant/bnlearn">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/erdogant/bnlearn/master/docs/figs/logo.png">
-    <img src="https://raw.githubusercontent.com/erdogant/bnlearn/master/docs/figs/logo.png" alt="bnlearn logo" width="200">
-  </picture>
+  <img src="https://raw.githubusercontent.com/erdogant/bnlearn/master/docs/figs/logo.png" alt="bnlearn logo" width="240">
 </a>
 
-[![Python](https://img.shields.io/pypi/pyversions/bnlearn)](https://img.shields.io/pypi/pyversions/bnlearn)
-[![PyPI Version](https://img.shields.io/pypi/v/bnlearn)](https://pypi.org/project/bnlearn/)
-![GitHub Repo stars](https://img.shields.io/github/stars/erdogant/bnlearn)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/erdogant/bnlearn/blob/master/LICENSE)
-[![Forks](https://img.shields.io/github/forks/erdogant/bnlearn.svg)](https://github.com/erdogant/bnlearn/network)
-[![Open Issues](https://img.shields.io/github/issues/erdogant/bnlearn?style=flat-square)](https://github.com/erdogant/bnlearn/issues)
-[![Project Status](http://www.repostatus.org/badges/latest/active.svg)](http://www.repostatus.org/#active)
-[![Downloads](https://pepy.tech/badge/bnlearn/month)](https://pepy.tech/project/bnlearn/)
-[![Downloads](https://pepy.tech/badge/bnlearn)](https://pepy.tech/project/bnlearn)
-[![Docs](https://img.shields.io/badge/Sphinx-Docs-Green)](https://erdogant.github.io/bnlearn/)
-[![Medium](https://img.shields.io/badge/Medium-Blog-black)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#medium-blog)
-![GitHub repo size](https://img.shields.io/github/repo-size/erdogant/bnlearn)
-[![Donate](https://img.shields.io/badge/Support%20this%20project-grey.svg?logo=github%20sponsors)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#)
-[![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#colab-notebook)
-[![skills.sh](https://skills.sh/b/erdogant/bnlearn)](https://skills.sh/erdogant/bnlearn)
+### Learn cause and effect from your data, and ask it "what if?"
 
-``bnlearn`` is Python package for causal discovery by learning the graphical structure of Bayesian networks, parameter learning, inference, and sampling methods.
-Because probabilistic graphical models can be difficult to use, ``Bnlearn`` contains the most-wanted pipelines. Navigate to [API documentations](https://erdogant.github.io/bnlearn/) for more detailed information. **⭐️ Star it if you like it ⭐️**
+[![Python](https://img.shields.io/pypi/pyversions/bnlearn)](https://pypi.org/project/bnlearn/)
+[![PyPI Version](https://img.shields.io/pypi/v/bnlearn)](https://pypi.org/project/bnlearn/)
+[![Downloads](https://pepy.tech/badge/bnlearn/month)](https://pepy.tech/project/bnlearn)
+[![Downloads](https://pepy.tech/badge/bnlearn)](https://pepy.tech/project/bnlearn)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/erdogant/bnlearn/blob/master/LICENSE)
+[![Docs](https://img.shields.io/badge/Sphinx-Docs-Green)](https://erdogant.github.io/bnlearn/)
+[![Medium](https://img.shields.io/badge/Medium-Blog-black)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#blog-posts)
+[![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#google-colab-notebooks)
+
+[Documentation](https://erdogant.github.io/bnlearn/) •
+[Quick start](#quick-start) •
+[Notebooks](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#google-colab-notebooks) •
+[Blogs](#learn-more) •
+[Issues](https://github.com/erdogant/bnlearn/issues)
+
 </div>
 
----
+``bnlearn`` is a Python package for causal discovery with Bayesian networks. It learns which variables influence each other, estimates how strongly, and uses the network to answer questions, predict outcomes and generate data. It works with **discrete, continuous and mixed data**, and detects the type automatically.
 
-### Key Features
+```bash
+pip install bnlearn
+```
 
-| Feature | Description | Medium | Gumroad/Podcast |
-|--------|-------------|---|---|
-| [**Causal Discovery - Overview and Starters Guide**](https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html) | Learn the basics of causal modelling. | [link](https://medium.com/data-science-collective/the-starters-guide-to-causal-structure-learning-with-bayesian-methods-in-python-e3b90f49c99c) | --- |
-| [**Structure Learning**](https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html) | Learn the model structure from data or with expert knowledge. | [link](https://medium.com/data-science-collective/the-complete-starter-guide-for-causal-discovery-using-bayesian-modeling-8853eb860d02) | [Podcast](https://www.gumlet.com/learn/the-starters-guide-to-causal-structure-learning-with-bayesian-methods-in-python/) |
-| [**Causal Predictions**](https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html) | Learn to make causal predictions and explore interventions. | [link](https://medium.com/data-science-collective/why-prediction-isnt-enough-using-bayesian-models-to-change-the-outcome-5c9cf9f65a75) | --- |
-| [**Parameter Learning**](https://erdogant.github.io/bnlearn/pages/html/Parameter%20learning.html) | Estimate model parameters (e.g., conditional probability distributions) from observed data and combine data with expert knowledge. | [link](https://medium.com/data-science-collective/human-machine-collaboration-with-bayesian-modeling-learn-to-combine-knowledge-with-data-1ee9bcd67745) | [Podcast](https://www.gumlet.com/learn/parameter-learning-estimating-conditional-probabilities-in-bayesian-networks-with-python/) |
-| [**Causal Inference**](https://pgmpy.org/examples/Causal%20Inference.html) | Compute interventional and counterfactual distributions using Bayesian inference. | [link](https://medium.com/data-science-collective/chat-with-your-dataset-using-bayesian-inferences-1afdbfd4bada) | [Podcast](https://www.gumlet.com/learn/causal-inference-simplified-with-bayesian-networks-in-python/) |
-| [**Generate Synthetic Data**](https://erdogant.github.io/bnlearn/pages/html/Sampling.html) | Generate synthetic data using Bayesian sampling. | [link](https://medium.com/data-science-collective/synthetic-data-the-essentials-of-data-generation-using-bayesian-sampling-6d072e97e09d) | [Podcast](https://www.gumlet.com/learn/generating-synthetic-data-with-bayesian-networks-in-python/) |
-| [**Discretize Data**](https://erdogant.github.io/bnlearn/pages/html/Discretizing.html) | Discretize continuous datasets for Bayesian network modelling. | --- | --- |
-| [**Data Types**](https://erdogant.github.io/bnlearn/pages/html/Continuous%20Data.html) | Discrete, continuous and mixed datasets. | --- | --- |
-| [**Comparisons**](https://erdogant.github.io/bnlearn/pages/html/Discretizing.html) | Compare causal discovery libraries and their ability to find hidden causal relationships. | [link](https://medium.com/data-science-collective/six-causal-libraries-compared-which-bayesian-approach-finds-hidden-causes-in-your-data-9fa66fd02825) | [Podcast](https://www.gumlet.com/learn/6-causal-libraries-for-beginners-and-experts/) |
-| [**LLMs and Causal Discovery**](https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html) | Benchmark large language models against Bayesian methods for causal discovery. | [link](https://medium.com/data-science-collective/can-llms-discover-cause-and-effect-a-benchmark-against-bayesian-models-33ed35a26028) | --- |
+## What can it do?
 
----
+| Your data | [Structure<br>learning][sl] | [Parameter<br>learning][pl] | [Inference][inf] | [Do-calculus<br>(what if)][do] | [Predict][pred] | [Synthetic<br>data][sam] | [Missing<br>values][imp] |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **Discrete** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **[Continuous][con]** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **[Mixed][mix]** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-### Resources and Links
-- **Example Notebooks:** [Examples](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#google-colab-notebooks)
-- **Blog Posts:** [Medium](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#medium-blog-posts)
-- **Documentation:** [Website](https://erdogant.github.io/bnlearn)
-- **Bug Reports and Feature Requests:** [GitHub Issues](https://github.com/erdogant/bnlearn/issues)
+Also included: [counterfactuals][cf], [edge strength][edge], [cross-validation][cv], [network comparison](https://erdogant.github.io/bnlearn/pages/html/Compare%20networks.html) and [interactive plots](https://erdogant.github.io/bnlearn/pages/html/Plot.html).
 
----
+<details>
+<summary><b>Which methods are available for which data?</b></summary>
 
-### The following functions are available after installation:
+| | Discrete | Continuous | Mixed |
+|:--|:--|:--|:--|
+| **Example** | Yes/no, categories | Measurements | Both combined |
+| **Score-based search**<br>hill climbing, tabu, exhaustive | ✅ | ✅ | ✅ |
+| **Constraint-based search**<br>PC | ✅ | ✅ | ✅ |
+| **Hybrid search**<br>MMHC, H2PC, RSMAX2 | ✅ | ✅ | ✅ |
+| **Tree-based**<br>Chow-Liu, TAN, naive Bayes | ✅ | ❌ | ❌ |
+| **LiNGAM**<br>Direct, ICA | ❌ | ✅ | Categories as numbers |
+| **Model** | Probability tables | Linear Gaussian | Conditional Gaussian |
+| **Inference** | Exact | Exact | Exact or sampling |
+| **[Counterfactuals][cf]**<br>what would have happened | ✅ | ✅ | ✅ |
+| **[Edge strength][edge]**<br>tests and bootstrap | ✅ | ✅ | ✅ |
+| **[Cross-validation][cv]**<br>compare networks and methods | ✅ | ✅ | ✅ |
+| **Export to BIF/NET**<br>for R, Hugin, GeNIe | ✅ | ❌ | ❌ |
 
-| Feature | Description |
-|--------|-------------|
-| **Key Pipelines** | |
-|  [Structure learning](https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html#exhaustivesearch) | ```bn.structure_learning.fit()``` |
-| [Parameter learning](https://erdogant.github.io/bnlearn/pages/html/Parameter%20learning.html#parameter-learning-examples) | ```bn.parameter_learning.fit()``` |
-| [Inference](https://erdogant.github.io/bnlearn/pages/html/Inference.html#examples-inference) | ```bn.inference.fit()``` |
-| [Make predictions](https://erdogant.github.io/bnlearn/pages/html/Predict.html) | ```bn.predict()``` |
-| [Generate Synthetic Data](https://erdogant.github.io/bnlearn/pages/html/Sampling.html) | ```bn.sampling()``` |
-| [Compute Edge Strength](https://erdogant.github.io/bnlearn/pages/html/independence_test.html) | ```bn.independence_test()``` |
-| **Key Functions** | |
-| [Imputations](https://erdogant.github.io/bnlearn/pages/html/impute.html#) | ```bn.impute.knn()``` |
-| [Discretizing](https://erdogant.github.io/bnlearn/pages/html/Discretizing.html#) | ```bn.discretize()``` |
-| [Check Model Parameters](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.check_model) | ```bn.check_model()``` |
-| [Create DAG](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.make_DAG) | ```bn.make_DAG()``` |
-| [Get Node Properties](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.get_node_properties) | ```bn.get_node_properties()``` |
-| [Get Edge Properties](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.get_edge_properties) | ```bn.get_edge_properties()``` |
-| [Get Parents From Edges](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.get_parents) | ```bn.get_parents()``` |
-| [Generate Default CPT per Node](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.generate_cpt) | ```bn.generate_cpt()``` |
-| [Generate Default CPTs for All Edges](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.build_cpts_from_structure) | ```bn.build_cpts_from_structure()``` |
-| **Make Plots** | |
-| [Plotting](https://erdogant.github.io/bnlearn/pages/html/Plot.html) | ```bn.plot()``` |
-| [Compare 2 Networks](https://erdogant.github.io/bnlearn/pages/html/Plot.html#comparison-of-two-networks) | ```bn.compare()``` |
-| [Load DAG (bif files)](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.fetch) | ```bn.fetch()``` |
-| [Load Examples](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.fetch) | ```bn.fetch(as_dataframe=True)``` |
-| **Transformation Functions** | |
-| [Convert DAG to Undirected](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.to_undirected) | ```bn.to_undirected()``` |
-| [Convert to one-hot](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.df2onehot) | ```bn.df2onehot()``` |
-| [Convert Adjacency Matrix to Vector](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.adjmat2vec) | ```bn.adjmat2vec()``` |
-| [Convert Adjacency Matrix to Dictionary](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.adjmat2dict) | ```bn.adjmat2dict()``` |
-| [Convert Vector to Adjacency Matrix](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.vec2adjmat) | ```bn.vec2adjmat()``` |
-| [Convert DAG to Adjacency Matrix](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.dag2adjmat) | ```bn.dag2adjmat()``` |
-| [Convert DataFrame to Onehot](https://erdogant.github.io/bnlearn/pages/html/Example%20Datasets.html) | ```bn.df2onehot()``` |
-| [Convert Query to DataFrame](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.query2df) | ```bn.query2df()``` |
-| [Convert Vector to DataFrame](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.vec2df) | ```bn.vec2df()``` |
-| **Metrics** | |
-| [Compute Topological Ordering](https://erdogant.github.io/bnlearn/pages/html/topological_sort.html) | ```bn.topological_sort()``` |
-| [Compute Structure Scores](https://erdogant.github.io/bnlearn/pages/html/Structure_scores.html) | ```bn.structure_scores()``` |
-| **General** | |
-| [Save Model](https://erdogant.github.io/bnlearn/pages/html/saving%20and%20loading.html) | ```bn.save()``` |
-| [Load Model](https://erdogant.github.io/bnlearn/pages/html/saving%20and%20loading.html) | ```bn.load()``` |
-| [Print CPTs](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html#bnlearn.bnlearn.print_CPD) | ```bn.print_CPD()``` |
+</details>
 
----
+> [!NOTE]
+> Some features are newer than release 1.3.4, such as counterfactuals, edge strength for continuous and mixed data, cross-validation, imputation with the network, tabu and hybrid search, PC on mixed data, export, and predictions of continuous variables. Until the next release, install these with `pip install git+https://github.com/erdogant/bnlearn`.
+
+## Quick start
+
+```python
+import bnlearn as bn
+
+# Example data: Cloudy, Sprinkler, Rain, Wet_Grass
+df = bn.fetch('sprinkler', as_dataframe=True)
+
+# 1. Learn which variables influence each other
+model = bn.structure_learning.fit(df)
+
+# 2. Learn the probabilities
+model = bn.parameter_learning.fit(model, df)
+
+# 3. Ask questions
+bn.inference.fit(model, variables=['Rain'], evidence={'Wet_Grass': 1})
+
+# 4. Plot the network
+bn.plot(model)
+```
+
+### Seeing is not doing
+
+Predictions tell you what goes together. Decisions need to know what happens if you *change* something. If you **see** that the sprinkler is on, it is probably not cloudy. If you **turn it on yourself**, the weather does not change. A causal network knows the difference:
+
+```python
+model = bn.fetch('sprinkler')
+
+# Seeing: P(Cloudy=1 | Sprinkler=1) = 0.17
+bn.inference.fit(model, variables=['Cloudy'], evidence={'Sprinkler': 1})
+
+# Doing: P(Cloudy=1 | do(Sprinkler=1)) = 0.50
+bn.inference.fit(model, variables=['Cloudy'], do={'Sprinkler': 1})
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/erdogant/bnlearn/master/docs/figs/readme_seeing_vs_doing.png" alt="Seeing that the sprinkler is on gives a probability of 17 percent for cloudy. Turning it on gives 50 percent, because the edge from cloudy to sprinkler is removed." width="760">
+</p>
+
+### Mixed data, without discretizing
+
+Combine categories and measurements in one network, and add what you already know. Here, a variable can not be caused by one that comes later in the order:
+
+```python
+df = bn.fetch('titanic', as_dataframe=True)
+order = ['Sex', 'Age', 'Pclass', 'Fare', 'Survived']
+df = df[order].dropna()
+
+black_list = [(later, earlier) for i, later in enumerate(order) for earlier in order[:i]]
+model = bn.structure_learning.fit(df, black_list=black_list, bw_list_method='edges')
+model = bn.parameter_learning.fit(model, df)
+
+# Probability of survival at the age of 30: 0.76 for a woman, 0.19 for a man
+bn.inference.fit(model, variables=['Survived'], evidence={'Sex': 'female', 'Age': 30}, seed=42)
+bn.inference.fit(model, variables=['Survived'], evidence={'Sex': 'male', 'Age': 30}, seed=42)
+```
+
+> [!TIP]
+> A learned network is not proof of causality. Add [what you know](https://erdogant.github.io/bnlearn/pages/html/whitelist_blacklist.html) about the variables, and check how stable the edges are with [`bn.boot_strength`](https://erdogant.github.io/bnlearn/pages/html/Edge%20strength.html).
+
+<details>
+<summary><b>Overview of the main functions</b></summary>
+
+| Task | Functions |
+|:--|:--|
+| [Learn the structure][sl] | `structure_learning.fit` `structural_em` `tiers2blacklist` |
+| [Learn the parameters][pl] | `parameter_learning.fit` `check_parameters` `print_CPD` |
+| [Ask questions][inf] | `inference.fit` `inference.probability` `inference.counterfactual` `inference.dsep` |
+| [Predict][pred] and [generate data][sam] | `predict` `sampling` |
+| [Create a network by hand](https://erdogant.github.io/bnlearn/pages/html/Create%20DAG.html) | `make_DAG` `generate_cpt` `build_cpts_from_structure` `check_model` |
+| Prepare data: [missing values][imp], [discretize](https://erdogant.github.io/bnlearn/pages/html/Discretizing.html) | `impute.knn` `impute.mice` `impute.network` `discretize` `df2onehot` `dedup` |
+| [Edge strength][edge] and [scores](https://erdogant.github.io/bnlearn/pages/html/Structure_scores.html) | `independence_test` `arc_strength` `boot_strength` `averaged_network` `structure_scores` `cross_validate` |
+| [Compare networks](https://erdogant.github.io/bnlearn/pages/html/Compare%20networks.html) | `compare` `shd` `sid` `edge_metrics` `cpdag` |
+| [Plot](https://erdogant.github.io/bnlearn/pages/html/Plot.html) | `plot` `plot_graphviz` `plot_stability` `get_node_properties` `get_edge_properties` |
+| [Convert](https://erdogant.github.io/bnlearn/pages/html/dataframe%20conversions.html) | `dag2adjmat` `adjmat2vec` `adjmat2dict` `vec2adjmat` `vec2df` `query2df` `to_undirected` `topological_sort` `get_parents` |
+| [Load and save](https://erdogant.github.io/bnlearn/pages/html/saving%20and%20loading.html) | `fetch` `import_DAG` `save` `load` `export_model` |
+
+All functions start with `bn.`, and are described in the [API documentation](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html).
+
+</details>
+
+## Learn more
+
+| Topic | Read | Listen |
+|:--|:-:|:-:|
+| Causal discovery: overview and starters guide | [Blog](https://medium.com/data-science-collective/the-starters-guide-to-causal-structure-learning-with-bayesian-methods-in-python-e3b90f49c99c) | |
+| Structure learning, from data or with expert knowledge | [Blog](https://medium.com/data-science-collective/the-complete-starter-guide-for-causal-discovery-using-bayesian-modeling-8853eb860d02) | [Podcast](https://www.gumlet.com/learn/the-starters-guide-to-causal-structure-learning-with-bayesian-methods-in-python/) |
+| Parameter learning: combine knowledge with data | [Blog](https://medium.com/data-science-collective/human-machine-collaboration-with-bayesian-modeling-learn-to-combine-knowledge-with-data-1ee9bcd67745) | [Podcast](https://www.gumlet.com/learn/parameter-learning-estimating-conditional-probabilities-in-bayesian-networks-with-python/) |
+| Inference: chat with your dataset | [Blog](https://medium.com/data-science-collective/chat-with-your-dataset-using-bayesian-inferences-1afdbfd4bada) | [Podcast](https://www.gumlet.com/learn/causal-inference-simplified-with-bayesian-networks-in-python/) |
+| Do-calculus: ask "what if" questions | [Blog](https://medium.com/data-science-collective/do-calculus-and-causal-interventions-a-practical-guide-to-asking-what-if-questions-f6783bbfb28d) | |
+| From prediction to changing the outcome | [Blog](https://medium.com/data-science-collective/why-prediction-isnt-enough-using-bayesian-models-to-change-the-outcome-5c9cf9f65a75) | |
+| Generate synthetic data | [Blog](https://medium.com/data-science-collective/synthetic-data-the-essentials-of-data-generation-using-bayesian-sampling-6d072e97e09d) | [Podcast](https://www.gumlet.com/learn/generating-synthetic-data-with-bayesian-networks-in-python/) |
+| Six causal libraries compared | [Blog](https://medium.com/data-science-collective/six-causal-libraries-compared-which-bayesian-approach-finds-hidden-causes-in-your-data-9fa66fd02825) | [Podcast](https://www.gumlet.com/learn/6-causal-libraries-for-beginners-and-experts/) |
+| Can LLMs discover cause and effect? | [Blog](https://medium.com/data-science-collective/can-llms-discover-cause-and-effect-a-benchmark-against-bayesian-models-33ed35a26028) | |
+
 ## Installation
 
-Python 3.10 or newer is required.
+Python 3.12 or newer is required.
 
-##### Installation: uv-pypi
+```bash
+pip install bnlearn                                         # latest release
+pip install "bnlearn[d3blocks]"                             # with interactive plots
+pip install git+https://github.com/erdogant/bnlearn         # latest version from GitHub
+```
+
+<details>
+<summary><b>Other options: uv, conda, development and tests</b></summary>
+
+**uv**
 ```bash
 uv venv
-.venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 uv pip install bnlearn
 ```
 
-##### Installation: uv-local
-```bash
-uv venv
-.venv\Scripts\activate
-git clone https://github.com/erdogant/bnlearn.git
-cd bnlearn
-uv pip install -U -e .
-```
-
-##### Installation: conda-pypi
+**conda**
 ```bash
 conda create -n env_bnlearn python=3.12
 conda activate env_bnlearn
 pip install bnlearn
 ```
 
-##### Installation: GitHub source
+**Development version, with tests**
 ```bash
-pip install git+https://github.com/erdogant/bnlearn
-uv pip install git+https://github.com/erdogant/bnlearn
-```
-##### Run tests (uv)
-```bash
-uv pip install -e ".[dev]"
-uv run pytest
-```
-##### Run tests (pip)
-```bash
-pip install -e ".[dev]"
-pytest -v
+git clone https://github.com/erdogant/bnlearn.git
+cd bnlearn
+pip install -e ".[dev]"          # or: uv pip install -e ".[dev]"
+pytest -v                        # or: uv run pytest
 ```
 
-##### Install skill:
+</details>
+
+**Using an AI assistant?** Install the bnlearn skill, so it knows how to use the package: [![skills.sh](https://skills.sh/b/erdogant/bnlearn)](https://skills.sh/erdogant/bnlearn)
 
 ```bash
 npx skills add erdogant/bnlearn --skill bnlearn
 ```
 
-
-
-## Load library
-```python
-# Import library
-import bnlearn as bn
-```
 ---
 
-## Code Examples
-
-```python
-
-    import bnlearn as bn
-    # Example dataframe sprinkler_data.csv can be loaded with:
-    df = bn.fetch(as_dataframe=True)
-    # df = pd.read_csv('sprinkler_data.csv')
-
-Cloudy  Sprinkler  Rain  Wet_Grass
-0         0          1     0          1
-1         1          1     1          1
-2         1          0     1          1
-3         0          0     1          1
-4         1          0     1          1
-..      ...        ...   ...        ...
-995       0          0     0          0
-996       1          0     0          0
-997       0          0     1          0
-998       1          1     0          1
-999       1          0     1          1
-
-
-    model = bn.structure_learning.fit(df)
-    # Compute edge strength with the chi-square test statistic
-    model = bn.independence_test(model, df)
-    G = bn.plot(model)
-```
-
-<p align="center">
-  <img src="https://github.com/erdogant/bnlearn/blob/master/docs/figs/fig_sprinkler_sl.png" width="600" />
-</p>
-
-```python
-
-# Example: Structure Learning
-
-    model_hc_bic  = bn.structure_learning.fit(df, methodtype='hc', scoretype='bic')
-    model_hc_k2   = bn.structure_learning.fit(df, methodtype='hc', scoretype='k2')
-    model_hc_bdeu = bn.structure_learning.fit(df, methodtype='hc', scoretype='bdeu')
-    model_ex_bic  = bn.structure_learning.fit(df, methodtype='ex', scoretype='bic')
-    model_ex_k2   = bn.structure_learning.fit(df, methodtype='ex', scoretype='k2')
-    model_ex_bdeu = bn.structure_learning.fit(df, methodtype='ex', scoretype='bdeu')
-    model_cl      = bn.structure_learning.fit(df, methodtype='cl', root_node='Wet_Grass')
-    model_tan     = bn.structure_learning.fit(df, methodtype='tan', root_node='Wet_Grass', class_node='Rain')
-
-# Example: Parameter Learning
-
-    import bnlearn as bn
-    # Import dataframe
-    df = bn.fetch(as_dataframe=True)
-    # As an example we set the CPD at False which returns an "empty" DAG
-    model = bn.fetch('sprinkler', with_cpt=False)
-    # Now we learn the parameters of the DAG using the df
-    model_update = bn.parameter_learning.fit(model, df)
-    # Make plot
-    G = bn.plot(model_update)
-
-# Example: Inference
-
-    import bnlearn as bn
-    model = bn.fetch('sprinkler')
-    query = bn.inference.fit(model, variables=['Rain'], evidence={'Cloudy':1,'Sprinkler':0, 'Wet_Grass':1})
-    print(query)
-    print(query.df)
-
-    # Lets try another inference
-    query = bn.inference.fit(model, variables=['Rain'], evidence={'Cloudy':1})
-    print(query)
-    print(query.df)
-
-```
-
-<hr>
-
+**⭐️ Star it if you like it ⭐️**
 
 ### Star history
 
@@ -252,3 +223,16 @@ Thank the contributors!
 * Yes! This library is entirely **free** but it runs on coffee! :) Feel free to support with a <a href="https://erdogant.github.io/donate/?currency=USD&amount=5">Coffee</a>.
 
 [![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy+me+a+coffee&emoji=&slug=erdogant&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/erdogant)
+
+[sl]: https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html
+[pl]: https://erdogant.github.io/bnlearn/pages/html/Parameter%20learning.html
+[inf]: https://erdogant.github.io/bnlearn/pages/html/Inference.html
+[do]: https://erdogant.github.io/bnlearn/pages/html/Inference.html#do-calculus-intervention
+[cf]: https://erdogant.github.io/bnlearn/pages/html/Inference.html#counterfactuals
+[pred]: https://erdogant.github.io/bnlearn/pages/html/Predict.html
+[sam]: https://erdogant.github.io/bnlearn/pages/html/Sampling.html
+[imp]: https://erdogant.github.io/bnlearn/pages/html/impute.html
+[edge]: https://erdogant.github.io/bnlearn/pages/html/Edge%20strength.html
+[cv]: https://erdogant.github.io/bnlearn/pages/html/Cross%20validation.html
+[con]: https://erdogant.github.io/bnlearn/pages/html/Continuous%20Data.html
+[mix]: https://erdogant.github.io/bnlearn/pages/html/Mixed%20data.html
