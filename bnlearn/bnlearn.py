@@ -560,11 +560,12 @@ def query2df(query, variables=None, groupby=None):
         logger.info('\n' + tabulate(df, tablefmt="grid", headers="keys"))
         return df
 
+    columns = query.scope() if variables is None else variables
     if groupby is None:
         pass
-    elif ((groupby is not None) and np.any(np.isin(groupby, variables))):
+    elif ((groupby is not None) and np.any(np.isin(groupby, columns))):
         # Needs to be set to true.
-        groupby = list(np.array(groupby)[np.isin(groupby, variables)])
+        groupby = list(np.array(groupby)[np.isin(groupby, columns)])
     else:
         logger.warning('Warning: variable(s) [%s] does not exists in DAG.' %(groupby))
         groupby=None
@@ -590,8 +591,7 @@ def query2df(query, variables=None, groupby=None):
 
     # groupby
     if groupby is not None:
-        df = df.groupby(groupby).apply(lambda x: x.loc[x['p'].idxmax()])
-        df.reset_index(drop=True, inplace=True)
+        df = df.loc[df.groupby(groupby)['p'].idxmax()].reset_index(drop=True)
 
     # Print table to screen
     logger.info('\n' + tabulate(df, tablefmt="grid", headers="keys"))

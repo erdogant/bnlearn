@@ -323,6 +323,23 @@ def test_query2df():
     assert df.shape == (3, 2)
 
 
+def test_inference_groupby():
+    DAG = bn.fetch('sprinkler')
+    query = bn.inference.fit(DAG, variables=['Wet_Grass', 'Rain', 'Sprinkler'],
+                             evidence={'Cloudy': 1}, groupby=['Rain'])
+    expected = pd.DataFrame({'Wet_Grass': [0, 1], 'Rain': [0, 1],
+                             'Sprinkler': [0, 0], 'p': [0.18, 0.648]})
+    pd.testing.assert_frame_equal(query.df, expected, check_dtype=False)
+
+
+def test_query2df_groupby_without_variables():
+    DAG = bn.fetch('sprinkler')
+    query = bn.inference.fit(DAG, variables=['Wet_Grass', 'Rain'], to_df=False)
+    df = bn.query2df(query, groupby=['Rain'])
+    expected = bn.query2df(query, variables=query.scope(), groupby=['Rain'])
+    pd.testing.assert_frame_equal(df, expected)
+
+
 # def test_predict():
 #     df = bn.fetch('asia', as_dataframe=True)
 #     edges = [('smoke', 'lung'),
