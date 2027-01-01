@@ -39,13 +39,13 @@ try:
     from bnlearn.CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     # from bnlearn.plot import plot, get_node_properties, get_edge_properties, hierarchical_layout
     from bnlearn.plot import normalize_independence_frame
-    from bnlearn.utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
+    from bnlearn.utils import _align_columns, vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
 except:
     import custom_fit, load_examples
     from sampling import sampling as bn_sampling
     from CITests import chi_square, g_sq, log_likelihood, freeman_tuckey, modified_log_likelihood, neyman, cressie_read
     from plot import normalize_independence_frame
-    from utils import vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
+    from utils import _align_columns, vec2adjmat, adjmat2vec, adjmat2dict, disable_tqdm, log_prefix, model_kind, verbose_scope
 
 
 # %%  Convert adjmat to bayesian model
@@ -679,6 +679,7 @@ def to_undirected(adjmat):
         Converted adjmat with undirected edges.
 
     """
+    adjmat = _align_columns(adjmat)
     num_rows=adjmat.shape[0]
     num_cols=adjmat.shape[1]
     adjmat_directed=np.zeros((num_rows, num_cols), dtype=int)

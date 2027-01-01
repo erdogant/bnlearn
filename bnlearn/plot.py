@@ -19,10 +19,10 @@ from setgraphviz import setgraphviz
 
 import bnlearn as bn
 try:
-    from bnlearn.utils import vec2adjmat, adjmat2vec, _normalize_weights
+    from bnlearn.utils import _align_columns, vec2adjmat, adjmat2vec, _normalize_weights
     from bnlearn.plot_interactive import plot_interactive
 except:
-    from utils import vec2adjmat, adjmat2vec, _normalize_weights
+    from utils import _align_columns, vec2adjmat, adjmat2vec, _normalize_weights
     from plot_interactive import plot_interactive
 
 # GLOBAL
@@ -295,6 +295,7 @@ def plot_graphviz(model,
     node_labels = list(adjmat.T.columns) if edge_label is not None else None
 
     if node_labels is not None and len(node_labels) > 0:
+        adjmat = _align_columns(adjmat)
         dot_graph = make_dot(adjmat.T.values.astype(float), labels=node_labels, lower_limit=0, **params)
 
     return dot_graph

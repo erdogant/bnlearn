@@ -377,6 +377,16 @@ def test_topological_sort():
     assert bn.topological_sort(model, 'Rain') == ['Rain', 'Cloudy', 'Sprinkler']
 
 
+def test_adjmat_with_reordered_columns():
+    adjmat = pd.DataFrame([[0, 0], [-0.25, 0]], index=['A', 'B'], columns=['A', 'B'])
+    for matrix in (adjmat, adjmat[['B', 'A']]):
+        assert list(bn.adjmat2dict(matrix).items()) == [('A', []), ('B', ['A'])]
+        assert bn.topological_sort(matrix) == ['B', 'A']
+        undirected = bn.to_undirected(matrix)
+        assert undirected.loc['A', 'B'] and undirected.loc['B', 'A']
+        assert not undirected.loc['A', 'A'] and not undirected.loc['B', 'B']
+
+
 # def test_save():
 #     # Load asia DAG
 #     df = bn.fetch('asia', as_dataframe=True)
