@@ -230,9 +230,9 @@ def _diff_adjmat(adjmat_true, adjmat_pred):
     adjmat_true = adjmat_true.loc[IArow, IAcol]
     adjmat_pred = adjmat_pred.iloc[IBrow, IBcol]
 
-    # Make sure it is boolean adjmat
-    adjmat_true = adjmat_true>0
-    adjmat_pred = adjmat_pred>0
+    # Make sure it is boolean adjmat. The coefficients of continuous networks can be negative.
+    adjmat_true = (adjmat_true>0) | (adjmat_true<0)
+    adjmat_pred = (adjmat_pred>0) | (adjmat_pred<0)
 
     # Check whether order is correct
     assert np.all(adjmat_true.columns.values==adjmat_pred.columns.values), 'Column order of both input values could not be matched'
