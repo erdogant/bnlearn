@@ -53,6 +53,7 @@ All notable changes to this project will be documented in this file.
 - `import bnlearn` does not show the `FutureWarning` about `pgmpy.estimators.StructureScore` anymore, which pgmpy gives by itself.
 - `impute.knn` and `impute.mice` keep the index of the data. The categories were put in the wrong rows before if the index was not 0, 1, 2, ..., for example after sorting or filtering.
 - `impute.knn` and `impute.mice` do not change the input data anymore, and also impute text columns that are not in `string_columns` with pandas 2, where the missing values became the text `nan` or `None`. Rows for which the 20 nearest rows have no category either do not raise an `IndexError` anymore.
+- `impute.network` leaves a missing discrete value missing, with a warning, if every state has probability zero given the observed values in the row. In some of these rows, a state was filled in before. Rows in which a continuous variable plays a role in the imputation do not change.
 - `discretize` with `method='bayesian'` does not change the input data anymore, and returns the discrete columns with their own states. Columns with text or categories were replaced by numbers before, in both the input and the output.
 
 ## [1.3.4] - 21-12-2026
