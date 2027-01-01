@@ -1,0 +1,515 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Related data sets (hierarchical score) &mdash; bnlearn bnlearn documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=e0179649" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=441dd29d"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Cross-validation" href="Cross%20validation.html" />
+    <link rel="prev" title="Missing and hidden variables (Structural EM)" href="Structural%20EM.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            bnlearn
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+    
+              <p class="caption" role="heading"><span class="caption-text">Quickstart</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Quickstart.html">Installation (Quickstart)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Quickstart.html#quick-examples">Quick Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Quickstart.html#comparison-between-bayesian-libraries">Comparison between Bayesian Libraries</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Installation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Installation.html">Installation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Discretizing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html">Discretizing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#manual-discretization">Manual Discretization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-probability-density">Automatic Discretization: Probability Density</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#automatic-discretization-principled-bayesian">Automatic Discretization: Principled Bayesian</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#quantiles-intervals-and-hartemink">Quantiles, intervals and Hartemink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Discretizing.html#references">References</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Structure learning</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html">Causation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#exhaustivesearch">Exhaustivesearch</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hillclimbsearch">Hillclimbsearch</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#chow-liu">Chow-liu</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tree-augmented-naive-bayes-tan">Tree-augmented Naive Bayes (TAN)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#naivebayes">NaiveBayes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#constraint-based">Constraint-based</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#tabu-search">Tabu search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#random-restarts">Random restarts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#hybrid-mmhc-h2pc-and-rsmax2">Hybrid: MMHC, H2PC and RSMAX2</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#more-scores-for-discrete-data">More scores for discrete data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure%20learning.html#continuous-and-hybrid-structure-scores">Continuous and hybrid structure scores</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hnet_skeleton.html">Structure learning with an HNET skeleton</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Related data sets (hierarchical score)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#learn-one-network-from-several-data-sets">Learn one network from several data sets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#scores-and-probabilities">Scores and probabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#when-to-use-it">When to use it</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-when-it-is-not-needed">Example: when it is not needed</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#limitations">Limitations</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Compare%20networks.html">Compare networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Parameter learning</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html">Parameter learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameter-learning-examples">Parameter Learning Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#parameters-that-the-data-can-not-support">Parameters that the data can not support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#dynamic-bayesian-networks">Dynamic Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Parameter%20learning.html#conditional-probability-distributions-cpd">Conditional Probability Distributions (CPD)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Inference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html">Inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#inference-algorithms">Inference Algorithms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#examples-inference">Examples Inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#do-calculus-intervention">Do-calculus (Intervention)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#continuous-and-hybrid-inference">Continuous and hybrid inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#uncertainty-of-continuous-queries">Uncertainty of continuous queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#probability-of-an-event-or-range">Probability of an event or range</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#counterfactuals">Counterfactuals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Inference.html#independence-in-the-graph-d-separation">Independence in the graph (d-separation)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Continuous Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html">Modelling Continuous Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#linear-gaussian-bayesian-networks">Linear Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#lingam-based-methods">LiNGAM-based Methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#pc-method">PC Method</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#columns-that-are-almost-identical">Columns that are almost identical</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Continuous%20Data.html#conditional-gaussian-hybrid-networks">Conditional Gaussian (Hybrid) Networks</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Mixed Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html">Modelling Mixed Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#discrete-or-continuous">Discrete or continuous?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#conditional-gaussian-bayesian-networks">Conditional Gaussian Bayesian Networks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#toy-example-with-a-known-network">Toy example with a known network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#structure-learning-on-mixed-data">Structure learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#parameter-learning-on-mixed-data">Parameter learning on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#inference-on-mixed-data">Inference on mixed data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#prediction-and-sampling">Prediction and sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#example-predictive-maintenance">Example: predictive maintenance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Mixed%20data.html#which-method-should-i-use">Which method should I use?</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Predict</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Predict.html">Predict</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Synthetic Data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html">Forward Sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html#gibbs-sampling">Gibbs Sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html#conditional-sampling">Conditional Sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Sampling.html#sampling-continuous-and-hybrid-models">Sampling continuous and hybrid models</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plot</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html">Interactive Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#static-plotting">Static Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#network-comparison">Network Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#structure-stability-across-repeated-runs">Structure Stability Across Repeated Runs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Plot.html#advanced-customization">Advanced Customization</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Other functionalities</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="independence_test.html">Independence test (guide)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Create%20DAG.html">Directed Acyclic Graphs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="impute.html">Impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html">DataFrames</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html#import-dag-bif">Import DAG/BIF</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Example%20Datasets.html#export-dag-bif">Export DAG/BIF</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whitelist_blacklist.html">Black and white lists</a></li>
+<li class="toctree-l1"><a class="reference internal" href="topological_sort.html">Topological sort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe%20conversions.html">Data Conversions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Structure_scores.html">Structure Scores</a></li>
+<li class="toctree-l1"><a class="reference internal" href="saving%20and%20loading.html">Saving and Loading</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Examples.html">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Examples.html#working-with-raw-data">Working with Raw Data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Examples.html#create-a-bayesian-network-learn-its-parameters-from-data-and-perform-the-inference">Create a Bayesian Network, learn its parameters from data and perform the inference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use Cases</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="UseCases.html">Titanic Dataset Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="UseCases.html#medical-domain-analysis">Medical Domain Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="UseCases.html#use-case-continuous-datasets">Use Case Continuous Datasets</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Parameters and attributes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structure_learning.html">bnlearn.structure_learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.parameter_learning.html">bnlearn.parameter_learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.inference.html">bnlearn.inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.strength.html">bnlearn.strength</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.crossval.html">bnlearn.crossval</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.network.html">bnlearn.network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.export.html">bnlearn.export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.impute.html">bnlearn.impute</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.structural_em.html">bnlearn.structural_em</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bnlearn.bnlearn.html">bnlearn.bnlearn</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Notebook Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="notebook.html">Notebook</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="Documentation.html">Documentation</a></li>
+</ul>
+
+    <a href= "genindex.html">Index</a>
+  
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">bnlearn</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Related data sets (hierarchical score)</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/Related data sets.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="related-data-sets-hierarchical-score">
+<h1>Related data sets (hierarchical score)<a class="headerlink" href="#related-data-sets-hierarchical-score" title="Link to this heading"></a></h1>
+<p>Data is often collected at several places, such as hospitals, countries or machines. The relations between the variables are the same everywhere, but the probabilities are not: one hospital has older patients, another one has more smokers. When all rows are combined, these differences look like relations between the variables. The result is a network with false edges, and <em>more</em> data gives <em>more</em> false edges.</p>
+<p>The Bayesian Hierarchical Dirichlet score, <code class="docutils literal notranslate"><span class="pre">scoretype='bhd'</span></code>, learns one network from all data sets, where each data set has its own probabilities. The probabilities are not learned from scratch in each data set: they share a prior that is estimated from all data sets together.</p>
+<section id="learn-one-network-from-several-data-sets">
+<h2>Learn one network from several data sets<a class="headerlink" href="#learn-one-network-from-several-data-sets" title="Link to this heading"></a></h2>
+<p>Combine the rows in one dataframe, with a column for the data set. In this example, smoking changes the probability to cough, and age is not related to the other variables.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">data</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">):</span>
+    <span class="c1"># Every hospital has its own probabilities</span>
+    <span class="n">p_smoker</span><span class="p">,</span> <span class="n">p_age</span><span class="p">,</span> <span class="n">p_cough</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(),</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(),</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">smoker</span> <span class="o">=</span> <span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">p_smoker</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">cough</span> <span class="o">=</span> <span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">p_cough</span><span class="p">[</span><span class="n">smoker</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">age</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">p_age</span><span class="p">,</span> <span class="s1">'old'</span><span class="p">,</span> <span class="s1">'young'</span><span class="p">)</span>
+    <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s1">'Smoker'</span><span class="p">:</span> <span class="n">smoker</span><span class="p">,</span> <span class="s1">'Cough'</span><span class="p">:</span> <span class="n">cough</span><span class="p">,</span> <span class="s1">'Age'</span><span class="p">:</span> <span class="n">age</span><span class="p">,</span> <span class="s1">'hospital'</span><span class="p">:</span> <span class="s1">'h</span><span class="si">%d</span><span class="s1">'</span> <span class="o">%</span> <span class="n">i</span><span class="p">}))</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># Learn the network. The column hospital is not a variable in the network.</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bhd'</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s1">'hospital'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('Cough', 'Smoker')]</span>
+
+<span class="c1"># Without the hospitals, the true edge is missed and two false edges are found</span>
+<span class="n">pooled</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="s1">'hospital'</span><span class="p">),</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bdeu'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">pooled</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># [('Smoker', 'Age'), ('Cough', 'Age')]</span>
+</pre></div>
+</div>
+<p>The direction between <code class="docutils literal notranslate"><span class="pre">Cough</span></code> and <code class="docutils literal notranslate"><span class="pre">Smoker</span></code> can not be learned from data, because both directions describe the data equally well.</p>
+</section>
+<section id="scores-and-probabilities">
+<h2>Scores and probabilities<a class="headerlink" href="#scores-and-probabilities" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Score of the network, and the loss in score when an edge is removed</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">structure_scores</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">scoring_method</span><span class="o">=</span><span class="s1">'bhd'</span><span class="p">)</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">arc_strength</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">test</span><span class="o">=</span><span class="s1">'bhd'</span><span class="p">)[</span><span class="s1">'arc_strength'</span><span class="p">]</span>
+
+<span class="c1"># The hyperparameters are iss=1 and alpha0=1 by default</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">structure_scores</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">scoring_method</span><span class="o">=</span><span class="s1">'bhd'</span><span class="p">,</span> <span class="n">iss</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">iss</span></code> is the imaginary sample size of the prior in each data set. Structure learning uses 1, as in most experiments in the paper. A larger value gives more edges.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">alpha0</span></code> is the pseudo count for the shared prior. In the paper, changing its strength did not change the learned network.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">bn.parameter_learning.fit(model,</span> <span class="pre">df)</span></code> combines the data sets, and gives one set of probabilities. Add the hospital as a parent of every variable to get the probabilities of each hospital:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">edges</span> <span class="o">=</span> <span class="n">model</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">]</span> <span class="o">+</span> <span class="p">[(</span><span class="s1">'hospital'</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'Smoker'</span><span class="p">,</span> <span class="s1">'Cough'</span><span class="p">,</span> <span class="s1">'Age'</span><span class="p">]]</span>
+<span class="n">model_hospital</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">parameter_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">(</span><span class="n">edges</span><span class="p">),</span> <span class="n">df</span><span class="p">)</span>
+
+<span class="n">bn</span><span class="o">.</span><span class="n">inference</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">model_hospital</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'Cough'</span><span class="p">],</span> <span class="n">evidence</span><span class="o">=</span><span class="p">{</span><span class="s1">'hospital'</span><span class="p">:</span> <span class="s1">'h4'</span><span class="p">,</span> <span class="s1">'Smoker'</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+</pre></div>
+</div>
+</section>
+<section id="when-to-use-it">
+<h2>When to use it<a class="headerlink" href="#when-to-use-it" title="Link to this heading"></a></h2>
+<p>We simulated 10 data sets with 10 binary variables each, for 30 random networks per row, and learned the network with hill climbing. The table shows the average number of errors in the network (structural Hamming distance, lower is better). <code class="docutils literal notranslate"><span class="pre">bic</span></code> and <code class="docutils literal notranslate"><span class="pre">bdeu</span></code> use the combined data. In the last column, <code class="docutils literal notranslate"><span class="pre">bdeu</span></code> is used with the data set as a fixed parent of every variable, which gives each data set its own probabilities without a shared prior.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Probabilities</p></th>
+<th class="head"><p>Rows per data set</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bhd</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bdeu</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bic</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bdeu</span></code>, fixed parent</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Different, but related</p></td>
+<td><p>20</p></td>
+<td><p>9.3</p></td>
+<td><p>13.6</p></td>
+<td><p>10.8</p></td>
+<td><p>8.0</p></td>
+</tr>
+<tr class="row-odd"><td></td>
+<td><p>100</p></td>
+<td><p>4.8</p></td>
+<td><p>11.3</p></td>
+<td><p>9.7</p></td>
+<td><p>5.8</p></td>
+</tr>
+<tr class="row-even"><td></td>
+<td><p>500</p></td>
+<td><p>3.5</p></td>
+<td><p>16.4</p></td>
+<td><p>12.9</p></td>
+<td><p>3.4</p></td>
+</tr>
+<tr class="row-odd"><td><p>Different, and not related</p></td>
+<td><p>20</p></td>
+<td><p>10.0</p></td>
+<td><p>12.7</p></td>
+<td><p>11.8</p></td>
+<td><p>10.8</p></td>
+</tr>
+<tr class="row-even"><td></td>
+<td><p>100</p></td>
+<td><p>4.5</p></td>
+<td><p>13.3</p></td>
+<td><p>12.1</p></td>
+<td><p>5.8</p></td>
+</tr>
+<tr class="row-odd"><td></td>
+<td><p>500</p></td>
+<td><p>3.7</p></td>
+<td><p>15.3</p></td>
+<td><p>15.1</p></td>
+<td><p>4.5</p></td>
+</tr>
+<tr class="row-even"><td><p>The same in all data sets</p></td>
+<td><p>20</p></td>
+<td><p>11.6</p></td>
+<td><p>9.1</p></td>
+<td><p>10.2</p></td>
+<td><p>11.8</p></td>
+</tr>
+<tr class="row-odd"><td></td>
+<td><p>100</p></td>
+<td><p>8.7</p></td>
+<td><p>7.8</p></td>
+<td><p>7.0</p></td>
+<td><p>9.9</p></td>
+</tr>
+<tr class="row-even"><td></td>
+<td><p>500</p></td>
+<td><p>5.5</p></td>
+<td><p>4.9</p></td>
+<td><p>6.5</p></td>
+<td><p>6.1</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">bhd</span></code> if the probabilities can differ between the data sets. The gain comes mostly from fewer false edges, and increases with the number of rows.</p></li>
+<li><p>Do not use <code class="docutils literal notranslate"><span class="pre">bhd</span></code> if the data sets are random parts of the same data. The usual scores on the combined data then miss fewer edges, in particular with few rows.</p></li>
+<li><p>The difference with the fixed parent is small, and mostly within the uncertainty of this simulation. <code class="docutils literal notranslate"><span class="pre">bhd</span></code> does not need the additional edges in the network.</p></li>
+</ul>
+</section>
+<section id="example-when-it-is-not-needed">
+<h2>Example: when it is not needed<a class="headerlink" href="#example-when-it-is-not-needed" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">bhd</span></code> is not always the better choice. The predictive maintenance data has 10000 records for three product types (L, M, H), which look like related data sets. However, the machine is used in the same way for all types: the percentages differ by at most 4 percentage points.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bnlearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bn</span>
+
+<span class="c1"># Load the data and create discrete variables</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="s1">'predictive_maintenance'</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Failure'</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="s1">'Machine failure'</span><span class="p">]</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'HotAir'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s1">'Air temperature [K]'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">300</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'HotProcess'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s1">'Process temperature [K]'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">310</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'LowSpeed'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s1">'Rotational speed [rpm]'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">1400</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'HighTorque'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s1">'Torque [Nm]'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'WornTool'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s1">'Tool wear [min]'</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">180</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">df</span><span class="p">[</span><span class="s1">'Type'</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="s1">'Type'</span><span class="p">]</span>
+
+<span class="c1"># Compare the percentages of the data sets</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Type'</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="c1">#       Failure  HotAir  HotProcess  LowSpeed  HighTorque  WornTool</span>
+<span class="c1"># Type</span>
+<span class="c1"># H       0.021   0.483       0.488     0.162       0.147     0.163</span>
+<span class="c1"># L       0.039   0.522       0.529     0.186       0.160     0.175</span>
+<span class="c1"># M       0.028   0.524       0.519     0.190       0.156     0.170</span>
+
+<span class="c1"># Both approaches find the same 6 edges, if the directions are ignored</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bhd'</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s1">'Type'</span><span class="p">)</span>
+<span class="n">pooled</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="s1">'Type'</span><span class="p">),</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bdeu'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">({</span><span class="nb">frozenset</span><span class="p">(</span><span class="n">edge</span><span class="p">)</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">model</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">]}</span> <span class="o">==</span> <span class="p">{</span><span class="nb">frozenset</span><span class="p">(</span><span class="n">edge</span><span class="p">)</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">pooled</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">]})</span>
+<span class="c1"># True</span>
+</pre></div>
+</div>
+<p>The edges agree with the rules that cause a failure in this data: a failure depends on the torque, tool wear, speed and air temperature. Some of the directions differ between the two networks.</p>
+<p>To check your own data, shuffle the values within each data set. This removes all relations between the variables, but keeps the differences between the data sets. Every edge that is still found is false, and caused by chance or by the differences between the data sets. If there are many, use <code class="docutils literal notranslate"><span class="pre">bhd</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Shuffle every column within the data sets</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">shuffled</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'Type'</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">)</span>
+
+<span class="c1"># Combining the product types does not give false edges</span>
+<span class="n">noise</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">structure_learning</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">shuffled</span><span class="p">,</span> <span class="n">methodtype</span><span class="o">=</span><span class="s1">'hc'</span><span class="p">,</span> <span class="n">scoretype</span><span class="o">=</span><span class="s1">'bdeu'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">noise</span><span class="p">[</span><span class="s1">'model_edges'</span><span class="p">])</span>
+<span class="c1"># []</span>
+</pre></div>
+</div>
+<p>Using <code class="docutils literal notranslate"><span class="pre">bhd</span></code> when it is not needed has a cost, because the rows are divided over the probabilities of each data set. The table shows how many of the 6 edges are found in random samples of this data (average of 50 samples).</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Rows in total</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bhd</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bdeu</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">bic</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>500</p></td>
+<td><p>3.7</p></td>
+<td><p>4.5</p></td>
+<td><p>3.7</p></td>
+</tr>
+<tr class="row-odd"><td><p>1000</p></td>
+<td><p>4.0</p></td>
+<td><p>5.1</p></td>
+<td><p>4.1</p></td>
+</tr>
+<tr class="row-even"><td><p>2000</p></td>
+<td><p>4.3</p></td>
+<td><p>5.5</p></td>
+<td><p>4.7</p></td>
+</tr>
+<tr class="row-odd"><td><p>4000</p></td>
+<td><p>4.9</p></td>
+<td><p>5.9</p></td>
+<td><p>5.5</p></td>
+</tr>
+<tr class="row-even"><td><p>8000</p></td>
+<td><p>5.8</p></td>
+<td><p>6.0</p></td>
+<td><p>5.9</p></td>
+</tr>
+</tbody>
+</table>
+<p>The other side is that <code class="docutils literal notranslate"><span class="pre">bhd</span></code> finds fewer incorrect edges than <code class="docutils literal notranslate"><span class="pre">bdeu</span></code> in samples up to 4000 rows: 0.1 or less on average, compared to 0.4.</p>
+</section>
+<section id="limitations">
+<h2>Limitations<a class="headerlink" href="#limitations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Only for discrete data, and for the methodtypes <code class="docutils literal notranslate"><span class="pre">hc</span></code>, <code class="docutils literal notranslate"><span class="pre">tabu</span></code> and <code class="docutils literal notranslate"><span class="pre">ex</span></code>. The hybrid methods and PC use conditional independence tests on the combined data, which have the same problem as the usual scores.</p></li>
+<li><p>The network is assumed to be the same in all data sets.</p></li>
+<li><p>False edges can return when the variables are (almost) constant within each data set, such as a hospital with only smokers and another one with only non-smokers.</p></li>
+<li><p>The score is not exactly the same for equivalent networks, because the prior is estimated for each variable and its parents. The differences are small, but do not interpret the direction of an edge that can be reversed. See <code class="docutils literal notranslate"><span class="pre">bn.cpdag</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bn.structural_em</span></code> does not support <code class="docutils literal notranslate"><span class="pre">bhd</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">method='hdir'</span></code> in the R package bnlearn is a different function. It uses the same hierarchical model to estimate the <em>probabilities</em> of a known network, and can not learn the network.</p></li>
+</ul>
+<p><strong>References</strong></p>
+<blockquote>
+<div><ol class="arabic simple">
+<li><p>Azzimonti, Corani and Scutari, <a class="reference external" href="https://proceedings.mlr.press/v138/azzimonti20a">Structure Learning from Related Data Sets with a Hierarchical Bayesian Score</a>, PGM, 2020</p></li>
+<li><p>Azzimonti, Corani and Zaffalon, Hierarchical estimation of parameters in Bayesian networks, Computational Statistics and Data Analysis, 2019</p></li>
+</ol>
+</div></blockquote>
+<hr>
+<center>
+        <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+        <!-- Show an image ad -->
+        <!-- <div data-ea-publisher="erdogantgithubio" data-ea-type="image"></div> -->
+        <div data-ea-publisher="erdogantgithubio" data-ea-type="image" data-ea-style="stickybox"></div>
+</center>
+<hr></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="Structural%20EM.html" class="btn btn-neutral float-left" title="Missing and hidden variables (Structural EM)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="Cross%20validation.html" class="btn btn-neutral float-right" title="Cross-validation" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022, Erdogan Taskesen.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

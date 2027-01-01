@@ -82,10 +82,12 @@
 <li class="toctree-l1"><a class="reference internal" href="Edge%20strength.html">Edge strength</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Prior%20beliefs.html">Prior beliefs on edges</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Structural%20EM.html">Missing and hidden variables (Structural EM)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="Related%20data%20sets.html">Related data sets (hierarchical score)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="Cross%20validation.html">Cross-validation</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Compare networks</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#equivalent-networks-cpdag">Equivalent networks (CPDAG)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#distance-between-networks-shd">Distance between networks (SHD)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#precision-and-recall-of-the-edges">Precision and recall of the edges</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#distance-in-causal-effects-sid">Distance in causal effects (SID)</a></li>
 </ul>
 </li>
@@ -267,6 +269,18 @@
 </div>
 <p>In this example, hill climbing returned <code class="docutils literal notranslate"><span class="pre">Sprinkler-&gt;Cloudy</span></code> instead of <code class="docutils literal notranslate"><span class="pre">Cloudy-&gt;Sprinkler</span></code>. Data can not tell the difference, and by default this is not counted. With <code class="docutils literal notranslate"><span class="pre">cpdag=False</span></code> every different direction counts. Use this for methods that determine all directions, such as LiNGAM.</p>
 <p>Both networks must have the same variables, and both can be a model or an adjacency matrix. The distance only depends on the structure, and can be used for discrete, continuous and mixed data.</p>
+</section>
+<section id="precision-and-recall-of-the-edges">
+<h2>Precision and recall of the edges<a class="headerlink" href="#precision-and-recall-of-the-edges" title="Link to this heading"></a></h2>
+<p>SHD is one number, and does not show whether edges are missing, added, or have the wrong direction. <code class="docutils literal notranslate"><span class="pre">edge_metrics</span></code> evaluates the connections and their directions separately.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">true_model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">)])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">make_DAG</span><span class="p">([(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'A'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">),</span> <span class="p">(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">)])</span>
+
+<span class="n">bn</span><span class="o">.</span><span class="n">edge_metrics</span><span class="p">(</span><span class="n">true_model</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+<span class="c1"># {'edges': 3, 'precision': 0.67, 'recall': 1.0, 'f1': 0.8, 'direction_recall': 0.5}</span>
+</pre></div>
+</div>
+<p>Two of the three connections are true (precision), and both true connections are found (recall). One of them has the correct direction (direction recall).</p>
 </section>
 <section id="distance-in-causal-effects-sid">
 <h2>Distance in causal effects (SID)<a class="headerlink" href="#distance-in-causal-effects-sid" title="Link to this heading"></a></h2>
