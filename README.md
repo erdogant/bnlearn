@@ -14,17 +14,17 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/erdogant/bnlearn/blob/master/LICENSE)
 
 [![Docs](https://img.shields.io/badge/Sphinx-Docs-Green)](https://erdogant.github.io/bnlearn/)
-[![Medium](https://img.shields.io/badge/Medium-Blog-black)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#blog-posts)
-[![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#google-colab-notebooks)
+[![Medium](https://img.shields.io/badge/Medium-Blog-black)](https://erdogant.github.io/bnlearn/Documentation.html#blog-posts)
+[![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://erdogant.github.io/bnlearn/Documentation.html#google-colab-notebooks)
 [![skills.sh](https://skills.sh/b/erdogant/bnlearn)](https://skills.sh/erdogant/bnlearn)
 
 [![Forks](https://img.shields.io/github/forks/erdogant/bnlearn.svg)](https://github.com/erdogant/bnlearn/network)
 ![GitHub Repo stars](https://img.shields.io/github/stars/erdogant/bnlearn)
-[![Donate](https://img.shields.io/badge/Support%20this%20project-grey.svg?logo=github%20sponsors)](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#)
+[![Donate](https://img.shields.io/badge/Support%20this%20project-grey.svg?logo=github%20sponsors)](https://erdogant.github.io/bnlearn/Documentation.html#)
 
 [Documentation](https://erdogant.github.io/bnlearn/) •
 [Quick start](#quick-start) •
-[Notebooks](https://erdogant.github.io/bnlearn/pages/html/Documentation.html#google-colab-notebooks) •
+[Notebooks](https://erdogant.github.io/bnlearn/Documentation.html#google-colab-notebooks) •
 [Blogs](#learn-more) •
 [Issues](https://github.com/erdogant/bnlearn/issues)
 
@@ -44,7 +44,7 @@ pip install bnlearn
 | **[Continuous][con]** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **[Mixed][mix]** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-Also included: [counterfactuals][cf], [edge strength][edge], [cross-validation][cv], [network comparison](https://erdogant.github.io/bnlearn/pages/html/Compare%20networks.html) and [interactive plots](https://erdogant.github.io/bnlearn/pages/html/Plot.html).
+Also included: [counterfactuals][cf], [edge strength][edge], [cross-validation][cv], [network comparison](https://erdogant.github.io/bnlearn/Compare%20networks.html) and [interactive plots](https://erdogant.github.io/bnlearn/Plot.html).
 
 <details>
 <summary><b>Which methods are available for which data?</b></summary>
@@ -124,7 +124,7 @@ bn.inference.fit(model, variables=['Survived'], evidence={'Sex': 'male', 'Age': 
 ```
 
 > [!TIP]
-> A learned network is not proof of causality. Add [what you know](https://erdogant.github.io/bnlearn/pages/html/whitelist_blacklist.html) about the variables, and check how stable the edges are with [`bn.boot_strength`](https://erdogant.github.io/bnlearn/pages/html/Edge%20strength.html).
+> A learned network is not proof of causality. Add [what you know](https://erdogant.github.io/bnlearn/whitelist_blacklist.html) about the variables, and check how stable the edges are with [`bn.boot_strength`](https://erdogant.github.io/bnlearn/Edge%20strength.html).
 
 <details>
 <summary><b>Overview of the main functions</b></summary>
@@ -135,15 +135,15 @@ bn.inference.fit(model, variables=['Survived'], evidence={'Sex': 'male', 'Age': 
 | [Learn the parameters][pl] | `parameter_learning.fit` `check_parameters` `print_CPD` |
 | [Ask questions][inf] | `inference.fit` `inference.probability` `inference.counterfactual` `inference.dsep` |
 | [Predict][pred] and [generate data][sam] | `predict` `sampling` |
-| [Create a network by hand](https://erdogant.github.io/bnlearn/pages/html/Create%20DAG.html) | `make_DAG` `generate_cpt` `build_cpts_from_structure` `check_model` |
-| Prepare data: [missing values][imp], [discretize](https://erdogant.github.io/bnlearn/pages/html/Discretizing.html) | `impute.knn` `impute.mice` `impute.network` `discretize` `df2onehot` `dedup` |
-| [Edge strength][edge] and [scores](https://erdogant.github.io/bnlearn/pages/html/Structure_scores.html) | `independence_test` `arc_strength` `boot_strength` `averaged_network` `structure_scores` `cross_validate` |
-| [Compare networks](https://erdogant.github.io/bnlearn/pages/html/Compare%20networks.html) | `compare` `shd` `sid` `edge_metrics` `cpdag` |
-| [Plot](https://erdogant.github.io/bnlearn/pages/html/Plot.html) | `plot` `plot_graphviz` `plot_stability` `get_node_properties` `get_edge_properties` |
-| [Convert](https://erdogant.github.io/bnlearn/pages/html/dataframe%20conversions.html) | `dag2adjmat` `adjmat2vec` `adjmat2dict` `vec2adjmat` `vec2df` `query2df` `to_undirected` `topological_sort` `get_parents` |
-| [Load and save](https://erdogant.github.io/bnlearn/pages/html/saving%20and%20loading.html) | `fetch` `import_DAG` `save` `load` `export_model` |
+| [Create a network by hand](https://erdogant.github.io/bnlearn/Create%20DAG.html) | `make_DAG` `generate_cpt` `build_cpts_from_structure` `check_model` |
+| Prepare data: [missing values][imp], [discretize](https://erdogant.github.io/bnlearn/Discretizing.html) | `impute.knn` `impute.mice` `impute.network` `discretize` `df2onehot` `dedup` |
+| [Edge strength][edge] and [scores](https://erdogant.github.io/bnlearn/Structure_scores.html) | `independence_test` `arc_strength` `boot_strength` `averaged_network` `structure_scores` `cross_validate` |
+| [Compare networks](https://erdogant.github.io/bnlearn/Compare%20networks.html) | `compare` `shd` `sid` `edge_metrics` `cpdag` |
+| [Plot](https://erdogant.github.io/bnlearn/Plot.html) | `plot` `plot_graphviz` `plot_stability` `get_node_properties` `get_edge_properties` |
+| [Convert](https://erdogant.github.io/bnlearn/dataframe%20conversions.html) | `dag2adjmat` `adjmat2vec` `adjmat2dict` `vec2adjmat` `vec2df` `query2df` `to_undirected` `topological_sort` `get_parents` |
+| [Load and save](https://erdogant.github.io/bnlearn/saving%20and%20loading.html) | `fetch` `import_DAG` `save` `load` `export_model` |
 
-All functions start with `bn.`, and are described in the [API documentation](https://erdogant.github.io/bnlearn/pages/html/bnlearn.bnlearn.html).
+All functions start with `bn.`, and are described in the [API documentation](https://erdogant.github.io/bnlearn/bnlearn.bnlearn.html).
 
 </details>
 
@@ -228,15 +228,15 @@ Thank the contributors!
 
 [![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy+me+a+coffee&emoji=&slug=erdogant&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/erdogant)
 
-[sl]: https://erdogant.github.io/bnlearn/pages/html/Structure%20learning.html
-[pl]: https://erdogant.github.io/bnlearn/pages/html/Parameter%20learning.html
-[inf]: https://erdogant.github.io/bnlearn/pages/html/Inference.html
-[do]: https://erdogant.github.io/bnlearn/pages/html/Inference.html#do-calculus-intervention
-[cf]: https://erdogant.github.io/bnlearn/pages/html/Inference.html#counterfactuals
-[pred]: https://erdogant.github.io/bnlearn/pages/html/Predict.html
-[sam]: https://erdogant.github.io/bnlearn/pages/html/Sampling.html
-[imp]: https://erdogant.github.io/bnlearn/pages/html/impute.html
-[edge]: https://erdogant.github.io/bnlearn/pages/html/Edge%20strength.html
-[cv]: https://erdogant.github.io/bnlearn/pages/html/Cross%20validation.html
-[con]: https://erdogant.github.io/bnlearn/pages/html/Continuous%20Data.html
-[mix]: https://erdogant.github.io/bnlearn/pages/html/Mixed%20data.html
+[sl]: https://erdogant.github.io/bnlearn/Structure%20learning.html
+[pl]: https://erdogant.github.io/bnlearn/Parameter%20learning.html
+[inf]: https://erdogant.github.io/bnlearn/Inference.html
+[do]: https://erdogant.github.io/bnlearn/Inference.html#do-calculus-intervention
+[cf]: https://erdogant.github.io/bnlearn/Inference.html#counterfactuals
+[pred]: https://erdogant.github.io/bnlearn/Predict.html
+[sam]: https://erdogant.github.io/bnlearn/Sampling.html
+[imp]: https://erdogant.github.io/bnlearn/impute.html
+[edge]: https://erdogant.github.io/bnlearn/Edge%20strength.html
+[cv]: https://erdogant.github.io/bnlearn/Cross%20validation.html
+[con]: https://erdogant.github.io/bnlearn/Continuous%20Data.html
+[mix]: https://erdogant.github.io/bnlearn/Mixed%20data.html
