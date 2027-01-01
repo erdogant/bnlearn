@@ -181,6 +181,12 @@ def _knn_catagorical(df, string_columns, numeric_cols, scaling=True):
                 distances, indices = model.kneighbors(df_scaled.iloc[[row]])
                 # Remove indexes that have missing labels
                 indices = indices[~np.isin(indices, missing_index)]
+                # All nearby rows miss the label too: use the other rows
+                if len(indices) == 0:
+                    _, indices = model.kneighbors(df_scaled.iloc[[row]], n_neighbors=df.shape[0])
+                    indices = indices[~np.isin(indices, missing_index)]
+                # There is no label to impute with
+                if len(indices) == 0: break
                 # Get closest label
                 closest_label = df[col].iloc[indices[0]]
                 # Impute
@@ -572,6 +578,8 @@ def _impute_by_inference(model, nodes, part, values, missing, order, rows, seed,
 
 # %%
 def _typing(df, string_columns):
+    # Use a copy, so that the input data does not change
+    df = df.copy()
     # Convert string columns to categorical and then encode them
     if string_columns is not None:
         if isinstance(string_columns, str):
@@ -590,7 +598,7 @@ def _typing(df, string_columns):
             logger.debug(f'Category forced: {col}')
             if string_columns is None: string_columns = []
             string_columns = string_columns + [col]
-            df[col] = df[col].astype(str)
-            df[col].fillna('None')
+            # Keep the missing values: as text they would become the value 'nan', and are then not imputed
+            df[col] = df[col].astype(str).where(df[col].notna())
 
     return df, string_columns
