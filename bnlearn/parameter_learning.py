@@ -314,7 +314,7 @@ def _fit(model, df, methodtype, scoretype, smooth, cg_weight_agg, min_abs_weight
         if out_model is not None and config['method'] in ('linear-gaussian', 'lg'):
             adjmat_out = _adjmat_from_linear_gaussian_cpds(adjmat, out_model, min_abs_weight=min_abs_weight)
         elif continuous_cpds is not None and config['method'] in ('cg', 'conditional-gaussian'):
-            adjmat_out = _adjmat_from_cg_cpds(adjmat, continuous_cpds, agg=config.get('cg_weight_agg', 'mean'))
+            adjmat_out = _adjmat_from_cg_cpds(adjmat, continuous_cpds, agg=config.get('cg_weight_agg', 'mean'), min_abs_weight=min_abs_weight)
 
     out = {}
     out['model'] = out_model
