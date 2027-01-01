@@ -490,3 +490,27 @@ def test_structure_scores():
     df = bn.fetch('sprinkler', as_dataframe=True)
     model = bn.structure_learning.fit(df)
     assert set([*model['structure_scores'].keys()]) ==  {'bdeu', 'bds', 'bic', 'k2'}
+
+
+def test_weighted_adjmat_keeps_all_edges():
+    """An edge is any weight that is not zero, such as the coefficients of LiNGAM and linear-Gaussian models."""
+    adjmat = pd.DataFrame([[0, 3.0, -0.4], [0, 0, 0.2], [0, 0, 0]], index=['A', 'B', 'C'], columns=['A', 'B', 'C'])
+    edges = {('A', 'B'), ('A', 'C'), ('B', 'C')}
+
+    model = bn.to_bayesiannetwork(adjmat)
+    assert set(model.edges()) == edges
+    assert set(bn.to_bayesiannetwork({'adjmat': adjmat}).edges()) == edges
+
+    undirected = bn.to_undirected(adjmat)
+    assert undirected.equals(bn.to_undirected(adjmat != 0))
+    assert undirected.sum().sum() == 2 * len(edges)
+
+
+def test_to_bayesiannetwork_after_lingam():
+    rng = np.random.default_rng(0)
+    x = rng.uniform(size=500)
+    y = 0.5 * x + rng.uniform(size=500)
+    z = -0.6 * y + rng.uniform(size=500)
+    model = bn.structure_learning.fit(pd.DataFrame({'x': x, 'y': y, 'z': z}), methodtype='direct-lingam')
+    assert len(model['model_edges']) >= 2
+    assert set(bn.to_bayesiannetwork(model).edges()) == set(model['model_edges'])

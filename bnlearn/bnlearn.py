@@ -79,8 +79,8 @@ def to_bayesiannetwork(model):
     if adjmat is None: raise Exception('[bnlearn] >Error: input for "bayesiannetwork" should be adjmat or a dict containing a key "adjmat".')
 
     logger.info('Converting adjmat to BayesianNetwork.')
-    # Convert to vector
-    vec = adjmat2vec(adjmat)[['source', 'target']].values.tolist()
+    # Convert to vector. The weight of an edge can be any value, such as a coefficient between -1 and 1.
+    vec = adjmat2vec(adjmat.astype(bool))[['source', 'target']].values.tolist()
     # Make BayesianNetwork
     bayesianmodel = DiscreteBayesianNetwork(vec)
     # Add any nodes from the adjmat that have no incoming or outgoing edges
@@ -682,7 +682,7 @@ def to_undirected(adjmat):
     num_rows=adjmat.shape[0]
     num_cols=adjmat.shape[1]
     adjmat_directed=np.zeros((num_rows, num_cols), dtype=int)
-    tmpadjmat=adjmat.astype(int)
+    tmpadjmat=adjmat.astype(bool).astype(int)
 
     for i in range(num_rows):
         for j in range(num_cols):
@@ -1282,7 +1282,7 @@ def structure_scores(model, df, scoring_method='auto', **kwargs):
     # discrete subgraph only. CG scores need the full mixed structure; rebuild
     # from adjmat / model_edges when available.
     if method in ('cg', 'conditional-gaussian') and adjmat is not None:
-        edges = model_edges if model_edges is not None else adjmat2vec(adjmat)[['source', 'target']].values.tolist()
+        edges = model_edges if model_edges is not None else adjmat2vec(adjmat.astype(bool))[['source', 'target']].values.tolist()
         model = DiscreteBayesianNetwork(edges)
         model.add_nodes_from(adjmat.columns.values)
 
