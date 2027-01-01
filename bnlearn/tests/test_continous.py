@@ -320,3 +320,37 @@ def test_parameter_learning_invalid_cg_weight_agg_raises(gaussian_data):
             methodtype='linear-gaussian',
             cg_weight_agg='median_abs',
         )
+
+
+def _mixed_data_with_large_values():
+    """Revenue in euros: the effect of one euro on the rating is very small, but revenue explains most of it."""
+    rng = np.random.default_rng(0)
+    n = 300
+    sector = rng.choice(['a', 'b'], n)
+    revenue = rng.normal(5e9, 1e9, n)
+    rating = revenue * np.where(sector == 'a', 1e-9, 3e-9) + rng.normal(0, 0.3, n)
+    risk = -0.4 * rating + rng.normal(0, 0.1, n)
+    return pd.DataFrame({'sector': sector, 'revenue': revenue, 'rating': rating, 'risk': risk})
+
+
+def test_parameter_learning_cg_keeps_edges_with_small_coefficients():
+    df = _mixed_data_with_large_values()
+    edges = [('sector', 'rating'), ('revenue', 'rating'), ('rating', 'risk')]
+    dag = bn.make_DAG(edges)
+    model = bn.parameter_learning.fit(dag, df)
+    assert model['config']['method'] == 'cg'
+    assert set(model['model_edges']) == set(edges)
+    assert model['adjmat'].loc['revenue', 'rating'] == pytest.approx(2e-9, rel=0.1)
+
+    # The scores are those of the complete network
+    expected = bn.structure_scores(bn.parameter_learning.fit(dag, df, cg_weight_agg=None), df)
+    assert model['structure_scores'] == pytest.approx(expected)
+
+
+def test_parameter_learning_cg_min_abs_weight():
+    df = _mixed_data_with_large_values()
+    dag = bn.make_DAG([('sector', 'rating'), ('revenue', 'rating'), ('rating', 'risk')])
+    model = bn.parameter_learning.fit(dag, df, min_abs_weight=1e-6)
+    assert set(model['model_edges']) == {('sector', 'rating'), ('rating', 'risk')}
+    model = bn.parameter_learning.fit(dag, df, min_abs_weight=0.5)
+    assert set(model['model_edges']) == {('sector', 'rating')}
