@@ -37,6 +37,7 @@ All notable changes to this project will be documented in this file.
 - The structure scores and hill climbing use `pgmpy.structure_score` and `pgmpy.causal_discovery`, because the versions in `pgmpy.estimators` are deprecated. The learned networks are the same. `local_score` of a score from `SetScoringType` needs the parents as a tuple instead of a list, and `hc` and `tabu` need at least two rows.
 
 ### Fixed
+- `inference.fit` and `query2df` keep grouping columns on pandas 3, and `query2df` also applies `groupby` when `variables` is omitted.
 - `compare` and `plot_stability` count edges with a negative coefficient as edges. They were ignored before.
 - `predict` returns unconditional predictions when the input has no evidence columns, including when all columns are targets.
 - The Conditional Gaussian scores (`bic-cg`, `aic-cg`, `loglik-cg`) were wrong for continuous variables with large values or outliers. They do not depend on the unit of the variables anymore.
