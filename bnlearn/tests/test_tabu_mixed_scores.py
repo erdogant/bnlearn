@@ -259,3 +259,18 @@ def test_tabu_start_dag():
     assert set(start['model'].edges()) == before
     free = bn.structure_learning.fit(df, methodtype='tabu')
     assert np.isclose(model['structure_scores']['bic'], free['structure_scores']['bic'], rtol=0.01)
+
+
+@pytest.mark.parametrize('methodtype', ['hc', 'tabu'])
+@pytest.mark.parametrize('as_model', [False, True], ids=['dict', 'model'])
+def test_start_dag_from_previous_fit(methodtype, as_model):
+    df = pd.DataFrame([(0, 0)] * 30 + [(1, 1)] * 30 + [(0, 1)] * 3 + [(1, 0)] * 3, columns=['A', 'B'])
+    cold = bn.structure_learning.fit(df, methodtype=methodtype)
+    first = bn.structure_learning.fit(df, methodtype=methodtype, fixed_edges=[('B', 'A')])
+    assert cold['model_edges'] == [('A', 'B')]
+    assert first['model_edges'] == [('B', 'A')]
+    assert first['structure_scores']['bic'] == pytest.approx(cold['structure_scores']['bic'])
+
+    start = first['model'] if as_model else first
+    warm = bn.structure_learning.fit(df, methodtype=methodtype, start_dag=start)
+    assert warm['model_edges'] == [('B', 'A')]
