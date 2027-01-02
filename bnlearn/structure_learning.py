@@ -680,7 +680,9 @@ def fit(df,
         A list of edges can be passed as `black_list` or `white_list` to exclude or to limit the search.
             * 'edges' : [('A', 'B'), ('C','D'), (...)] This option is limited to only methodtype='hc'
             * 'nodes' : ['A', 'B', ...] Filter the dataframe based on the nodes for `black_list` or `white_list`. Filtering can be done for every methodtype/scoretype.
-    start_dag: String. (only for hillclimbsearch or hc)
+    start_dag : dict or pgmpy.base.DAG, (default : None)
+        For hill climbing, tabu search and hybrid methods, pass a result of `fit` or
+        `bn.make_DAG` whose 'model' is a pgmpy DAG, or pass the model itself.
         The starting point for the local search. By default, a completely disconnected network is used.
     max_indegree : int, (default : None)
         If provided and unequal None, the procedure only searches among models where all nodes have at most max_indegree parents. (only in case of methodtype='hc')
@@ -1342,10 +1344,10 @@ def _hillclimbsearch(df,
     if n_jobs > 0: logger.debug('n_jobs is not supported for [hillclimbsearch]')
     if isinstance(start_dag, dict) and start_dag.get('model', None) is not None:
         start_dag = start_dag['model']
-    if start_dag is not None and not 'bayesiannetwork' in str(type(start_dag)).lower():
-        logger.info('WARNING: start_dag is invalid. No DAG found of type BayesianNetwork. start_dag is set to None.')
+    if start_dag is not None and not isinstance(start_dag, DAG):
+        logger.info('WARNING: start_dag is invalid. No pgmpy DAG found. start_dag is set to None.')
         start_dag = None
-    if start_dag is not None and 'bayesiannetwork' in str(type(start_dag)).lower():
+    if start_dag is not None:
         logger.info('start_dag is set.')
 
     # Set scoring type
